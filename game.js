@@ -1,6 +1,7 @@
 import * as THREE from './three.module.min.js';
 import { Athlete, STANCE, mirrorPose, lerp, clamp, smooth, wrap, PEOPLE, ART } from './fighter.js';
 import { MOVES, airKick } from './moves.js';
+import { LOOSE } from './mocap.js';
 import { compile } from './anim.js';
 import { Match, RULES, FOULS, HOW } from './rules.js';
 import { buildArena, inside } from './arena.js';
@@ -95,8 +96,9 @@ class Fighter {
       const F = this.feet[c]; if (F.t < 1) { F.t = Math.min(1, F.t + dt / st); const e = F.t * F.t * (3 - 2 * F.t), ty = G[c + 'yaw'] * this.a.sgn * D + this.head; F.x = lerp(F.x0, F.q.x, e); F.z = lerp(F.z0, F.q.z, e); F.yaw = F.y0 + wrap((ty - F.y0) / D) * D * e; F.y = Math.sin(F.t * Math.PI) * (calm ? .05 : .035); } else F.y = 0;
       const [x, z] = this.toLocal(F.x, F.z); P[c + 'x'] = x; P[c + 'z'] = z; P[c + 'yaw'] = wrap((F.yaw - this.head) / D) * this.a.sgn; P[c + 'y'] = F.y; P[c + 'heel'] = lerp(P[c + 'heel'], G[c + 'heel'] + (F.t < 1 ? 14 : 0) + (calm ? 0 : Math.max(0, bounce) * 6), Math.min(1, dt * 18));
     }
-    this.breath = (this.breath || 0) + dt * lerp(8, 2.2, this.wind / 100);
-    return { ...P, py: P.py + bounce * lerp(.024, .007, this.tired), clz: P.clz + Math.sin(this.breath) * lerp(1.1, 3.4, this.tired), AFy: P.AFy + bounce * .012, ABy: P.ABy - bounce * .01 };
+    this.breath = (this.breath || 0) + dt * lerp(8, 2.2, this.wind / 100); const out = {};
+    this.lt = ((this.lt ?? rnd(70)) + dt * 15 * (spd > .3 ? 1.25 : 1)) % LOOSE.clz.length; const lg = calm ? 0 : gz ? .2 : .5, li = this.lt | 0, lf = this.lt - li, sway = k => { const a = LOOSE[k]; return lg * lerp(a[li], a[(li + 1) % a.length], lf); }; for (const k of ['AFx', 'AFy', 'AFz', 'ABx', 'ABy', 'ABz', 'cyaw', 'clx', 'plx', 'plz']) out[k] = P[k] + sway(k);
+    return { ...P, ...out, py: P.py + bounce * lerp(.024, .007, this.tired), clz: P.clz + sway('clz') + Math.sin(this.breath) * lerp(1.1, 3.4, this.tired), AFy: out.AFy + bounce * .012, ABy: out.ABy - bounce * .01 };
   }
   // what is covered right now: a held block, or the arms' natural reaction
   get zone() { return this.guard > 0 ? this.gz : this.cover && !this.script && !this.down ? this.cover.z : null; }

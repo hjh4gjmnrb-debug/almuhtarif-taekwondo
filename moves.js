@@ -1,3 +1,4 @@
+import { KICKS } from './mocap.js';
 // Technique library. Times in seconds, angles in degrees, written for a left-foot-forward stance.
 // k:'B' the back leg kicks, 'F' the front leg. land:'switch' = the kicking foot lands in front.
 // aim(el) lets the game raise or lower the kick to the real target height.
@@ -85,3 +86,6 @@ export const airKick = (k, h, n) => {
       Syaw: k == 'B' ? [[.10, 100], [.23, v(130, 114)], [.42, 96]] : [[.10, -118], [.23, v(-142, -130)], [.42, -96]], Sheel: [[.23, 11]], Sz: k == 'B' ? [[.23, .08], [.42, -.06], [.57, -.29]] : [[.23, -.02], [.42, -.12]],
     } };
 };
+
+// the rear-leg roundhouse carries its body and arms from a recorded kick; the leg stays aimed by the game
+for (const id in KICKS) Object.assign(MOVES[id].t, KICKS[id]);

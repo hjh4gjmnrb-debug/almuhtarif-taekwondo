@@ -47,7 +47,7 @@ class Fighter {
     if (this.ch == id) return; this.w = build(who(id)?.kg || 70); const o = this.a, { sgn, heading } = o; this.ch = id; this.a = new Athlete(o.scene, { kit: this.side ? 'red' : 'blue', ch: id }); Object.assign(this.a, { sgn, heading }); o.dispose();
   }
   reset(x, z, head) {
-    this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.next = null; this.sw = 0; this.cool = 0; this.retreat = 0; this.blend = 0; this.down = false; this.feet = null; this.plant();
+    this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.punched = -9; this.next = null; this.sw = 0; this.cool = 0; this.retreat = 0; this.blend = 0; this.down = false; this.feet = null; this.plant();
   }
   plant() { const P = this.base; this.feet = {}; for (const c of ['F', 'B']) { const q = this.toWorld(P[c + 'x'], P[c + 'z']); this.feet[c] = { x: q.x, z: q.z, yaw: P[c + 'yaw'] * this.a.sgn * D + this.head, t: 1, heel: P[c + 'heel'], y: 0 }; } }
   toWorld(x, z) { x *= this.a.sgn * this.a.S; z *= this.a.S; const s = Math.sin(this.head), c = Math.cos(this.head); return V3(this.pos.x + x * c + z * s, 0, this.pos.z - x * s + z * c); }
@@ -205,7 +205,9 @@ function resolve(att, def) {
   if (guarded) { sound.hit(.35, true); M.touch(s); pop(o, z == 'head' ? 'بلوك راس' : 'بلوك بطن', ''); slip(); return; }
   const need = (z == 'head' ? .88 : mv.k ? .88 : .84) - (wrong ? .16 : 0) - (def.move || def.stun > 0 ? .04 : 0);
   const force = ok => Math.round(ok ? 24 + 62 * clamp((pow * att.w.power ** .5 / 1.35 - .5) / .6) + rnd(12) : 5 + rnd(16));
-  if (pow / mv.pow * (m.id == 'air' ? .96 : 1) < need) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'لمسة', 'القوة ما كفت'); slip(); return; }
+  // a punch rarely counts: it has to be clean, land on an opponent who is open, and not be one of a flurry
+  const flurry = !mv.k && G.now - (att.punched ?? -9) < 2.5; if (!mv.k) att.punched = G.now; const weak = !mv.k && !(q > .7 && !wrong && !flurry && att.tired < .5 && rnd() < (def.move || def.stun > 0 ? .30 : .05));
+  if (weak || pow / mv.pow * (m.id == 'air' ? .96 : 1) < need) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'لمسة', 'القوة ما كفت'); slip(); return; }
   sound.hit(Math.min(1, .55 + pow * .4), false, z == 'head'); sound.beep(); sound.cheer(z == 'head' || mv.turn ? 1 : 0); if (z == 'head' || mv.turn) { G.slow = .42; G.shake = .5; }
   def.safe = G.now + 1.8; def.stun = z == 'head' ? .4 : .2; if (def.move) def.interrupt(); M.point(s, mv.pts, mv.turn); reading(s, z, force(1)); pop(s, '+' + mv.pts, mv.name); hud();
   if (checkEnd()) return;
@@ -239,7 +241,7 @@ function think(me, foe, dt) {
   me.guard = ai.gT > 0 ? me.guard + dt : 0;
   if (ai.plan == 'attack' && me.cool <= 0 && d < (rnd() < L.acc ? 1.95 : 2.4)) { const id = pick(d); ai.t = rnd(...L.think) * (1 + me.tired); ai.plan = 'range'; if (id == 'cut') me.tell = { id, t: [.34, .26, .2][cfg.level] }; else fire(me, foe, id); }
 }
-function pick(d) { const r = rnd(), l = cfg.level; if (d < .95) return r < .6 ? 'jireugi' : r < .8 ? 'naeryo' : 'dwichagi'; for (const [k, w] of [['dollyoF', .25], ['dollyo', .20], ['cut', .21], ['dollyoHead', .10], ['hook', .07], ['naeryo', .06], ['dwichagi', .04 + .02 * l], ['huryeo', .015 + .015 * l]]) if ((pick.a = (pick.a ?? r) - w) < 0) { pick.a = undefined; return k; } pick.a = undefined; return 'dollyoF'; }
+function pick(d) { const r = rnd(), l = cfg.level; if (d < .95) return r < .45 ? 'jireugi' : r < .8 ? 'naeryo' : 'dwichagi'; for (const [k, w] of [['dollyoF', .25], ['dollyo', .20], ['cut', .21], ['dollyoHead', .10], ['hook', .07], ['naeryo', .06], ['dwichagi', .04 + .02 * l], ['huryeo', .015 + .015 * l]]) if ((pick.a = (pick.a ?? r) - w) < 0) { pick.a = undefined; return k; } pick.a = undefined; return 'dollyoF'; }
 function reactCover(me, foe) { // arms come up by themselves when a kick is seen; tired or repeated kicks get through more often
   const mv = me.move.mv, lead = mv.impact; if (foe.guard > 0 || !mv.pts || me.pos.distanceTo(foe.pos) > 2.4) return; const p = (foe.side == 0 || net.on ? .74 : [.56, .72, .80][cfg.level]) * (1 - .3 * foe.tired) * [1, .8, .7][me.combo] * (foe.safe > G.now ? 1.25 : 1) * (mv.turn ? .8 : 1) * (mv.zone == 'head' ? .95 : 1);
   if (rnd() < p) foe.cover = { z: mv.zone, t: lead + .16 }; else if (rnd() < .5) foe.cover = { z: mv.zone == 'head' ? 'trunk' : 'head', t: lead + .1 };

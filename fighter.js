@@ -109,11 +109,27 @@ const fur = (color, rep, len, n, lean = 0) => { const map = strand.clone(); map.
 const one = V3(1, 1, 1);
 // fine weave on top of the baked folds
 const weaveTex = canvasTex(64, 64, (x, w, h) => { const im = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i % 8 / 8 * 6.283, v = j % 8 / 8 * 6.283, o = (i >> 3) + (j >> 3) & 1; im.data.set([128 + 80 * (o ? Math.cos(u) : .25 * Math.cos(u)), 128 + 80 * (o ? .25 * Math.cos(v) : Math.cos(v)), 255, 255], (j * w + i) * 4); } x.putImageData(im, 0, 0); }, 1, false);
-const woven = m => { m.onBeforeCompile = s => { s.uniforms.weave = { value: weaveTex }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D weave;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + vec3((texture2D(weave, vNormalMapUv * 90.).xy - .5) * .45, 0.));'); }; m.customProgramCacheKey = () => 'woven'; return m; };
+const LOOSE = `
+uniform vec3 lag[21];
+vec3 sway(vec3 p) { // cloth trails behind the bone it hangs from: skirt, trouser hems, cuffs
+  float arm = smoothstep(.40, .68, abs(p.x)) * .55, k = max(arm, step(abs(p.x), .32) * max(smoothstep(.96, .74, p.y) * step(.70, p.y), smoothstep(.62, .16, p.y) * .85));
+  return k * (skinWeight.x * lag[int(skinIndex.x)] + skinWeight.y * lag[int(skinIndex.y)] + skinWeight.z * lag[int(skinIndex.z)] + skinWeight.w * lag[int(skinIndex.w)]);
+}`;
+const woven = (m, lag) => { m.onBeforeCompile = s => { s.uniforms.weave = { value: weaveTex }; s.uniforms.lag = { value: lag }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + LOOSE.replace('vec3 sway', '\nvec3 sway')).replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed += sway(position);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D weave;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + vec3((texture2D(weave, vNormalMapUv * 90.).xy - .5) * .45, 0.));'); }; m.customProgramCacheKey = () => 'woven'; return m; };
+// skin: light bleeds a little past the shadow line, reddest furthest
+const SKINLIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color; vec3 bleed = vec3(.42, .16, .08); vec3 soft = saturate((dot(geometryNormal, directLight.direction) + bleed) / (1. + bleed)); soft *= soft * (3. - 2. * soft) * .35 + .65;').replace('reflectedLight.directDiffuse += irradiance *', 'reflectedLight.directDiffuse += soft * directLight.color *');
+const living = (m, lens) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', SKINLIGHT); if (lens) { s.uniforms.lens = { value: lens }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D lens;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nvec2 ln = texture2D(lens, vMapUv).rg; float hairy = smoothstep(.08, .6, max(ln.r, ln.g)); roughnessFactor = mix(roughnessFactor, 1., hairy);').replace('#include <normal_fragment_maps>', 'vec3 plain = normal;\n#include <normal_fragment_maps>\nnormal = normalize(mix(normal, plain, hairy * .75));'); } }; m.customProgramCacheKey = () => lens ? 'living+' : 'living'; return m; };
+// hair and beard: thin shells over the scalp, each keeping only the strands that are still that long
+const hairTips = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); for (let i = 0; i < 30000; i++) { const k = 60 + Math.random() * 195 | 0, px = Math.random() * w, py = Math.random() * h; x.fillStyle = `rgb(${k},${k},${k})`; x.fillRect(px, py, 1.6, 2.4); } }, 1, false);
+const HAIRS = 9, hairShells = (T, id, on) => Array.from({ length: HAIRS }, (_, i) => { const t = (i + .5) / HAIRS, m = mat({ map: T[id + '_c'], roughness: .85, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, { lens: { value: T[id + '_m'] }, strands: { value: hairTips }, onTop: on });
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D lens; uniform float onTop;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec2 ln = texture2D(lens, uv).rg; float hl = ln.g * .011 * onTop + ln.r * .0075; transformed += normalize(objectNormal + vec3(0., -.55, -.25) * ${t.toFixed(3)}) * hl * ${t.toFixed(3)};`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D lens; uniform sampler2D strands; uniform float onTop;').replace('#include <map_fragment>', `#include <map_fragment>\nvec2 ln = texture2D(lens, vMapUv).rg; float len = min(1., max(ln.g * onTop, ln.r) * 1.5), st = texture2D(strands, vMapUv * 7.).r; if (st * smoothstep(.10, .75, len) < ${(.16 + .62 * t).toFixed(3)}) discard; diffuseColor.rgb = diffuseColor.rgb * ${(.6 + .8 * t).toFixed(3)} + ${(.012 * t).toFixed(4)};`); }; m.customProgramCacheKey = () => 'hairs' + i; return m; });
+// protector colours: the map holds shading (red), where the kit colour goes (green) and the black parts (blue); the rest is white
+const painted = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec3 paint = texture2D(map, vMapUv).rgb; diffuseColor.rgb = mix(mix(vec3(.80, .81, .83), diffuseColor.rgb, paint.g), vec3(.012), paint.b) * (.42 + .58 * paint.r);'); }; m.customProgramCacheKey = () => 'painted'; return m; };
 /* ---------- photographed and baked maps of the realistic models ---------- */
 const REAL = {}, loader = new THREE.TextureLoader(), here = new URL('.', import.meta.url).href;
-await Promise.all([...['cloth_n', 'cloth_ao', 'vest_c', 'vest_n', 'helmet_c', 'helmet_n'], ...Object.keys(A.chars).filter(c => A.chars[c].real).flatMap(c => [c + '_c', c + '_n', c + '_b'])].map(async n => {
-  const t = REAL[n] = await loader.loadAsync(here + 'm_' + n + '.jpg'); t.anisotropy = 8; if (/_[cb]$/.test(n)) t.colorSpace = THREE.SRGBColorSpace;
+await Promise.all([...['cloth_n', 'cloth_ao', 'vest_c', 'vest_n', 'helmet_c', 'helmet_n'], ...Object.keys(A.chars).filter(c => A.chars[c].real).flatMap(c => [c + '_c', c + '_n', c + '_b', c + '_m'])].map(async n => {
+  const t = REAL[n] = await loader.loadAsync(here + 'm_' + n + '.jpg'); t.anisotropy = 8; if (/_[cb]$/.test(n) && !/^(vest|helmet)/.test(n)) t.colorSpace = THREE.SRGBColorSpace;
 }));
 const mat = o => new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, ...o });
 const KIT = {
@@ -144,6 +160,7 @@ export function mirrorPose(p) { // same physical body seen from the other stance
   for (const k of ['x', 'y', 'z', 'e']) { const s = k == 'x' ? -1 : 1; q['AF' + k] = s * p['AB' + k]; q['AB' + k] = s * p['AF' + k]; } return q;
 }
 
+const FLAP = [['pelvis', 'pelvis', .7, 0], ...['L', 'R'].flatMap(s => [['thigh' + s, 'shin' + s, .55, .02], ['shin' + s, 'foot' + s, .55, .035], ['farm' + s, 'hand' + s, .5, .012]])];
 export class Athlete {
   constructor(scene, look) {
     const K = this.K = rig(look.ch || 'ref'), J = K.J, C = K.C; this.S = K.S; this.leg = (K.L.t + K.L.s) * K.S; this.R = lerp(this.leg / .9, 1, .25); /* reach against the 1.80 m body the kicks were written for */ this.scene = scene;
@@ -157,10 +174,10 @@ export class Athlete {
   }
   bodyReal(look) {
     const id = look.ch || 'ref', T = REAL, two = THREE.DoubleSide, add = (n, m) => this.piece(n, m), nrm = (t, k = 1) => ({ normalMap: T[t], normalScale: new THREE.Vector2(k, k) });
-    this.eyes = []; this.skin = mat({ map: T[id + '_b'], roughness: .55 }); add('skin', this.skin); add('head', mat({ map: T[id + '_c'], ...nrm(id + '_n', .9), roughness: .52 })); add('glasses', mat({ color: '#0b0b0d', roughness: .22 }));
-    const cloth = woven(mat({ color: '#dfe1e5', map: T.cloth_ao, ...nrm('cloth_n', 1.5), roughness: .92, side: two })); add('cloth', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); add('belt', mat({ color: '#121214', roughness: .7, side: two }));
+    this.eyes = []; this.skin = living(mat({ map: T[id + '_b'], roughness: .55 })); add('skin', this.skin); add('head', living(mat({ map: T[id + '_c'], ...nrm(id + '_n', .9), roughness: .50 }), T[id + '_m'])); this.hairOn = { value: 1 }; if (this.K.GEO.fur) this.fur.real = hairShells(T, id, this.hairOn).map(m => { const o = new THREE.SkinnedMesh(this.K.GEO.fur, m); o.bind(this.skel, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; this.group.add(o); return o; }); add('glasses', mat({ color: '#0b0b0d', roughness: .22 }));
+    this.lag = A.bones.map(() => V3()); this.flap = {}; const cloth = woven(mat({ color: '#e4e5e8', map: T.cloth_ao, ...nrm('cloth_n', 1.35), roughness: .95, side: two }), this.lag); add('cloth', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); add('belt', mat({ color: '#121214', roughness: .7, side: two }));
     this.pad = mat({ color: '#f2f3f5', roughness: .5, side: two }); add('glove', this.pad); add('sock', mat({ color: '#eceef1', roughness: .85, side: two }));
-    if (look.kit) { const c = KIT[look.kit].main; add('vest', mat({ color: c, map: T.vest_c, ...nrm('vest_n'), roughness: .38, side: two })); add('helmet', mat({ color: c, map: T.helmet_c, ...nrm('helmet_n'), roughness: .34, side: two })); add('vlogo', mat({ map: ART.logoTex, transparent: true, alphaTest: .4, roughness: .45 })); }
+    if (look.kit) { const c = KIT[look.kit].main; add('vest', painted(mat({ color: c, map: T.vest_c, ...nrm('vest_n'), roughness: .60, side: two }))); add('trim', mat({ color: '#101013', roughness: .7 })); add('helmet', painted(mat({ color: c, map: T.helmet_c, ...nrm('helmet_n'), roughness: .42, side: two }))); add('vlogo', mat({ map: ART.logoTex, transparent: true, alphaTest: .4, roughness: .45 })); }
   }
   piece(n, m) { const g = this.K.GEO[n]; if (!g) return; const s = new THREE.SkinnedMesh(g, m); s.bind(this.skel, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = !/brow|logo|badge|beard|mous/.test(n); s.receiveShadow = true; this.group.add(s); return this.parts[n] = s; }
   bodyDrawn(look, K, C, J) {
@@ -182,7 +199,7 @@ export class Athlete {
   }
   // 'match' full gear, 'bow' everything but the head guard, 'dobok' uniform and belt only
   dress(d) {
-    const P = this.parts, on = (n, v) => { if (P[n]) P[n].visible = v; }, m = this.kit && d == 'match', g = this.kit && d != 'dobok'; if (this.real) { for (const n of ['vest', 'vlogo', 'glove', 'sock']) on(n, g); on('helmet', m); on('belt', !g); return; } on('gear', m); on('hair', !m); for (const s of this.fur.hair || []) s.visible = !m; on('hogu', g); on('strap', g); on('sock', g || !this.kit);
+    const P = this.parts, on = (n, v) => { if (P[n]) P[n].visible = v; }, m = this.kit && d == 'match', g = this.kit && d != 'dobok'; if (this.real) { for (const n of ['vest', 'trim', 'vlogo', 'glove', 'sock']) on(n, g); on('helmet', m); on('belt', !g); this.hairOn.value = m ? 0 : 1; return; } on('gear', m); on('hair', !m); for (const s of this.fur.hair || []) s.visible = !m; on('hogu', g); on('strap', g); on('sock', g || !this.kit);
     for (const n of ['belt', 'tails']) on(n, !g); on('badge', !g && !this.official); P.glove.material = g ? this.pad : this.skin; if (this.official) { on('skirt', false); on('tails', false); on('sock', true); }
   }
   dispose() { this.scene.remove(this.group); for (const m of [...Object.values(this.parts), ...Object.values(this.fur).flat(), ...this.eyes]) { if (this.eyes.includes(m)) m.geometry.dispose(); m.material.dispose(); } this.skel.dispose(); }
@@ -232,8 +249,13 @@ export class Athlete {
       const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ')); q['toe' + side].copy(pq).slerp(flat, (1 - kw) * .9);
     }
     A.bones.forEach((n, i) => { p[n].sub(this.root).multiplyScalar(this.S).add(this.root); this.bones[i].matrixWorld.compose(p[n], q[n], one.setScalar(this.S)); });
+    if (this.lag) this.swing(dt);
     if (this.finger.visible = P.pt > .5) { const h = P.pt > 1.5 ? BS : FS, d = J['fist' + h].clone().sub(J['hand' + h]).normalize(), q0 = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d), at = J['fist' + h].clone().sub(J['hand' + h]).addScaledVector(d, .045).multiplyScalar(this.S).applyQuaternion(q['hand' + h]).add(p['hand' + h]); this.finger.matrix.compose(at, q0.premultiply(q['hand' + h]), one); }
     for (const e of this.eyes) { const o = e.userData.o.clone().multiplyScalar(this.S).applyQuaternion(q.head).add(p.head); e.matrix.compose(o, q.head, one); }
+  }
+  swing(dt) { // a damped spring drags the loose cloth behind each limb; a raised leg lets the trouser hang
+    dt = Math.min(dt, .033); for (const [n, end, w, drop] of FLAP) { const i = A.bones.indexOf(n), at = this.p[end], f = this.flap[n] ??= { x: at.clone(), v: V3() }; if (f.x.distanceToSquared(at) > .5) { f.x.copy(at); f.v.set(0, 0, 0); }
+      for (let k = 0; k < 2; k++) { f.v.addScaledVector(V3().subVectors(at, f.x), 520 * dt / 2).multiplyScalar(Math.exp(-15 * dt / 2)); f.x.addScaledVector(f.v, dt / 2); } const l = this.lag[i].subVectors(f.x, at).multiplyScalar(w).clampLength(0, .085); if (drop) l.y -= drop * (1 - Math.abs(V3().subVectors(this.p[end], this.p[n]).normalize().y)); }
   }
   limb(a, b, c, t, pole, l1, l2) {
     const { p, q } = this, REST = this.K.REST, o = p[a], d = t.clone().sub(o), r = clamp(d.length(), Math.abs(l1 - l2) + .02, (l1 + l2) * .998); d.normalize();

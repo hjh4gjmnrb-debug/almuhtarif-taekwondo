@@ -56,4 +56,6 @@ table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:15px}td,th
 
 #netMsg.ok{color:#7fe0a0;font-weight:700}#netMsg.bad{color:#ffb4a8;font-weight:700}#netList p{margin:.4em 0}
 
+#coaches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}#coaches button{padding:14px 4px;min-height:70px;display:grid;gap:2px;justify-items:center;border:3px solid #0000}#coaches b{font-size:17px;font-weight:800}#coaches button[aria-pressed=true]{background:#fff;color:#0b1020;border-color:#ffd84a}#coaches button:disabled:not([aria-pressed=true]){opacity:.4}#pickYou{padding:4px 14px;border-radius:10px;color:#fff}#pickYou.b{background:var(--b)}#pickYou.r{background:var(--r)}
+
 #netList .code{font-size:34px;letter-spacing:6px}#code{flex:1;min-width:0;margin:0;font-size:20px}#netList>button{min-height:52px;font-size:17px}

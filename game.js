@@ -341,7 +341,7 @@ function frame(now) {
   if (dt > .030) { if (++slowN > 40 && ratio > 1) { ratio = Math.max(1, ratio * .75); slowN = 0; resize(); } } else slowN = Math.max(0, slowN - 1);
 }
 function tickAll(dt) {
-  if (G.mode == 'lab') labStep(dt); else if (net.on && net.side) remote.guest(dt); else if (!G.paused) { if (net.on && !remote.host(dt)) dt = 0; let k = 1; if (G.slow > 0) { G.slow -= dt; k = .38; } const s = dt * k, n = s > .02 ? 2 : 1; for (let i = 0; i < n; i++) step(s / n); }
+  if (G.mode == 'lab') labStep(dt); else if (net.on && remote.pick) remote.picking(dt); else if (net.on && net.side) remote.guest(dt); else if (!G.paused) { if (net.on && !remote.host(dt)) dt = 0; let k = 1; if (G.slow > 0) { G.slow -= dt; k = .38; } const s = dt * k, n = s > .02 ? 2 : 1; for (let i = 0; i < n; i++) step(s / n); }
   camera(dt); if (G.match) { const c = G.match.clock; $('clk').textContent = c < 10 && c > 0 ? c.toFixed(1) : fmt(c); $('clk').classList.toggle('late', c <= 10); $('hud').classList.toggle('brk', G.phase == 'break' || G.phase == 'count'); F.forEach((f, i) => { const e = $('e' + i); e.style.width = f.wind + '%'; e.className = f.wind < 25 ? 'lo' : f.wind < 50 ? 'md' : ''; }); $('cancel').classList.toggle('hot', net.on && net.side ? remote.hot : hotFor(blue, red)); }
 }
 
@@ -349,8 +349,25 @@ function tickAll(dt) {
 const PK = Object.keys(STANCE), num = (v, a = -1e4, b = 1e4) => Number.isFinite(v) ? clamp(v, a, b) : 0, ANG = /yaw|heel|^[pc]l|^h|e$|^k[a-z]/, round = (v, d) => +v.toFixed(d);
 const remote = {
   input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, own: { w: 1, hist: [], ran: new Set(), q: null }, hot: false, seq: 0, n: 0, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: '',
+  // both phones first agree on who plays whom: each side sends its choice until both have pressed ready
+  begin(side, nick, ch) {
+    menu.idle(); const p = this.pick = { side, me: who(cfg.me) ? cfg.me : PEOPLE[0].id, ok: false, foe: who(ch) ? ch : PEOPLE[0].id, foeOk: false, heard: 0, t: 0, acc: 0 }; this.n = 0; this.foeName = nick; this.net(0); sound.unlock(); this.showPick(); show('pick');
+    $('ready').disabled = false; return p;
+  },
+  choose(id) { const p = this.pick; if (!p || p.ok || !who(id)) return; p.me = cfg.me = id; if (cfg.op == id) cfg.op = PEOPLE.find(q => q.id != id).id; save(); p.acc = 1; this.showPick(); },
+  ready() { const p = this.pick; if (!p) return; p.ok = !p.ok; p.acc = 1; this.showPick(); },
+  showPick() {
+    const p = this.pick, s = p.side; blue.wear(s ? p.foe : p.me); red.wear(s ? p.me : p.foe); wearAll('dobok'); document.querySelectorAll('#coaches button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.c == p.me); b.disabled = p.ok; });
+    $('pickYou').textContent = s ? 'أنت الأحمر' : 'أنت الأزرق'; $('pickYou').className = s ? 'r' : 'b'; $('pickFoe').textContent = `الخصم اختار: \u2068${who(p.foe).name}\u2069${p.foeOk ? ' ✓ جاهز' : ''}`;
+    $('ready').textContent = p.ok ? 'غيّر اختيارك' : 'جاهز'; $('pickMsg').textContent = p.ok ? (p.foeOk ? 'نبدأ…' : 'ننتظر الخصم يضغط «جاهز»…') : p.foeOk ? 'الخصم جاهز. اختار شخصيتك واضغط «جاهز».' : 'اختار شخصيتك واضغط «جاهز».';
+  },
+  heardPick(k) { const p = this.pick; if (!p || !Array.isArray(k) || !who(k[0])) return; p.heard = 1; const ok = k[1] === 1; if (p.foe != k[0] || p.foeOk != ok) { p.foe = k[0]; p.foeOk = ok; this.showPick(); } },
+  picking(dt) {
+    const p = this.pick; p.t += dt; p.acc += dt; this.net(net.silence()); if (!net.on || !this.pick) return; if (p.acc > .12) { p.acc = 0; net.send({ n: ++this.n, pk: [p.me, p.ok ? 1 : 0] }); }
+    if (!p.heard && p.t > 8) $('pickMsg').textContent = 'ما وصلنا رد من الخصم. خلوا الاثنين يسكّرون الصفحة ويفتحونها من جديد.'; if (!p.side && p.ok && p.foeOk) this.start(0, this.foeName, p.foe); else step(dt);
+  },
   start(side, nick, ch) {
-    const other = who(ch) ? ch : 'ref', mine = cfg.me; Object.assign(this, { input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, ack: 0, jit: .02, iv: .035, lag: .08, own: { w: 1, hist: [], ran: new Set(), q: null, blue: null }, n: 0, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: nick, echo: 0, frozen: false }); evs = []; evN = 0;
+    const other = who(ch) ? ch : PEOPLE[0].id, mine = this.pick?.me || cfg.me, sent = this.pick ? this.n : 0; this.pick = null; Object.assign(this, { input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, ack: 0, jit: .02, iv: .035, lag: .08, own: { w: 1, hist: [], ran: new Set(), q: null, blue: null }, n: sent, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: nick, echo: 0, frozen: false }); evs = []; evN = 0;
     const op = who(other) ? other : PEOPLE[0].id; blue.wear(side ? op : mine); red.wear(side ? mine : op); $('n0').textContent = first(blue.ch); $('n1').textContent = first(red.ch); document.body.classList.add('net'); sound.unlock(); G.paused = false;
     if (!side) newMatch(); else { G.mode = 'fight'; G.phase = 'pre'; G.queue = []; still(false); wearAll('bow'); place(); G.match = { score: [0, 0], gj: [0, 0], won: [0, 0], round: 1, clock: 120, history: [] }; hud(); show(null); }
     $('youAre').textContent = side ? 'أنت الأحمر' : 'أنت الأزرق';
@@ -378,22 +395,24 @@ const remote = {
     o.w = clamp(o.w + (o.on ? -dt : dt) / .13); if (!o.S || o.w >= 1) return H; if (o.w <= 0) return o.S; // cross-fade when the lead passes from one to the other
     const S = o.S, near = o.w < .5 ? S : H, flip = p => p.sgn == near.sgn ? p.P : mirrorPose(p.P), a = flip(S), b = flip(H), P = { floor: near.P.floor }; for (const k of PK) P[k] = /yaw$/.test(k) ? a[k] + wrap((b[k] || 0) - (a[k] || 0)) * o.w : lerp(a[k] || 0, b[k] || 0, o.w); return { ...near, x: lerp(S.x, H.x, o.w), z: lerp(S.z, H.z, o.w), head: S.head + wrap((H.head - S.head) / D) * D * o.w, P };
   },
-  quit() { net.leave(); menu(); online(); },
+  quit() { this.pick = null; net.leave(); menu(); online(); },
   /* host */
   host(dt) { // false = hold the match while the other phone is silent
     const quiet = G.phase == 'podium' ? 0 : net.silence(); this.net(quiet); this.acc += dt; if (this.acc > (net.rooms && !net.direct ? .045 : .032)) { this.acc = 0; net.send(this.pack()); } return quiet < 1.5;
   },
   pack() {
     const m = G.match, one = f => { const P = f.out || STANCE, A = f.a.aimAt; return [round(f.pos.x, 3), round(f.pos.z, 3), round(f.head, 3), f.a.sgn, f.down ? 1 : 0, P.floor ? 1 : 0, Math.round(f.wind), ...(P.aim > 0 && A ? [A.x, A.y, A.z].map(v => round(v, 3)) : [0, 0, 0]), ...PK.map(k => round(P[k] || 0, ANG.test(k) ? 1 : 3))]; };
-    return { n: ++this.n, t: round(performance.now() / 1000, 3), f: [one(blue), one(red), one(ref)], p: G.phase, r: Math.ceil(G.t), c: round(m.clock, 1), m: [m.score, m.gj, m.won, m.round], h: m.history.map(h => [h.score[0], h.score[1], h.winner, h.how]), e: evs, x: hotFor(red, blue) ? 1 : 0, q: [this.ack, red.move ? red.kn || 0 : 0, red.down || red.stun > 0 || red.goto || red.script && !red.script.hop ? 1 : 0] };
+    return { n: ++this.n, ch: [blue.ch, red.ch], t: round(performance.now() / 1000, 3), f: [one(blue), one(red), one(ref)], p: G.phase, r: Math.ceil(G.t), c: round(m.clock, 1), m: [m.score, m.gj, m.won, m.round], h: m.history.map(h => [h.score[0], h.score[1], h.winner, h.how]), e: evs, x: hotFor(red, blue) ? 1 : 0, q: [this.ack, red.move ? red.kn || 0 : 0, red.down || red.stun > 0 || red.goto || red.script && !red.script.hop ? 1 : 0] };
   },
   fromGuest(d) {
+    if (d.pk) return this.heardPick(d.pk); if (this.pick) return;
     if (Number.isFinite(d.n)) this.ack = d.n;
     this.input.x = num(d.x, -1, 1); this.input.y = num(d.y, -1, 1); this.input.guard = d.g === 'head' || d.g === 'trunk' ? d.g : null; if (d.r) this.rdy[1] = 1; if (Number.isFinite(d.e) && d.e > 0) { const r = performance.now() / 1000 - d.e; if (r > 0 && r < 2) this.rtt = this.rtt ? lerp(this.rtt, r, .1) : r; }
     if (Array.isArray(d.k)) for (const k of d.k.slice(-4)) if (Array.isArray(k) && Number.isFinite(k[0]) && k[0] > this.got) { this.got = k[0]; if (k[1] === 'dash') burst(red); else if (k[1] === 'switch') swap(red); else if (Object.hasOwn(MOVES, k[1])) { press(k[1], red); if (red.next) red.next.kn = k[0]; } }
   },
   /* guest */
   fromHost(d) {
+    if (d.pk) return this.heardPick(d.pk); if (this.pick) { if (!this.pick.heard || !this.pick.ok || !Array.isArray(d.f) || !Array.isArray(d.ch)) return; this.start(1, this.foeName, d.ch[0]); }
     if (!Array.isArray(d.f) || d.f.length != 3 || !d.f.every(q => Array.isArray(q) && q.length == 10 + PK.length)) return; const now = performance.now() / 1000, t = num(d.t, 0, 1e9), o = t - now; this.echo = t; this.off = this.off === null || Math.abs(o - this.off) > 1 ? o : Math.max(o, this.off - .002); this.jit = Math.max(Math.min(.25, this.off - o), this.jit * .985); const gap = this.buf.length ? t - this.buf.at(-1).t : 0; if (gap > 0 && gap < .3) this.iv = lerp(this.iv, gap, .08);
     if (!this.buf.length || t > this.buf.at(-1).t) this.buf.push({ t, f: d.f.map(q => q.map(v => num(v))) }); if (this.buf.length > 30) this.buf.shift();
     const M = G.match, two = a => [0, 1].map(i => Math.round(num(a?.[i], 0, 999))); if (Array.isArray(d.m)) { const key = JSON.stringify(d.m); Object.assign(M, { score: two(d.m[0]), gj: two(d.m[1]), won: two(d.m[2]), round: Math.round(num(d.m[3], 1, 3)) }); if (key != this.mk) { this.mk = key; hud(); } } M.clock = num(d.c, 0, 600); this.hot = d.x === 1;
@@ -414,7 +433,7 @@ const remote = {
     draw(blue, at(0), 0); const o = this.own, H = this.predict(at(1), dt); if (H !== o.S) { const k = o.on && { pos: red.pos.clone(), head: red.head, wind: red.wind, sgn: red.a.sgn, aim: red.a.aimAt }; draw(red, H, 1); if (k) { red.pos.copy(k.pos); red.head = k.head; red.wind = k.wind; red.a.sgn = k.sgn; red.a.aimAt = k.aim; } } draw(ref, at(2), 2);
   },
   net(q) { const bad = q > 1.5; if (bad != this.frozen) { this.frozen = bad; $('netBad').hidden = !bad; } if (q > 20) this.over('انقطع الاتصال مع الخصم.'); },
-  over(msg) { $('netBad').hidden = true; net.leave(); menu(); online(msg); },
+  over(msg) { this.pick = null; $('netBad').hidden = true; net.leave(); menu(); online(msg); },
 };
 // one side opens a room and passes on its number (or the ready link); the other types it
 let netNote = ''; const FULL = 'الغرفة فيها لاعبين اثنين. سوّ غرفة ثانية.', linkCode = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 5);
@@ -422,7 +441,7 @@ const nick = () => ($('nick').value.trim() || first(cfg.me)).slice(0, 18), digit
 function online(msg = '') { show('net'); netNote = msg; $('nick').value ||= cfg.nick || first(cfg.me); roster(); }
 function meet(code, host) {
   netNote = ''; sound.unlock(); cfg.nick = nick(); save();
-  net.room(code, host, { nick: nick(), ch: cfg.me }, { list: roster, begin: (...a) => remote.start(...a), data: d => net.side ? remote.fromHost(d) : remote.fromGuest(d), left: () => G.phase == 'podium' || remote.over('الخصم طلع من النزال.') }).then(roster).catch(() => { netNote = 'المتصفح ما يدعم الأونلاين. جرّب Safari أو Chrome محدّث.'; net.close(); roster(); }); roster(); [4000, 9000, 20000].forEach(t => setTimeout(roster, t));
+  net.room(code, host, { nick: nick(), ch: cfg.me }, { list: roster, begin: (...a) => remote.begin(...a), data: d => net.side ? remote.fromHost(d) : remote.fromGuest(d), left: () => G.phase == 'podium' || remote.over('الخصم طلع من النزال.') }).then(roster).catch(() => { netNote = 'المتصفح ما يدعم الأونلاين. جرّب Safari أو Chrome محدّث.'; net.close(); roster(); }); roster(); [4000, 9000, 20000].forEach(t => setTimeout(roster, t));
 }
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 function roster() {
@@ -460,11 +479,13 @@ addEventListener('keyup', e => { held.delete(e.code); if (G.mode == 'fight') ax(
 const pause = p => { if (net.on) { if (G.phase != 'rest' && G.phase != 'podium') show(p ? 'paused' : null); return; } if (G.mode != 'fight' || G.phase == 'rest' || G.phase == 'podium') return; G.paused = p; show(p ? 'paused' : null); };
 document.addEventListener('visibilitychange', () => document.hidden && !net.on && pause(true));
 const menu = () => { if (net.on) net.leave(); document.body.classList.remove('net'); blue.wear(cfg.me); red.wear(cfg.op); G.mode = 'menu'; G.match = null; G.phase = 'idle'; G.queue = []; G.paused = false; G.dist = 0; still(true); dress('dobok'); blue.reset(0, -.55, -Math.PI / 2); red.reset(0, .55, -Math.PI / 2); F.forEach(f => f.plant()); names(); show('menu'); };
+menu.idle = () => { G.mode = 'menu'; G.match = null; G.phase = 'idle'; G.queue = []; G.paused = false; G.dist = 0; still(true); blue.reset(0, -.55, -Math.PI / 2); red.reset(0, .55, -Math.PI / 2); F.forEach(f => f.plant()); };
 const names = () => { $('n0').textContent = first(cfg.me); $('n1').textContent = first(cfg.op); [cfg.me, cfg.op].forEach((id, i) => { const kg = document.createElement('small'); kg.dir = 'ltr'; kg.textContent = who(id).kg + ' kg'; $('p' + i).replaceChildren(who(id).name, ' ', kg); }); };
 function choose(side, d) { const k = side ? 'op' : 'me', o = side ? 'me' : 'op', n = PEOPLE.length; let i = PEOPLE.findIndex(p => p.id == cfg[k]); do i = (i + d + n) % n; while (PEOPLE[i].id == cfg[o]); cfg[k] = PEOPLE[i].id; F[side].wear(cfg[k]); save(); menu(); }
 document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => choose(+b.dataset.pick, +b.dataset.d)));
 const click = (id, f) => $(id).addEventListener('click', f);
 click('go', newMatch); click('again', newMatch); click('pauseB', () => pause(true)); click('resume', () => pause(false)); click('quit', () => net.on ? remote.quit() : menu()); click('home', () => document.body.classList.contains('net') ? remote.quit() : menu()); click('skip', () => { if (!net.on) return endRest(); remote.rdy[net.side] = 1; $('skip').disabled = true; $('skip').textContent = 'ننتظر الخصم…'; }); click('rulesB', () => show('rules')); click('rulesX', () => show('menu')); click('howB', () => show('how')); click('howX', () => show('menu')); click('netB', () => online()); click('netX', () => { net.exit(); show('menu'); }); $('nick').addEventListener('change', () => { cfg.nick = nick(); save(); });
+$('coaches').innerHTML = PEOPLE.map(p => `<button data-c="${p.id}"><b>${first(p.id)}</b><small dir="ltr">${p.kg} kg</small></button>`).join(''); $('coaches').addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.choose(b.dataset.c); }); click('ready', () => remote.ready()); click('pickX', () => remote.quit());
 click('setB', () => show('set')); click('setX', () => show('menu'));
 click('labB', () => { G.mode = 'lab'; still(false); ref.a.group.visible = false; dress('match'); sound.unlock(); show('lab'); labSet(lab.id); }); click('labX', menu);
 const SHORT = { dollyo: 'دوليو خلفية', dollyoF: 'دوليو أمامية', cut: 'بوش', dwichagi: 'تي شاغي', jireugi: 'بنش', dollyoHead: 'دوليو راس', hook: 'اب هوريغي', naeryo: 'نيريو', huryeo: 'هوتشوك', cancel: 'كنسل', c1: COMBO.c1[3], c2: COMBO.c2[3], c3: COMBO.c3[3] };

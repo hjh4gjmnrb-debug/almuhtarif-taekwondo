@@ -50,10 +50,10 @@ export const net = {
     }
     if (o.t == 'full' && !this.host && !this.on && o.re === this.me) { this.state = 'full'; return void this.cb.list?.(); }
     if (o.t == 'ok' && !this.host && !this.on && this.state == 'meeting' && o.to === this.me) { this.foe = o.id.slice(0, 20); this.sid = txt(o.sid, 20); return this.start(1, o); }
-    if (!this.on || o.id !== this.foe || o.sid !== this.sid) return; if (relay) this.best = relay;
+    if (!this.on || o.id !== this.foe || o.sid !== this.sid) return; if (relay && o.pr && Number.isFinite(o.d?.n) && (this.lastN === null || o.d.n > this.lastN)) { for (const x of this.relays) x.win = (x.win || 0) * .85 + (x === relay ? 1 : 0); this.best = this.relays.reduce((a, b) => (b.win || 0) > (a.win || 0) ? b : a); } // the relay that delivers first carries the match
     if (o.t == 'd') this.take(o.d); else if (o.t == 'bye') this.gone(); else if (o.t == 'offer' && !this.host) this.answer(o.sdp); else if (o.t == 'answer' && this.host && this.pc?.signalingState == 'have-local-offer') this.pc.setRemoteDescription({ type: 'answer', sdp: String(o.sdp) }).catch(() => { });
   },
-  start(side, o) { Object.assign(this, { on: true, side, state: 'playing', lastN: null, seen: now(), last: 0, direct: false }); this.cb.begin?.(side, txt(o.nick, 18) || 'لاعب', txt(o.ch, 20)); },
+  start(side, o) { Object.assign(this, { on: true, side, state: 'playing', lastN: null, seen: now(), last: 0, sent: 0, best: null, direct: false }); this.cb.begin?.(side, txt(o.nick, 18) || 'لاعب', txt(o.ch, 20)); },
   take(d) { if (!d || typeof d != 'object' || !Number.isFinite(d.n) || this.lastN !== null && d.n <= this.lastN) return; this.lastN = d.n; this.seen = now(); this.cb.data?.(d); },
   gone() { if (!this.on) return; this.close(true); this.cb.left?.(); },
   /* direct line */
@@ -65,7 +65,7 @@ export const net = {
   /* what the game calls */
   send(d) { // direct when it works; the relay carries fewer updates, and takes over as soon as the direct line goes quiet
     if (!this.on) return; const t = now(), open = this.direct && this.ch?.readyState == 'open'; if (open && this.ch.bufferedAmount < 20000) try { this.ch.send(JSON.stringify({ t: 'd', sid: this.sid, d })); } catch { }
-    if ((!open || this.silence() > .5) && t - this.last > 58) { this.last = t; this.post({ t: 'd', d }, this.silence() < 1.5 && this.best?.up ? this.best : null); }
+    if ((!open || this.silence() > .5) && t - this.last > 38) { this.last = t; const both = this.silence() > 1.5 || !this.best?.up || this.sent++ < 40 || this.sent % 12 == 0; this.post({ t: 'd', d, pr: both ? 1 : undefined }, both ? null : this.best); }
   },
   silence() { return (now() - this.seen) / 1000; },
   leave() { this.close(); },

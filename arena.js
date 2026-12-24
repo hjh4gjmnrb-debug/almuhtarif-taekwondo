@@ -14,7 +14,7 @@ export function buildArena(root, R, art) {
   const rim = new THREE.DirectionalLight('#8fb4ff', 1.1); rim.position.set(5, 5, -6); root.add(rim);
   // mat: 12 m of tiles with the octagonal contest area (8 m across) and its 60 cm alert band
   const S = 1536, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), m = S / 12, oct = r => { x.beginPath(); for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4, R = r / Math.cos(Math.PI / 8); x[i ? 'lineTo' : 'moveTo'](S / 2 + Math.cos(a) * R * m, S / 2 + Math.sin(a) * R * m); } x.closePath(); };
-  x.fillStyle = '#17386f'; x.fillRect(0, 0, S, S); x.fillStyle = '#c23a34'; oct(4); x.fill(); x.fillStyle = '#2f7fc4'; oct(3.4); x.fill();
+  x.fillStyle = '#06245e'; x.fillRect(0, 0, S, S); x.fillStyle = '#c40d18'; oct(4); x.fill(); x.fillStyle = '#0a55c8'; oct(3.4); x.fill();
   x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 2; for (let i = 0; i <= 12; i++) { x.beginPath(); x.moveTo(i * m, 0); x.lineTo(i * m, S); x.moveTo(0, i * m); x.lineTo(S, i * m); x.stroke(); }
   for (let i = 0; i < 9000; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.03)'; x.fillRect(Math.random() * S, Math.random() * S, 4, 4); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;

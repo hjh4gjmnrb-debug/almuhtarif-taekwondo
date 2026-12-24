@@ -116,7 +116,7 @@ class Fighter {
     if (S.t >= st.d + (st.hold || 0)) { S.i++; S.t = 0; S.from = { ...this.pose }; if (S.i >= S.steps.length) { this.script = null; this.fromPose(); S.then?.(); } } return this.pose;
   }
   switchLegs() { // small hop, the feet trade places
-    this.a.sgn *= -1; this.pose = mirrorPose(this.pose); this.spend(1.5); const up = { ...STANCE, py: STANCE.py + .045, Fy: .07, By: .07, Fheel: STANCE.Fheel + 16, Bheel: STANCE.Bheel + 10, Fz: STANCE.Fz * .45, Bz: STANCE.Bz * .45 }; this.play([{ p: up, d: .10 }, { p: { ...STANCE }, d: .11 }]); this.guard = 0;
+    this.a.sgn *= -1; this.pose = mirrorPose(this.pose); this.spend(1.5); const up = { ...STANCE, py: STANCE.py + .045, Fy: .07, By: .07, Fheel: STANCE.Fheel + 16, Bheel: STANCE.Bheel + 10, Fz: STANCE.Fz * .45, Bz: STANCE.Bz * .45 }; this.play([{ p: up, d: .10 }, { p: { ...STANCE }, d: .11 }]); this.script.hop = 1; this.guard = 0;
   }
   interrupt() { if (!this.move) return; const wasLate = this.move.mv.land == 'switch' && this.move.t > this.move.anim.dur * .72; if (wasLate) { this.a.sgn *= -1; this.pose = mirrorPose(this.pose); } this.play([{ p: { ...STANCE }, d: .30 }]); this.a.aimAt = null; }
   fallDown(dir, then) { this.interrupt(); this.vel.copy(dir).multiplyScalar(.9); this.down = true; this.play([{ p: full(POSE.sag), d: .20 }, { p: full(POSE.lie), d: .30, fall: 1 }], then); }
@@ -184,7 +184,7 @@ const table = () => { const m = G.match; return `<table><thead><tr><th>الجو�
 /* ---------- contact ---------- */
 function resolve(att, def) {
   const m = att.move, mv = m.mv, M = G.match; m.done = 1; const f = att.fwd, target = mv.zone == 'head' ? def.a.headPoint() : def.a.trunkPoint(.35), rel = target.clone().sub(att.pos).setY(0), d = rel.dot(f), lat = Math.abs(rel.dot(V3(f.z, 0, -f.x)));
-  const [lo, best, hi] = mv.reach.map(x => x * att.a.R), ok = d > lo - .12 && d < hi && lat < (mv.side ? .5 : .34); sound.whoosh(); if (G.mode == 'fight' && m.id != 'cancel' && rnd() < (ok ? .85 : .3)) sound.shout(0, ok ? 1 : .6);
+  const [lo, best, hi] = mv.reach.map(x => x * att.a.R), ok = d > lo - .12 && d < hi && lat < (mv.side ? .5 : .34); sound.whoosh(att.side); if (G.mode == 'fight' && m.id != 'cancel' && rnd() < (ok ? .85 : .3)) sound.shout(0, ok ? 1 : .6);
   if (G.mode != 'fight' || m.id == 'cancel') return; const s = att.side, o = def.side;
   if (G.phase == 'fight') { M.attempts[s]++; G.idle = 0; G.warned = false; }
   // cancel: a push kick sent upward meets the kick on its way and spoils it (spinning kicks go through)
@@ -245,7 +245,7 @@ function reactCover(me, foe) { // arms come up by themselves when a kick is seen
   if (rnd() < p) foe.cover = { z: mv.zone, t: lead + .16 }; else if (rnd() < .5) foe.cover = { z: mv.zone == 'head' ? 'trunk' : 'head', t: lead + .1 };
 }
 function lift(me) { // lifting the leg again and again without kicking is penalised
-  me.lifts = me.lifts.filter(t => G.now - t < 6); me.lifts.push(G.now); if (me.lifts.length >= 4) { me.lifts = []; foul(me.side, 'air'); }
+  if (net.on && net.side) return; me.lifts = me.lifts.filter(t => G.now - t < 6); me.lifts.push(G.now); if (me.lifts.length >= 4) { me.lifts = []; foul(me.side, 'air'); }
 }
 function fire(me, foe, id) { me.wish = { f: 0, s: 0 }; me.guard = 0; me.cover = null; me.tell = null; me.wasBusy = 1; me.start(id, foe); if (id == 'cancel') lift(me); else reactCover(me, foe); me.move.late = G.phase != 'fight'; me.cool = [.9, .75, .55][cfg.level] * (net.on || me === blue && !G.auto ? 0 : 1); }
 
@@ -256,10 +256,10 @@ function control(dt, f = blue, I = G.input, red = F[1 - f.side]) {
   f.gz = I.guard || f.gz; if (I.guard && !f.busy) f.guard += dt; else f.guard = 0;
   if (f.next && (f.next.t -= dt) <= 0) f.next = null;
   if (f.sw > 0) { f.sw -= dt; if (!f.busy) { f.sw = 0; f.switchLegs(); } }
-  if (f.next && AIR[f.next.id] !== undefined && f.canChain() && f.wind > 8) { f.chain(AIR[f.next.id], red); f.next = null; reactCover(f, red); }
-  const late = f.move && f.move.t > f.move.anim.dur * .84; if (late && f.next) f.finishMove(); if (f.next && !f.busy) { const id = f.next.id; f.next = null; fire(f, red, id); }
+  if (f.next && AIR[f.next.id] !== undefined && f.canChain() && f.wind > 8) { f.kn = f.next.kn || 0; f.chain(AIR[f.next.id], red); f.next = null; reactCover(f, red); }
+  const late = f.move && f.move.t > f.move.anim.dur * .84; if (late && f.next) f.finishMove(); if (f.next && !f.busy) { const id = f.next.id; f.kn = f.next.kn || 0; f.next = null; fire(f, red, id); }
 }
-const press = (id, f = blue) => { if (G.mode != 'fight' || G.paused) return; if (net.on && net.side && f === blue) return remote.press(id); if (G.phase == 'fight' || G.phase == 'break' && G.breakT > .25 && G.breakT < 1.2) { const go = () => { f.next = { id, t: f.move ? .55 : .32 }; }; if (net.on && f === blue) after(Math.min(.09, remote.rtt / 2), go); else go(); } };
+const press = (id, f = blue) => { if (G.mode != 'fight' || G.paused) return; if (net.on && net.side && f === blue) return remote.press(id); if (G.phase == 'fight' || G.phase == 'break' && G.breakT > .25 && G.breakT < 1.2) { f.next = { id, t: f.move ? .55 : .32 }; } };
 function step(dt) {
   G.now += dt; G.queue.forEach(q => q.t -= dt); const due = G.queue.filter(q => q.t <= 0); G.queue = G.queue.filter(q => q.t > 0); due.forEach(q => q.f());
   const m = G.match, on = G.phase == 'fight'; if (G.phase == 'break') G.breakT += dt; else G.lateDone = false; if ((G.refT -= dt) <= 0) ref.hold = null;
@@ -334,7 +334,7 @@ const hotFor = (me, foe) => G.phase == 'fight' && !me.busy && !!(foe.tell?.id ||
 let prev = 0, slowN = 0;
 function frame(now) {
   requestAnimationFrame(frame); let dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; if (document.hidden) return; tickAll(dt); ground(); R.render(scene, cam);
-  if (dt > .030) { if (++slowN > 90 && ratio > 1) { ratio = Math.max(1, ratio * .75); slowN = 0; resize(); } } else slowN = Math.max(0, slowN - 1);
+  if (dt > .030) { if (++slowN > 40 && ratio > 1) { ratio = Math.max(1, ratio * .75); slowN = 0; resize(); } } else slowN = Math.max(0, slowN - 1);
 }
 function tickAll(dt) {
   if (G.mode == 'lab') labStep(dt); else if (net.on && net.side) remote.guest(dt); else if (!G.paused) { if (net.on && !remote.host(dt)) dt = 0; let k = 1; if (G.slow > 0) { G.slow -= dt; k = .38; } const s = dt * k, n = s > .02 ? 2 : 1; for (let i = 0; i < n; i++) step(s / n); }
@@ -344,45 +344,70 @@ function tickAll(dt) {
 /* ---------- online: the phone that sent the challenge runs the match, the other one sends its buttons and draws what it gets ---------- */
 const PK = Object.keys(STANCE), num = (v, a = -1e4, b = 1e4) => Number.isFinite(v) ? clamp(v, a, b) : 0, ANG = /yaw|heel|^[pc]l|^h|e$|^k[a-z]/, round = (v, d) => +v.toFixed(d);
 const remote = {
-  input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, hot: false, seq: 0, n: 0, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: '',
+  input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, own: { w: 1, hist: [], ran: new Set(), q: null }, hot: false, seq: 0, n: 0, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: '',
   start(side, nick, ch) {
-    const other = who(ch) ? ch : 'ref', mine = cfg.me; Object.assign(this, { input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, n: 0, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: nick, echo: 0, frozen: false }); evs = []; evN = 0;
+    const other = who(ch) ? ch : 'ref', mine = cfg.me; Object.assign(this, { input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, ack: 0, jit: .02, iv: .035, lag: .08, own: { w: 1, hist: [], ran: new Set(), q: null, blue: null }, n: 0, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: nick, echo: 0, frozen: false }); evs = []; evN = 0;
     const op = who(other) ? other : PEOPLE[0].id; blue.wear(side ? op : mine); red.wear(side ? mine : op); $('n0').textContent = first(blue.ch); $('n1').textContent = first(red.ch); document.body.classList.add('net'); sound.unlock(); G.paused = false;
     if (!side) newMatch(); else { G.mode = 'fight'; G.phase = 'pre'; G.queue = []; still(false); wearAll('bow'); place(); G.match = { score: [0, 0], gj: [0, 0], won: [0, 0], round: 1, clock: 120, history: [] }; hud(); show(null); }
     $('youAre').textContent = side ? 'أنت الأحمر' : 'أنت الأزرق';
   },
-  press(id) { this.keys.push([++this.keyN, id]); if (this.keys.length > 4) this.keys.shift(); this.acc = 1; },
+  press(id) {
+    this.keys.push([++this.keyN, id]); if (this.keys.length > 4) this.keys.shift(); this.acc = 1; if (!this.mine()) return;
+    if (id == 'dash') burst(red); else if (id == 'switch') swap(red); else { press(id, red); if (red.next) red.next.kn = this.keyN; }
+  },
+  // the guest's own athlete answers at once on this phone; the host's word still decides, and wins whenever the two disagree
+  mine() { const o = this.own, q = o.q; return G.phase == 'fight' && !!q && !q[2] && !this.frozen && net.silence() < .7 && (!q[1] || o.ran.has(q[1])); },
+  heard(d, t) { // compare where the host has us with where we were when we sent that input
+    const o = this.own, q = Array.isArray(d.q) && d.q.length == 3 ? d.q.map(v => num(v, 0, 1e9)) : null; o.q = q; if (!q) return; const i = o.hist.findIndex(h => h[0] == q[0]); if (i < 0) return; const h = o.hist[i], f = d.f[1]; o.hist.splice(0, i);
+    if (!o.on) return; const ex = num(f[0]) - h[1], ez = num(f[1]) - h[2], e = Math.hypot(ex, ez), k = e > .04 ? .14 * (1 - .04 / e) : 0; if (e > .9) { o.on = false; return; } red.pos.x += ex * k; red.pos.z += ez * k; for (const p of o.hist) { p[1] += ex * k; p[2] += ez * k; }
+    red.wind = lerp(red.wind, num(f[6], 0, 100), .08); o.odd = (f[3] < 0 ? -1 : 1) != h[3] ? o.odd || t : 0; if (o.odd && t - o.odd > .45 && !red.move && !red.script) o.on = false;
+  },
+  adopt(H) { Object.assign(red, { move: null, script: null, stun: 0, down: false, next: null, sw: 0, dash: 0, cover: null, tell: null, head: H.head, wind: H.wind }); red.pos.set(H.x, 0, H.z); red.vel.set(0, 0, 0); red.a.sgn = H.sgn; red.a.aimAt = null; red.pose = { ...H.P, aim: 0, floor: 0 }; red.settle(); red.fromPose(); Object.assign(red.spr, { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }); },
+  predict(H, dt) { // returns what to draw for our own athlete
+    const o = this.own, I = G.input, live = this.mine(); if (!live) o.on = false; else if (!o.on && o.w >= 1) { o.on = true; o.odd = 0; this.adopt(H); }
+    if (o.on) {
+      const was = red.kn; control(dt, red, { x: -I.x, y: -I.y, guard: I.guard }); if (red.kn && red.kn !== was) { o.ran.add(red.kn); if (o.ran.size > 40) o.ran.delete(o.ran.values().next().value); }
+      const v = red.pos.clone().sub(blue.pos).setY(0), l = v.length() || .01; if (l < .6 && !blue.down) red.pos.addScaledVector(v, (.6 - l) / l); red.update(dt, blue, true);
+      const m = red.move; if (m && !m.done && m.t >= m.mv.impact - .012) { m.done = 1; snd.whoosh(); const mv = m.mv, z = mv.zone, f = red.fwd, side = V3(f.z, 0, -f.x).multiplyScalar(-mv.side * red.a.sgn), at = () => z == 'head' ? blue.a.headPoint() : blue.a.trunkPoint(.35), rel = at().sub(red.pos).setY(0), d = rel.dot(f), lat = Math.abs(rel.dot(V3(f.z, 0, -f.x))); if (m.id != 'cancel' && d > mv.reach[0] * red.a.R - .12 && d < mv.reach[2] * red.a.R && lat < (mv.side ? .5 : .34)) m.contact = () => at().addScaledVector(side, z == 'head' ? .10 : .13).addScaledVector(f, z == 'head' ? (mv.side ? 0 : -.09) : mv.side ? -.05 : -.15); }
+      o.S = { x: red.pos.x, z: red.pos.z, head: red.head, sgn: red.a.sgn, P: red.out, aim: red.out.aim > 0 ? red.a.aimAt : null, wind: red.wind, down: false };
+    }
+    o.w = clamp(o.w + (o.on ? -dt : dt) / .13); if (!o.S || o.w >= 1) return H; if (o.w <= 0) return o.S; // cross-fade when the lead passes from one to the other
+    const S = o.S, near = o.w < .5 ? S : H, flip = p => p.sgn == near.sgn ? p.P : mirrorPose(p.P), a = flip(S), b = flip(H), P = { floor: near.P.floor }; for (const k of PK) P[k] = /yaw$/.test(k) ? a[k] + wrap((b[k] || 0) - (a[k] || 0)) * o.w : lerp(a[k] || 0, b[k] || 0, o.w); return { ...near, x: lerp(S.x, H.x, o.w), z: lerp(S.z, H.z, o.w), head: S.head + wrap((H.head - S.head) / D) * D * o.w, P };
+  },
   quit() { net.leave(); menu(); online(); },
   /* host */
   host(dt) { // false = hold the match while the other phone is silent
-    const quiet = G.phase == 'podium' ? 0 : net.silence(); this.net(quiet); this.acc += dt; if (this.acc > .032) { this.acc = 0; net.send(this.pack()); } return quiet < 1.5;
+    const quiet = G.phase == 'podium' ? 0 : net.silence(); this.net(quiet); this.acc += dt; if (this.acc > (net.rooms && !net.direct ? .045 : .032)) { this.acc = 0; net.send(this.pack()); } return quiet < 1.5;
   },
   pack() {
     const m = G.match, one = f => { const P = f.out || STANCE, A = f.a.aimAt; return [round(f.pos.x, 3), round(f.pos.z, 3), round(f.head, 3), f.a.sgn, f.down ? 1 : 0, P.floor ? 1 : 0, Math.round(f.wind), ...(P.aim > 0 && A ? [A.x, A.y, A.z].map(v => round(v, 3)) : [0, 0, 0]), ...PK.map(k => round(P[k] || 0, ANG.test(k) ? 1 : 3))]; };
-    return { n: ++this.n, t: round(performance.now() / 1000, 3), f: [one(blue), one(red), one(ref)], p: G.phase, r: Math.ceil(G.t), c: round(m.clock, 1), m: [m.score, m.gj, m.won, m.round], h: m.history.map(h => [h.score[0], h.score[1], h.winner, h.how]), e: evs, x: hotFor(red, blue) ? 1 : 0 };
+    return { n: ++this.n, t: round(performance.now() / 1000, 3), f: [one(blue), one(red), one(ref)], p: G.phase, r: Math.ceil(G.t), c: round(m.clock, 1), m: [m.score, m.gj, m.won, m.round], h: m.history.map(h => [h.score[0], h.score[1], h.winner, h.how]), e: evs, x: hotFor(red, blue) ? 1 : 0, q: [this.ack, red.move ? red.kn || 0 : 0, red.down || red.stun > 0 || red.goto || red.script && !red.script.hop ? 1 : 0] };
   },
   fromGuest(d) {
+    if (Number.isFinite(d.n)) this.ack = d.n;
     this.input.x = num(d.x, -1, 1); this.input.y = num(d.y, -1, 1); this.input.guard = d.g === 'head' || d.g === 'trunk' ? d.g : null; if (d.r) this.rdy[1] = 1; if (Number.isFinite(d.e) && d.e > 0) { const r = performance.now() / 1000 - d.e; if (r > 0 && r < 2) this.rtt = this.rtt ? lerp(this.rtt, r, .1) : r; }
-    if (Array.isArray(d.k)) for (const k of d.k.slice(-4)) if (Array.isArray(k) && Number.isFinite(k[0]) && k[0] > this.got) { this.got = k[0]; if (k[1] === 'dash') burst(red); else if (k[1] === 'switch') swap(red); else if (Object.hasOwn(MOVES, k[1])) press(k[1], red); }
+    if (Array.isArray(d.k)) for (const k of d.k.slice(-4)) if (Array.isArray(k) && Number.isFinite(k[0]) && k[0] > this.got) { this.got = k[0]; if (k[1] === 'dash') burst(red); else if (k[1] === 'switch') swap(red); else if (Object.hasOwn(MOVES, k[1])) { press(k[1], red); if (red.next) red.next.kn = k[0]; } }
   },
   /* guest */
   fromHost(d) {
-    if (!Array.isArray(d.f) || d.f.length != 3 || !d.f.every(q => Array.isArray(q) && q.length == 10 + PK.length)) return; const now = performance.now() / 1000, t = num(d.t, 0, 1e9), o = t - now; this.echo = t; this.off = this.off === null || Math.abs(o - this.off) > 1 ? o : Math.max(o, this.off - .002);
+    if (!Array.isArray(d.f) || d.f.length != 3 || !d.f.every(q => Array.isArray(q) && q.length == 10 + PK.length)) return; const now = performance.now() / 1000, t = num(d.t, 0, 1e9), o = t - now; this.echo = t; this.off = this.off === null || Math.abs(o - this.off) > 1 ? o : Math.max(o, this.off - .002); this.jit = Math.max(Math.min(.25, this.off - o), this.jit * .985); const gap = this.buf.length ? t - this.buf.at(-1).t : 0; if (gap > 0 && gap < .3) this.iv = lerp(this.iv, gap, .08);
     if (!this.buf.length || t > this.buf.at(-1).t) this.buf.push({ t, f: d.f.map(q => q.map(v => num(v))) }); if (this.buf.length > 30) this.buf.shift();
     const M = G.match, two = a => [0, 1].map(i => Math.round(num(a?.[i], 0, 999))); if (Array.isArray(d.m)) { const key = JSON.stringify(d.m); Object.assign(M, { score: two(d.m[0]), gj: two(d.m[1]), won: two(d.m[2]), round: Math.round(num(d.m[3], 1, 3)) }); if (key != this.mk) { this.mk = key; hud(); } } M.clock = num(d.c, 0, 600); this.hot = d.x === 1;
     if (Array.isArray(d.h)) M.history = d.h.slice(0, 3).map((h, i) => ({ round: i + 1, score: two(h), winner: h?.[2] ? 1 : 0, how: Object.hasOwn(HOW, h?.[3]) ? h[3] : 'pts' }));
     if (['pre', 'fight', 'break', 'count', 'over', 'rest', 'podium'].includes(d.p) && d.p != G.phase) { G.phase = d.p; if (d.p == 'rest') { this.rdy[1] = 0; restUI(); } else if (!$('rest').hidden) show(null); } if (d.p == 'rest') $('restT').textContent = Math.round(num(d.r, 0, 60));
+    this.heard(d, now);
     if (Array.isArray(d.e)) for (const e of d.e.slice(-14)) if (Array.isArray(e) && Number.isFinite(e[0]) && e[0] > this.evSeen) { this.evSeen = e[0]; this.event(e); }
   },
   event([, k, a, b, c]) {
     const s = v => typeof v == 'string' ? v.slice(0, 80) : ''; if (k == 'say') say(s(a), s(b), ['b', 'r', 'go', 'count'].includes(c) ? c : ''); else if (k == 'pop') pop(a ? 1 : 0, s(a === undefined ? '' : b), s(c)); else if (k == 'dress' && ['match', 'bow', 'dobok'].includes(a)) wearAll(a); else if (k == 'hit' && (b === 'head' || b === 'trunk')) reading(a ? 1 : 0, b, Math.round(num(c, -99, 99))); else if (k == 'end') ended(a ? 1 : 0);
-    else if (k == 'snd' && ['hit', 'whoosh', 'beep', 'tick', 'buzz', 'voice', 'cheer', 'shout', 'foul'].includes(a)) { if (a == 'voice') { if (['go', 'stop', 'foul'].includes(b)) snd.voice(b); } else snd[a](num(b, 0, 2), !!c); }
+    else if (k == 'snd' && ['hit', 'whoosh', 'beep', 'tick', 'buzz', 'voice', 'cheer', 'shout', 'foul'].includes(a)) { if (a == 'voice') { if (['go', 'stop', 'foul'].includes(b)) snd.voice(b); } else if (a != 'whoosh' || b !== 1 || !this.own.on) snd[a](num(b, 0, 2), !!c); }
   },
   guest(dt) {
-    this.net(G.phase == 'podium' ? 0 : net.silence()); this.acc += dt; if (this.acc > .04) { this.acc = 0; const I = G.input; net.send({ n: ++this.n, x: round(-I.x, 2), y: round(-I.y, 2), g: I.guard, k: this.keys, r: this.rdy[1], e: this.echo }); } // red stands on the right, so the stick is turned round
-    const B = this.buf; if (!B.length) return; const t = performance.now() / 1000 + this.off - .07; while (B.length > 2 && B[1].t <= t) B.shift(); const a = B[0], b = B[1] || a, u = b === a ? 1 : clamp((t - a.t) / (b.t - a.t || 1));
-    [blue, red, ref].forEach((f, i) => { const p = a.f[i], q = b.f[i], same = p[3] === q[3], L = j => same ? lerp(p[j], q[j], u) : u < .5 ? p[j] : q[j], near = u < .5 ? p : q; f.pos.set(lerp(p[0], q[0], u), 0, lerp(p[1], q[1], u)); f.head = p[2] + wrap((q[2] - p[2]) / D) * D * u; f.a.sgn = near[3] < 0 ? -1 : 1; f.down = !!near[4]; f.wind = clamp(lerp(p[6], q[6], u), 0, 100); const P = { floor: near[5] };
-      PK.forEach((k, j) => { j += 10; P[k] = /yaw$/.test(k) && same ? p[j] + wrap(q[j] - p[j]) * u : L(j); }); f.a.aimAt = P.aim > 0 ? V3(...near.slice(7, 10)) : null; f.a.root.copy(f.pos); f.a.heading = f.head; f.a.look = G.phase == 'podium' ? null : i == 2 ? blue.pos.clone().add(red.pos).multiplyScalar(.5).setY(1.2) : F[1 - i].a.headPoint(); f.a.solve(P, dt); });
+    this.net(G.phase == 'podium' ? 0 : net.silence()); this.acc += dt; if (this.acc > .04) { this.acc = 0; const I = G.input; this.own.hist.push([++this.n, red.pos.x, red.pos.z, red.a.sgn]); if (this.own.hist.length > 60) this.own.hist.shift(); net.send({ n: this.n, x: round(-I.x, 2), y: round(-I.y, 2), g: I.guard, k: this.keys, r: this.rdy[1], e: this.echo }); } // red stands on the right, so the stick is turned round
+    const B = this.buf; if (!B.length) return; const t = performance.now() / 1000 + this.off - (this.lag += (clamp(this.iv * 1.1 + this.jit, .045, .26) - this.lag) * Math.min(1, dt * 1.5)); while (B.length > 2 && B[1].t <= t) B.shift(); const a = B[0], b = B[1] || a, u = b === a ? 1 : clamp((t - a.t) / (b.t - a.t || 1));
+    const at = i => { const p = a.f[i], q = b.f[i], same = p[3] === q[3], near = u < .5 ? p : q, P = { floor: near[5] }; PK.forEach((k, j) => { j += 10; P[k] = same ? /yaw$/.test(k) ? p[j] + wrap(q[j] - p[j]) * u : lerp(p[j], q[j], u) : near[j]; }); return { x: lerp(p[0], q[0], u), z: lerp(p[1], q[1], u), head: p[2] + wrap((q[2] - p[2]) / D) * D * u, sgn: near[3] < 0 ? -1 : 1, down: !!near[4], wind: clamp(lerp(p[6], q[6], u), 0, 100), P, aim: P.aim > 0 ? V3(...near.slice(7, 10)) : null }; };
+    const draw = (f, H, i) => { f.pos.set(H.x, 0, H.z); f.head = H.head; f.a.sgn = H.sgn; f.down = H.down; f.wind = H.wind; f.out = H.P; f.a.aimAt = H.aim; f.a.root.copy(f.pos); f.a.heading = f.head; f.a.look = G.phase == 'podium' ? null : i == 2 ? blue.pos.clone().add(red.pos).multiplyScalar(.5).setY(1.2) : F[1 - i].a.headPoint(); f.a.solve(H.P, dt); };
+    draw(blue, at(0), 0); const o = this.own, H = this.predict(at(1), dt); if (H !== o.S) { const k = o.on && { pos: red.pos.clone(), head: red.head, wind: red.wind, sgn: red.a.sgn, aim: red.a.aimAt }; draw(red, H, 1); if (k) { red.pos.copy(k.pos); red.head = k.head; red.wind = k.wind; red.a.sgn = k.sgn; red.a.aimAt = k.aim; } } draw(ref, at(2), 2);
   },
   net(q) { const bad = q > 1.5; if (bad != this.frozen) { this.frozen = bad; $('netBad').hidden = !bad; } if (q > 20) this.over('انقطع الاتصال مع الخصم.'); },
   over(msg) { $('netBad').hidden = true; net.leave(); menu(); online(msg); },
@@ -446,5 +471,5 @@ canvas.addEventListener('pointerdown', e => { if (G.mode == 'lab') { lab.drag = 
 const val = b => { try { return JSON.parse(b.dataset.v); } catch { return b.dataset.v; } }; arena.set(cfg.venue);
 for (const [id, key] of [['lvl', 'level'], ['len', 'secs'], ['fin', 'final'], ['ven', 'venue']]) { const g = $(id), up = () => [...g.children].forEach(b => b.setAttribute('aria-pressed', val(b) === cfg[key])); g.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cfg[key] = val(b); up(); save(); arena.set(cfg.venue); } }); up(); }
 click('mute', () => { const m = sound.toggle(); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'الصوت مقفول' : 'الصوت شغال'; });
-menu(); if (linkCode.length == 5) online(); $('load').remove(); window.game = { cam, arenaSet: v => arena.set(v), net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, choose, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
+menu(); if (linkCode.length == 5) online(); $('load').remove(); window.game = { R, cam, arenaSet: v => arena.set(v), net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, choose, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(frame); else { resize(); }

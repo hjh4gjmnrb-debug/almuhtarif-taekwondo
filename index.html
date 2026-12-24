@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>لعبة المحترف للتايكواندو</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css"></head><body data-mode="menu">
+<div id="stage"><canvas id="view" aria-label="ساحة النزال"></canvas>
+<div id="load">قاعدين نجهّز الحلبة…</div>
+<header id="hud"><div class="sb"><div class="top"><img src="logo.png" alt=""><span>AL MUHTARIF TAEKWONDO</span><i class="pz" aria-hidden="true"></i></div>
+<div class="nms"><div class="nmr b"><img src="logo.png" alt=""><span class="nm" id="n0"></span></div><div class="nmr r"><span class="nm" id="n1"></span><img src="logo.png" alt=""></div></div>
+<div class="side b"><div class="ic" id="h0"></div></div><b class="big b" id="s0">0</b><div class="mid"><span id="tmo">Time out</span><b id="clk">2:00</b><div class="rn"><div class="w" id="w0"></div><div><small>ROUND</small><b id="rnd">1</b></div><div class="w" id="w1"></div></div></div><b class="big r" id="s1">0</b><div class="side r"><div class="ic" id="h1"></div></div>
+<div class="gm b"><small>GAM-JEOM</small><b id="g0">0</b></div><div class="imp b" id="i0"></div><div class="imp r" id="i1"></div><div class="gm r"><small>GAM-JEOM</small><b id="g1">0</b></div><button id="pauseB" aria-label="إيقاف مؤقت"></button></div>
+<div class="nrg"><div><i id="e0"></i></div><span>النفس</span><div><i id="e1"></i></div></div><div id="youAre"></div></header>
+<div class="pop b" id="pop0"></div><div class="pop r" id="pop1"></div><div id="netBad" role="status" hidden>النت ضعيف، ننتظر الخصم…</div><div class="call" id="call" role="status"><b id="callBig"></b><span id="callSmall"></span></div></div>
+
+<section id="pad" aria-label="أزرار اللعب"><div class="lft"><div id="stick"><div id="nub"></div></div><button id="swap"><b>تغيير القدم</b></button></div>
+<div class="btns"><button data-k="dollyoHead" class="h"><b>دوليو</b><span>راس 3</span></button><button data-k="hook" class="h"><b class="ln">اب هوريغي</b><span>راس 3</span></button><button data-k="naeryo" class="h"><b>نيريو</b><span>راس 3</span></button><button data-k="huryeo" class="h t"><b class="ln">هوتشوك</b><span>راس 6</span></button>
+<button data-k="dollyo" class=""><b>دوليو</b><span>خلفية 2</span></button><button data-k="dollyoF" class=""><b>دوليو</b><span>أمامية 2</span></button><button data-k="cut" class=""><b>بوش</b><span>بطن 2</span></button><button data-k="dwichagi" class="t"><b class="ln">تي شاغي</b><span>بطن 4</span></button>
+<button data-k="jireugi" class=""><b>بنش</b><span>بطن 1</span></button><button data-g="trunk" class="g"><b>بلوك</b><span>بطن</span></button><button data-g="head" class="g"><b>بلوك</b><span>راس</span></button><button data-k="cancel" id="cancel" class="c"><b>كنسل</b><span>للأعلى</span></button></div></section>
+
+<main id="menu" class="panel"><div class="ttl"><img src="logo.png" alt="شعار النادي" width="64" height="64"><h1>لعبة المحترف للتايكواندو</h1></div>
+<div class="who" dir="ltr"><div class="b"><small>لاعبك</small><b id="p0"></b><div><button data-pick="0" data-d="-1" aria-label="المدرب السابق">‹</button><button data-pick="0" data-d="1" aria-label="المدرب التالي">›</button></div></div><div class="r"><small>الخصم</small><b id="p1"></b><div><button data-pick="1" data-d="-1" aria-label="الخصم السابق">‹</button><button data-pick="1" data-d="1" aria-label="الخصم التالي">›</button></div></div></div>
+<div class="opt"><span>مستوى الخصم</span><div class="seg" id="lvl"><button data-v="0">مبتدئ</button><button data-v="1">متوسط</button><button data-v="2">قوي</button></div></div>
+<button class="main" id="go">ابدأ النزال</button><button class="main alt" id="netB">العب أونلاين</button><div class="two"><button id="howB">شلون ألعب</button><button id="labB">الحركات</button><button id="rulesB">القوانين</button><button id="setB">الإعدادات</button></div></main>
+
+<section id="net" class="panel" hidden><h2>العب أونلاين</h2><p id="netMsg" role="status"></p><label class="opt" for="nick"><span>اسمك قدام اللاعبين</span></label><input id="nick" maxlength="18" autocomplete="off"><div id="netList"></div><p>تلعب بالمدرب اللي اخترته. وقت الجولة على إعدادات صاحب الغرفة.</p><button class="main" id="netX">رجوع</button></section>
+
+<section id="set" class="panel" hidden><h2>الإعدادات</h2>
+<div class="opt"><span>المكان</span><div class="seg" id="ven"><button data-v="hall">صالة النادي</button><button data-v="arena">ساحة بطولة</button></div></div>
+<div class="opt"><span>وقت الجولة</span><div class="seg" id="len"><button data-v="120">دقيقتين (رسمي)</button><button data-v="60">دقيقة (سريع)</button></div></div>
+<div class="opt"><span>مرحلة النزال</span><div class="seg" id="fin"><button data-v="false">أدوار عادية</button><button data-v="true">نصف نهائي ونهائي</button></div></div>
+<button class="main" id="setX">رجوع</button></section>
+
+<section id="rules" class="panel" hidden><h2>القوانين المستخدمة</h2><p>من نص الاتحاد الدولي للتايكواندو الساري من 1 نوفمبر 2026.</p>
+<table><tbody><tr><th>لكمة على الواقي</th><td>1</td></tr><tr><th>ركلة على الجذع</th><td>2</td></tr><tr><th>ركلة على الراس</th><td>3</td></tr><tr><th>ركلة دورانية على الجذع</th><td>4</td></tr><tr><th>ركلة دورانية على الراس</th><td>6</td></tr><tr><th>كام جوم على الخصم</th><td>1</td></tr></tbody></table>
+<ul><li>ثلاث جولات، كل جولة دقيقتين وراحة دقيقة. الفايز من ياخذ جولتين.</li><li>فارق 15 نقطة ينهي الجولة، إلا في نصف النهائي والنهائي للكبار.</li><li>خمس كام جوم في جولة وحدة تخسّرك الجولة.</li><li>في آخر 10 ثواني، الخروج أو السقوط أو الهروب يعطي الخصم نقطتين.</li><li>أي جزء من القدم يعدّي الخط يعتبر خروج.</li><li>3 ثواني بدون هجوم يقول الحكم «كونغ كيوك»، وبعدها 3 ثواني تنحسب مخالفة.</li><li>رفع الريل للصد مخالفة إذا ما كملته بركلة. عشان جذي الكنسل هني بوش كيك كامل للأعلى، وتكراره 4 مرات بالهوا بدون ما يصيب مخالفة.</li><li>تعادل الجولة: الأكثر نقاطاً من الدورانية، ثم أول من سجّل، ثم الأكثر لمسات، ثم أول لمسة، ثم قرار الحكام.</li></ul>
+<h3>باقي ما انضاف</h3><p>المسك والدفع والالتحام، إعادة الفيديو وكرت المدرب.</p><button class="main" id="rulesX">رجوع</button></section>
+
+<section id="how" class="panel" hidden><h2>شلون تلعب</h2><ul>
+<li><b>المشي:</b> حرّك العصا شوي. <b>السرعة:</b> حرّكها للآخر. <b>قفزة خاطفة:</b> ادفعها بسرعة مرة وحدة.</li>
+<li><b>تغيير القدم:</b> زر تحت العصا، يخلي الريل اللي ورا تصير جدام.</li>
+<li><b>كومبو:</b> اضغط ركلة، وأول ما توصل اضغط «دوليو» بطن أو راس مرة ثانية وثالثة. الريل ما تنزل على الأرض.</li>
+<li><b>البلوك:</b> اضغط واستمر على بلوك البطن أو الراس. إذا غطيت المكان الغلط تنحسب النقاط عليك.</li>
+<li><b>التغطية الطبيعية:</b> لاعبك يغطي بروحه أحياناً إذا كان واقف مرتاح. تقل إذا تعب، وما تشتغل وهو يشوت.</li>
+<li><b>كنسل:</b> بوش كيك للأعلى يخرب ضربة الخصم. إذا نوّر الزر اضغطه بسرعة، وممكن يختل توازنه ويطيح. مو مضمون ضد الركلات الدورانية.</li>
+<li><b>النفس:</b> كل ركلة تتعبك. إذا نزل الخط تبطأ وتضعف ركلاتك، فابتعد ثانية أو ثنتين ويرجع لك.</li></ul><button class="main" id="howX">رجوع</button></section>
+
+<section id="lab" class="panel" hidden><div id="labInfo"></div><div id="labList"></div><input type="range" id="labScrub" min="0" max="100" step="0.5" value="0" aria-label="مرّر الحركة" dir="ltr"><div class="two"><div class="seg" id="labSp"><button data-v="1" aria-pressed="false">سرعة حقيقية</button><button data-v="0.5" aria-pressed="true">نص السرعة</button><button data-v="0.2" aria-pressed="false">بطيء</button></div><button id="labX">رجوع</button></div></section>
+
+<section id="rest" class="panel" hidden><h2>راحة <span id="restT">60</span></h2><div id="restInfo"></div><button class="main" id="skip">الجولة الجاية</button></section>
+<section id="end" class="panel" hidden><h2 id="endTitle"></h2><div id="endInfo"></div><button class="main" id="again">نزال ثاني</button><div class="two"><button id="home">القائمة</button></div></section>
+<section id="paused" class="panel" hidden><h2>وقفنا شوي</h2><button class="main" id="resume">كمّل</button><div class="two"><button id="mute" aria-pressed="false">الصوت شغال</button><button id="quit">اطلع من النزال</button></div></section>
+<script src="athlete.js"></script><script type="module" src="game.js"></script></body></html>

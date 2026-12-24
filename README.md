@@ -6,4 +6,4 @@
 - الصفحة ملفات ثابتة: افتح `index.html` من أي استضافة.
 - الأونلاين: `net.js` يوصل الجوالين عن طريق خوادم رسائل عامة مجانية (EMQX وHiveMQ)، وبعدها مباشرة بينهم إذا شبكتهم تسمح.
 
-الشخصيات مبنية من MakeHuman (CC0). المكتبة: three.js (MIT).
+الشخصيات معدّلة من Microsoft Rocketbox (MIT، شوف `models-license.txt`). المكتبة: three.js (MIT).

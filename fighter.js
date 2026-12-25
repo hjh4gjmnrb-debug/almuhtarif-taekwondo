@@ -129,9 +129,11 @@ const painted = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentS
 /* ---------- photographed and baked maps of the realistic models ---------- */
 const REAL = {}, loader = new THREE.TextureLoader(), here = new URL('.', import.meta.url).href;
 await Promise.all([...['cloth_n', 'cloth_ao', 'vest_c', 'vest_n', 'helmet_c', 'helmet_n'], ...Object.keys(A.chars).filter(c => A.chars[c].real).flatMap(c => [c + '_c', c + '_n', c + '_b', c + '_m'])].map(async n => {
-  const t = REAL[n] = await loader.loadAsync(here + 'm_' + n + '.jpg'); t.anisotropy = 8; if (/_[cb]$/.test(n) && !/^(vest|helmet)/.test(n)) t.colorSpace = THREE.SRGBColorSpace;
+  const t = REAL[n] = await loader.loadAsync(here + 'm_' + n + '.jpg'); t.anisotropy = 8; window.SCREEN?.tick(); if (/_[cb]$/.test(n) && !/^(vest|helmet)/.test(n)) t.colorSpace = THREE.SRGBColorSpace;
 }));
 const mat = o => new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, ...o });
+// recolour or cut a cloth by where it lies on the resting body; `along` runs from the elbow to the hand
+const rest = (m, key, code) => { const was = m.onBeforeCompile, k0 = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <map_fragment>', '#include <map_fragment>\nvec3 q = vec3(abs(vRest.x), vRest.yz); float along = dot(q.xy - vec2(.433, 1.243), vec2(.68, -.73)); ' + code); }; m.customProgramCacheKey = () => k0 + key; return m; };
 const KIT = {
   blue: { main: '#1d3fa6', dark: '#0d1f5e' }, red: { main: '#cf1a28', dark: '#7d0c16' },
 };
@@ -149,8 +151,8 @@ const tilt = (yaw, lx, lz, q) => { // yaw first, then lean toward (lx,lz) degree
 /* A pose is written for a LEFT-foot-forward stance, opponent at +z, +x = athlete's left.
    F = front leg/arm, B = back leg/arm.  Mirrored when the right foot is in front. */
 export const STANCE = {
-  px: 0, py: .93, pz: -.02, yaw: -66, plx: 0, plz: 0, cyaw: -58, clx: 0, clz: 3, hyaw: 0, hpit: 0, hrol: 0,
-  Fx: .07, Fz: .29, Fy: 0, Fyaw: -18, Fheel: 4, Bx: -.07, Bz: -.30, By: 0, Byaw: -66, Bheel: 15,
+  px: 0, py: .945, pz: -.01, yaw: -66, plx: 0, plz: 0, cyaw: -58, clx: 0, clz: 3, hyaw: 0, hpit: 0, hrol: 0,
+  Fx: .075, Fz: .21, Fy: 0, Fyaw: -16, Fheel: 4, Bx: -.075, Bz: -.23, By: 0, Byaw: -62, Bheel: 12,
   AFx: .23, AFy: -.48, AFz: .20, ABx: -.17, ABy: -.37, ABz: .22, AFe: 24, ABe: 28,
   kF: 0, kB: 0, kaz: 0, kel: -90, kfl: 30, krho: 0, kank: 40, aim: 0, rz: 0, pt: 0,
 };
@@ -176,17 +178,22 @@ export class Athlete {
     const id = look.ch || 'ref', T = REAL, two = THREE.DoubleSide, add = (n, m) => this.piece(n, m), nrm = (t, k = 1) => ({ normalMap: T[t], normalScale: new THREE.Vector2(k, k) });
     if (look.coach) return this.bodyCoach(look, id, T, add, nrm);
     this.eyes = []; this.skin = living(mat({ map: T[id + '_b'], roughness: .55 })); add('skin', this.skin); add('head', living(mat({ map: T[id + '_c'], ...nrm(id + '_n', .9), roughness: .50 }), T[id + '_m'])); this.hairOn = { value: 1 }; if (this.K.GEO.fur) this.fur.real = hairShells(T, id, this.hairOn).map(m => { const o = new THREE.SkinnedMesh(this.K.GEO.fur, m); o.bind(this.skel, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; this.group.add(o); return o; }); add('glasses', mat({ color: '#0b0b0d', roughness: .22 }));
-    this.lag = A.bones.map(() => V3()); this.flap = {}; const cloth = woven(mat({ color: '#eceef2', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .72, side: two }), this.lag); add('belt', mat({ color: '#121214', roughness: .6, side: two })); add('cloth', cloth); add('clothV', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); 
+    this.lag = A.bones.map(() => V3()); this.flap = {}; const cloth = woven(mat({ color: '#eceef2', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .72, side: two }), this.lag); add('belt', woven(mat({ color: '#101012', map: T.cloth_ao, normalMap: weaveTex, normalScale: new THREE.Vector2(.25, .25), roughness: .62, side: two }), this.lag)); if (look.official) return this.uniform(T, id, add, nrm, cloth); add('cloth', cloth); add('clothV', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); 
     this.pad = mat({ color: '#f2f3f5', roughness: .5, side: two }); add('glove', this.pad); add('sock', mat({ color: '#eceef1', roughness: .85, side: two }));
     if (look.kit) { const c = KIT[look.kit].main; add('vest', painted(mat({ color: c, map: T.vest_c, ...nrm('vest_n'), roughness: .60, side: two }))); add('trim', mat({ color: '#101013', roughness: .7 })); add('helmet', painted(mat({ color: c, map: T.helmet_c, ...nrm('helmet_n'), roughness: .42, side: two }))); add('vlogo', mat({ map: ART.logoTex, transparent: true, alphaTest: .4, roughness: .45 })); }
+  }
+  // centre referee: white short-sleeved shirt, dark red tie, white trousers and shoes
+  uniform(T, id, add, nrm, cloth) {
+    const two = THREE.DoubleSide, white = o => mat({ color: '#eceef2', roughness: .75, side: two, ...o }); this.lagged = cloth;
+    add('cloth', rest(cloth, 'shirt', 'if (q.x > .24 && q.y > .9 && along > -.05) discard; if (q.x < .0012 && vRest.z > 0. && q.y > .99) diffuseColor.rgb *= .72; if (q.x > .24 && q.y > .9 && along > -.078 && along < -.074) diffuseColor.rgb *= .75;')); add('arms', this.skin);
+    add('shirt', white()); add('neckband', white({ color: '#f6f7fa' })); add('tie', mat({ color: '#7d0f1c', roughness: .5, side: two })); this.pad = this.skin; add('sock', white({ color: '#f1f2f4', roughness: .6 }));
   }
   // corner coach: club kit, red over black, coloured by where the cloth lies on the body
   bodyCoach(look, id, T, add, nrm) {
     const zip = id == 'raheem', two = THREE.DoubleSide; this.coach = true; this.eyes = []; this.lag = A.bones.map(() => V3()); this.flap = {}; this.hairOn = { value: 1 };
-    const tint = (m, key, code) => { const was = m.onBeforeCompile, k0 = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <map_fragment>', '#include <map_fragment>\nvec3 q = vec3(abs(vRest.x), vRest.yz); float along = dot(q.xy - vec2(.433, 1.243), vec2(.68, -.73)); ' + code); }; m.customProgramCacheKey = () => k0 + key; return m; };
-    this.skin = tint(living(mat({ map: T[id + '_b'], roughness: .55 })), 'feet', 'if (q.y < .4) diffuseColor.rgb = vec3(.012);'); add('skin', this.skin); add('arms', this.skin);
+    this.skin = rest(living(mat({ map: T[id + '_b'], roughness: .55 })), 'feet', 'if (q.y < .4) diffuseColor.rgb = vec3(.012);'); add('skin', this.skin); add('arms', this.skin);
     add('head', living(mat({ map: T[id + '_c'], color: new THREE.Color(1.4, 1.4, 1.4), ...nrm(id + '_n', .9), roughness: .5 }), T[id + '_m'])); this.fur.real = hairShells(T, id, this.hairOn, zip ? 3.2 : 1.5, zip ? 8 : 6, zip ? 1 : 2.6).map(m => { const o = new THREE.SkinnedMesh(this.K.GEO.fur, m); o.bind(this.skel, new THREE.Matrix4()); o.frustumCulled = false; this.group.add(o); return o; });
-    add('cloth', tint(woven(mat({ color: '#ffffff', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .7, side: two }), this.lag), 'kit' + zip, `float sleeve = step(.24, q.x) * step(.9, q.y); ${zip ? '' : 'if (sleeve > .5 && along > -.03) discard; '}vec3 kit = mix(vec3(.013, .013, .016), vec3(.62, .012, .022), max(sleeve, step(1.27, q.y))); ${zip ? 'if (q.x < .0035 && vRest.z > 0. && q.y > .95) kit = vec3(.25); if (sleeve > .5 && dot(q.xy - vec2(.433, 1.243), vec2(.73, .68)) > 0. && abs(q.z - mix(-.019, .081, along / .25)) < .010) kit = vec3(.8);' : ''} diffuseColor.rgb *= kit;`));
+    add('cloth', rest(woven(mat({ color: '#ffffff', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .7, side: two }), this.lag), 'kit' + zip, `float sleeve = step(.24, q.x) * step(.9, q.y); ${zip ? '' : 'if (sleeve > .5 && along > -.03) discard; '}vec3 kit = mix(vec3(.013, .013, .016), vec3(.62, .012, .022), max(sleeve, step(1.27, q.y))); ${zip ? 'if (q.x < .0035 && vRest.z > 0. && q.y > .95) kit = vec3(.25); if (sleeve > .5 && dot(q.xy - vec2(.433, 1.243), vec2(.73, .68)) > 0. && abs(q.z - mix(-.019, .081, along / .25)) < .010) kit = vec3(.8);' : ''} diffuseColor.rgb *= kit;`));
     add('collar', mat({ color: '#b3121c', roughness: .8, side: two })); add('sock', mat({ color: '#141416', roughness: .8, side: two })); add('badge', mat({ map: ART.logoTex, transparent: true, alphaTest: .4, roughness: .6 }));
     for (const m of [...Object.values(this.parts), ...this.fur.real]) m.castShadow = false;
   }
@@ -211,7 +218,7 @@ export class Athlete {
   // 'match' full gear, 'bow' everything but the head guard, 'dobok' uniform and belt only
   dress(d) {
     if (this.coach) return;
-    const P = this.parts, on = (n, v) => { if (P[n]) P[n].visible = v; }, m = this.kit && d == 'match', g = this.kit && d != 'dobok'; if (this.real) { for (const n of ['vest', 'trim', 'vlogo', 'glove', 'sock']) on(n, g); on('helmet', m); on('clothV', g); on('cloth', !g); this.hairOn.value = m ? 0 : 1; return; } on('gear', m); on('hair', !m); for (const s of this.fur.hair || []) s.visible = !m; on('hogu', g); on('strap', g); on('sock', g || !this.kit);
+    const P = this.parts, on = (n, v) => { if (P[n]) P[n].visible = v; }, m = this.kit && d == 'match', g = this.kit && d != 'dobok'; if (this.real) { if (this.official) return; for (const n of ['vest', 'trim', 'vlogo', 'glove', 'sock']) on(n, g); on('helmet', m); on('clothV', g); on('cloth', !g); this.hairOn.value = m ? 0 : 1; return; } on('gear', m); on('hair', !m); for (const s of this.fur.hair || []) s.visible = !m; on('hogu', g); on('strap', g); on('sock', g || !this.kit);
     for (const n of ['belt', 'tails']) on(n, !g); on('badge', !g && !this.official); P.glove.material = g ? this.pad : this.skin; if (this.official) { on('skirt', false); on('tails', false); on('sock', true); }
   }
   dispose() { this.scene.remove(this.group); for (const m of [...Object.values(this.parts), ...Object.values(this.fur).flat(), ...this.eyes]) { if (this.eyes.includes(m)) m.geometry.dispose(); m.material.dispose(); } this.skel.dispose(); }

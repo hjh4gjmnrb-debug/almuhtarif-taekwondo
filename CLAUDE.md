@@ -11,11 +11,13 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | File | What it holds |
 | --- | --- |
 | `index.html`, `style.css` | Screens, buttons, scoreboard |
+| `screen.js` | Keeps the page sideways: turns it by 90 degrees on a phone held upright, loading bar |
+| `app.webmanifest` | Name, icon and sideways full screen when added to the Home Screen |
 | `game.js` | Match flow, referee, controls, computer opponent, camera, online play between host and guest |
 | `moves.js` | Every kick, punch and combo: timing, reach, points and pose tracks |
 | `anim.js`, `mocap.js` | Pose interpolation and recorded human motion |
 | `fighter.js` | Bodies, uniforms, protectors, pose solver |
-| `corner.js` | The two corner coaches, water break, head guard scenes |
+| `corner.js` | The three coaches, coach boxes, water break, head guard scenes |
 | `arena.js` | Hall and championship arena, lights, floor |
 | `rules.js` | World Taekwondo rounds, points, fouls |
 | `net.js` | Rooms with a 5-digit number: public MQTT relays, then a direct WebRTC line |
@@ -25,9 +27,11 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 ## Rules for changes
 - `git pull` before starting: more than one person changes this game.
 - Make small commits on a branch, test, then merge to `main` when the coach says it is ready.
-- Test on a 390x760 screen: a full match against the computer, and an online match in two tabs after touching `game.js`, `moves.js`, `corner.js` or `net.js`.
+- The game is in landscape and in English only. Keep the scoreboard small at the top left, the stick at the bottom left and the strikes on the right.
+- Read touch positions through `SCREEN.at(event)`, so they stay right on the turned page.
+- Test on 844x340, on 390x700 (held upright, with touch) and on a laptop size: a full match against the computer, and an online match in two tabs after touching `game.js`, `moves.js`, `corner.js` or `net.js`.
 - The host's phone decides positions, hits and score. The guest only predicts its own athlete. Keep new scenes and messages working on both.
 - Keep it light enough for an iPhone.
-- Playable athletes: Ahmed Moosa (85 kg), Mohammed Abdulhameed (63 kg), Ebrahim Abdulhameed (60 kg). Weight sets size, power and speed. Corner coaches: Abdulhameed (blue) and Abdulraheem (red), not playable.
+- Playable athletes: Ahmed Moosa (-87 kg) and Mohammed Abdulhameed (-58 kg). Weight sets size, power and speed. Coaches to choose from, not playable: Abdulhameed, Ebrahim, Abdulraheem. Each player picks an athlete and a coach before the match, online too.
 - This repository is public. Do not add photos, personal details, passwords or keys. Do not add anyone's face or name without their consent.
 - Do not add logos of sports brands or federations. The club logo is fine.

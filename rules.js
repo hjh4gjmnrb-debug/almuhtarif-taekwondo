@@ -1,8 +1,8 @@
 // WT Competition Rules & Interpretation, in force 1 November 2026: best-of-three match (Art. 7, 12, 14, 15.5, 16).
 export const RULES = { rounds: 3, need: 2, roundSecs: 120, restSecs: 60, gap: 15, gjLoss: 5, late: 10, idle: 3, start: 1, alert: .6, area: 8 };
 export const FOULS = {
-  boundary: { ar: 'خروج من الخط', late: true }, fall: { ar: 'السقوط', late: true }, avoid: { ar: 'الهروب من النزال', late: true },
-  idle: { ar: 'عدم الهجوم' }, air: { ar: 'رفع الريل بدون ركل' }, low: { ar: 'ركلة تحت الحزام' }, after: { ar: 'هجوم بعد كاليو' }, down: { ar: 'ضرب لاعب طايح' },
+  boundary: { en: 'Out of bounds', late: true }, fall: { en: 'Falling down', late: true }, avoid: { en: 'Avoiding the fight', late: true },
+  idle: { en: 'No attack' }, air: { en: 'Leg up without kicking' }, low: { en: 'Kick below the belt' }, after: { en: 'Attack after Kal-yeo' }, down: { en: 'Hitting a fallen athlete' },
 };
 export class Match {
   constructor(o = {}) { this.roundSecs = o.roundSecs || RULES.roundSecs; this.useGap = o.gap !== false; this.won = [0, 0]; this.history = []; this.round = 0; this.over = false; this.winner = null; this.log = []; this.nextRound(); }
@@ -30,4 +30,4 @@ export class Match {
   rsc(winner) { this.end(winner, 'rsc'); this.over = true; this.winner = winner; }
   end(w, how) { if (this.ended) return; this.ended = true; this.last = { round: this.round, winner: w, how, score: [...this.score], gj: [...this.gj] }; this.history.push(this.last); this.won[w]++; if (this.won[w] >= RULES.need) { this.over = true; this.winner = w; } }
 }
-export const HOW = { pts: 'بالنقاط', gap: 'بفارق ١٥ نقطة', gj: 'خمس كام جوم على الخصم', turn: 'تعادل: الأكثر نقاطاً من الركلات الدورانية', first: 'تعادل: أول من سجّل', hits: 'تعادل: لمسات أكثر على الحساس', firstHit: 'تعادل: أول لمسة على الحساس', judges: 'تعادل: قرار الحكام', rsc: 'الحكم أوقف النزال' };
+export const HOW = { pts: 'on points', gap: 'by a 15-point gap', gj: 'five gam-jeom against the opponent', turn: 'tied: more points from turning kicks', first: 'tied: first to score', hits: 'tied: more touches on the sensors', firstHit: 'tied: first touch on the sensors', judges: 'tied: judges’ decision', rsc: 'referee stops the match' };

@@ -53,7 +53,7 @@ export const net = {
     if (!this.on || o.id !== this.foe || o.sid !== this.sid) return; if (relay && o.pr && Number.isFinite(o.d?.n) && (this.lastN === null || o.d.n > this.lastN)) { for (const x of this.relays) x.win = (x.win || 0) * .85 + (x === relay ? 1 : 0); this.best = this.relays.reduce((a, b) => (b.win || 0) > (a.win || 0) ? b : a); } // the relay that delivers first carries the match
     if (o.t == 'd') this.take(o.d); else if (o.t == 'bye') this.gone(); else if (o.t == 'offer' && !this.host) this.answer(o.sdp); else if (o.t == 'answer' && this.host && this.pc?.signalingState == 'have-local-offer') this.pc.setRemoteDescription({ type: 'answer', sdp: String(o.sdp) }).catch(() => { });
   },
-  start(side, o) { Object.assign(this, { on: true, side, state: 'playing', lastN: null, seen: now(), last: 0, sent: 0, best: null, direct: false }); this.cb.begin?.(side, txt(o.nick, 18) || 'لاعب', txt(o.ch, 20)); },
+  start(side, o) { Object.assign(this, { on: true, side, state: 'playing', lastN: null, seen: now(), last: 0, sent: 0, best: null, direct: false }); this.cb.begin?.(side, txt(o.nick, 18) || 'Opponent', txt(o.ch, 20)); },
   take(d) { if (!d || typeof d != 'object' || !Number.isFinite(d.n) || this.lastN !== null && d.n <= this.lastN) return; this.lastN = d.n; this.seen = now(); this.cb.data?.(d); },
   gone() { if (!this.on) return; this.close(true); this.cb.left?.(); },
   /* direct line */

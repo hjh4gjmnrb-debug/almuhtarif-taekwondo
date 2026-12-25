@@ -7,7 +7,7 @@ import { Match, RULES, FOULS, HOW } from './rules.js';
 import { buildArena, inside } from './arena.js';
 import { sound as snd } from './sound.js';
 import { net } from './net.js';
-import { buildCorner, POSES as CORNER, SEAT, spot, WEAR } from './corner.js';
+import { buildCorner, POSES as CORNER, SEAT, REST, GEAR, COACHES, spot, WEAR } from './corner.js';
 
 const $ = id => document.getElementById(id), D = Math.PI / 180, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const picture = async n => { const i = new Image(); i.src = n; await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
@@ -86,15 +86,15 @@ class Fighter {
   }
   runStance(dt, live) {
     // footwork: small bounce, feet stay glued to the mat until it is their turn to step
-    const f = this.fwd, r = V3(f.z, 0, -f.x), w = this.wish, mag = Math.min(1, Math.hypot(w.f, w.s)), sp = this.stun > 0 ? 0 : (this.guard > 0 ? .6 : 1) * (1 - .38 * this.tired) * (this.dash > 0 ? 1.75 : mag > .8 ? 1.18 : .85) * this.w.quick, v = f.clone().multiplyScalar(w.f * (w.f > 0 ? 2.3 : 2.35) * sp).addScaledVector(r, w.s * 1.75 * sp);
+    const f = this.fwd, r = V3(f.z, 0, -f.x), w = this.wish, mag = Math.min(1, Math.hypot(w.f, w.s)), sp = this.stun > 0 ? 0 : (this.guard > 0 ? .6 : 1) * (1 - .38 * this.tired) * (this.dash > 0 ? 1.75 : mag > .8 ? 1.12 : .85) * this.w.quick, v = f.clone().multiplyScalar(w.f * (w.f > 0 ? 2.1 : 2.15) * sp).addScaledVector(r, w.s * 1.75 * sp);
     if (this.stun <= 0) this.vel.lerp(v, Math.min(1, dt * (this.dash > 0 ? 24 : mag > .1 ? 14 : 9))); else this.vel.multiplyScalar(Math.exp(-dt * 5)); this.pos.addScaledVector(this.vel, dt);
     this.lean = lerp(this.lean || 0, this.base === STANCE ? clamp(this.vel.dot(f) * 4.2, -7, 7) : 0, Math.min(1, dt * 9)); const spd = this.vel.length(), calm = this.base !== STANCE; this.ph += dt * (spd > .3 ? 15 : 10) * (1 - .45 * this.tired); this.hop = (this.hop ?? rnd(20)) + dt; const lively = spd > .3 ? .8 : .22 + .55 * smooth(.35, .8, Math.sin(this.hop * 1.3) * Math.sin(this.hop * .47 + 1)), bounce = calm ? 0 : Math.max(-.3, Math.sin(this.ph)) * lively;
     const gz = this.zone, G = this.tell ? { ...this.base, ...POSE.tell } : gz ? { ...this.base, ...POSE[gz] } : this.tired > .3 && !calm ? { ...this.base, ...POSE.tired } : this.hold ? { ...this.base, ...this.hold } : this.base, u = 1 - Math.exp(-dt * (gz ? 24 : this.tired > .3 ? 7 : 15)), P = this.pose; this.settle();
     for (const q in STANCE) if (!/^[FB](x|z|y|yaw|heel)$/.test(q)) P[q] = lerp(P[q], G[q] ?? 0, u);
     P.kF = P.kB = 0; P.floor = 0;
-    const st = calm ? lerp(.24, .17, clamp(spd / 2)) : lerp(.13, .085, clamp((spd - .6) / 2.4)); let air = 0; for (const c of ['F', 'B']) if (this.feet[c].t < (spd > 2.2 && !calm ? .55 : 1)) air = 1;
-    let worst = null, wd = 0; for (const c of ['F', 'B']) { const F = this.feet[c], q = this.toWorld(G[c + 'x'], G[c + 'z']).addScaledVector(this.vel, calm ? .17 : .10), e = Math.hypot(q.x - F.x, q.z - F.z) + Math.abs(wrap((G[c + 'yaw'] * this.a.sgn * D + this.head - F.yaw) / D)) * .003; F.q = q; if (F.t >= 1 && e > wd) { wd = e; worst = c; } }
-    if (!air && worst && wd > (spd > .3 ? .12 : .075)) { const F = this.feet[worst]; F.t = 0; F.x0 = F.x; F.z0 = F.z; F.y0 = F.yaw; }
+    const st = calm ? lerp(.24, .17, clamp(spd / 2)) : lerp(.12, .070, clamp((spd - .5) / 1.8)); let air = 0; for (const c of ['F', 'B']) if (this.feet[c].t < (spd > 1.5 && !calm ? .5 : 1)) air = 1;
+    let worst = null, wd = 0; for (const c of ['F', 'B']) { const F = this.feet[c], q = this.toWorld(G[c + 'x'], G[c + 'z']).addScaledVector(this.vel, calm ? .17 : .065), e = Math.hypot(q.x - F.x, q.z - F.z) + Math.abs(wrap((G[c + 'yaw'] * this.a.sgn * D + this.head - F.yaw) / D)) * .003; F.q = q; if (F.t >= 1 && e > wd) { wd = e; worst = c; } }
+    if (!air && worst && wd > (spd > .3 ? .09 : .07)) { const F = this.feet[worst]; F.t = 0; F.x0 = F.x; F.z0 = F.z; F.y0 = F.yaw; }
     for (const c of ['F', 'B']) {
       const F = this.feet[c]; if (F.t < 1) { F.t = Math.min(1, F.t + dt / st); const e = F.t * F.t * (3 - 2 * F.t), ty = G[c + 'yaw'] * this.a.sgn * D + this.head; F.x = lerp(F.x0, F.q.x, e); F.z = lerp(F.z0, F.q.z, e); F.yaw = F.y0 + wrap((ty - F.y0) / D) * D * e; F.y = Math.sin(F.t * Math.PI) * (calm ? .05 : .035); } else F.y = 0;
       const [x, z] = this.toLocal(F.x, F.z); P[c + 'x'] = x; P[c + 'z'] = z; P[c + 'yaw'] = wrap((F.yaw - this.head) / D) * this.a.sgn; P[c + 'y'] = F.y; P[c + 'heel'] = lerp(P[c + 'heel'], G[c + 'heel'] + (F.t < 1 ? 14 : 0) + (calm ? 0 : Math.max(0, bounce) * 6), Math.min(1, dt * 18));
@@ -133,21 +133,28 @@ class Fighter {
 const canvas = $('view'), R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .1, 60), arena = buildArena(scene, R, { sign, banner, side });
-const cfg = { level: 1, secs: 120, final: false, me: 'ahmed', op: 'ebrahim', venue: 'hall' }; try { Object.assign(cfg, JSON.parse(localStorage.tkd1 || '{}')); } catch { }
-const who = id => PEOPLE.find(p => p.id == id), first = id => who(id).name.split(' ')[0]; if (!who(cfg.me)) cfg.me = 'ahmed'; if (!who(cfg.op) || cfg.op == cfg.me) cfg.op = PEOPLE.find(p => p.id != cfg.me).id;
+const cfg = { level: 1, secs: 120, final: false, me: 'ahmed', op: 'mohammed', coach: 'hameed', opCoach: 'raheem', venue: 'hall' }; try { Object.assign(cfg, JSON.parse(localStorage.tkd2 || '{}')); } catch { }
+const who = id => PEOPLE.find(p => p.id == id), first = id => who(id).name.split(' ')[0]; if (!who(cfg.me)) cfg.me = 'ahmed'; cfg.op = PEOPLE.find(p => p.id != cfg.me).id;
+const trainer = id => COACHES.find(c => c.id == id), kilos = id => `-${who(id).kg} kg`; if (!trainer(cfg.coach)) cfg.coach = 'hameed'; if (!trainer(cfg.opCoach) || cfg.opCoach == cfg.coach) cfg.opCoach = COACHES.find(c => c.id != cfg.coach).id;
 const blue = new Fighter(scene, 0, { kit: 'blue', ch: cfg.me }), red = new Fighter(scene, 1, { kit: 'red', ch: cfg.op }); blue.ch = cfg.me; red.ch = cfg.op;
 const ref = new Fighter(scene, 2, { cloth: '#f4f5f7', collar: '#e6e8ec', shoes: '#f4f5f7', official: true }); ref.base = full(POSE.ref);
-const corner = buildCorner(scene, Fighter, [blue, red], full);
+const corner = buildCorner(scene, Fighter, [blue, red], full), cast = (a, b) => { corner.cast(0, a); corner.cast(1, b); };
 const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), k = x.createRadialGradient(32, 32, 2, 32, 32, 31); k.addColorStop(0, 'rgba(0,0,0,1)'); k.addColorStop(.5, 'rgba(0,0,0,.45)'); k.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = k; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const soles = Array.from({ length: 15 }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false })); m.renderOrder = 1; scene.add(m); return m; }); // soft contact shadows
 function ground() { soles.forEach((m, i) => { const f = [blue, red, ref, ...corner.men][i / 3 | 0], j = i % 3, p = f.a.p[['footL', 'footR', 'pelvis'][j]]; m.visible = !!p && f.a.group.visible; if (!m.visible) return; const h = Math.max(0, p.y - (j == 2 ? .15 : .08)); m.position.set(p.x, .006 + j * .001, p.z); m.scale.setScalar(j == 2 ? 1.15 : .42 + h * .5); m.material.opacity = j == 2 ? .34 * Math.max(.4, 1 - h * .5) : .6 * Math.max(0, 1 - h * 2.2); }); }
-const F = [blue, red], NAME = ['الأزرق', 'الأحمر'];
+const F = [blue, red], NAME = ['Blue', 'Red'];
 let ratio = Math.min(2, devicePixelRatio || 1);
-function resize() { const r = $('stage').getBoundingClientRect(); R.setPixelRatio(ratio); R.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); }
-new ResizeObserver(resize).observe($('stage'));
+// the part of the screen that panels and buttons leave free; the picture is centred there
+const free = { l: 0, r: 0, off: 0, on: null }, wide = () => { const e = $('stage'); return Math.max(.6, (e.clientWidth - free.l - free.r) / (e.clientHeight || 1)); };
+function resize() { const e = $('stage'), w = e.clientWidth || 1, h = e.clientHeight || 1; R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; free.on = null; clear(1); }
+function clear(dt) { // follow the open panel or the strike buttons
+  const e = $('stage'), id = document.body.dataset.panel, p = id && $(id); free.l = p ? p.offsetWidth : 0; free.r = !p && G.mode == 'fight' ? document.querySelector('.btns').offsetWidth + 12 : 0; const to = (free.r - free.l) / 2, was = free.on; free.off = was === null ? to : lerp(free.off, to, Math.min(1, dt * 7)); const x = Math.round(free.off); if (x !== was) { free.on = x; cam.setViewOffset(e.clientWidth, e.clientHeight, x, 0, e.clientWidth, e.clientHeight); }
+}
 
-const save = () => { try { localStorage.tkd1 = JSON.stringify(cfg); } catch { } };
+const save = () => { try { localStorage.tkd2 = JSON.stringify(cfg); } catch { } };
 const G = { mode: 'menu', match: null, phase: 'idle', t: 0, slow: 0, shake: 0, idle: 0, warned: false, queue: [], paused: false, input: { x: 0, y: 0, guard: null }, now: 0 };
+
+new ResizeObserver(resize).observe($('stage'));
 
 /* ---------- referee flow ---------- */
 const say = (big, small = '', cls = '') => { tellFoe('say', big, small, cls); const e = $('call'); e.className = 'call show ' + cls; $('callBig').textContent = big; $('callSmall').textContent = small; clearTimeout(say.t); say.t = setTimeout(() => e.className = 'call', 1500); };
@@ -157,48 +164,53 @@ const refSide = () => { const d = red.pos.clone().sub(blue.pos), face = ref.fwd;
 const dress = d => { tellFoe('dress', d); wearAll(d); }, wearAll = d => F.forEach(f => f.a.dress(d)), still = on => { F.forEach(f => { f.base = on ? full(POSE.stand) : STANCE; }); ref.a.group.visible = !on; };
 const scene1 = (name, shot) => { tellFoe('cor', name); G.shot = shot === undefined ? name : shot; G.shotT = 0; corner.play(name); };
 const relaxed = on => F.forEach(f => { f.base = on ? full(POSE.stand) : STANCE; f.face = null; }), walk = (f, p, look) => { f.script = null; f.goto = p; f.face = look; }, when = (test, f, max) => { const go = t => after(.08, () => test() || t <= 0 ? f() : go(t - .08)); go(max); };
-const there = () => F.every(f => !f.goto), mark = i => V3(0, 0, i ? RULES.start : -RULES.start), hint = net => net ? '' : 'اضغط الشاشة للتخطي';
+const there = () => F.every(f => !f.goto), mark = i => V3(0, 0, i ? RULES.start : -RULES.start), hint = net => net ? '' : 'Tap the screen to skip';
+function versus() { // who fights whom, from which corner
+  const e = $('vs'); F.forEach((f, i) => { const [n, k, c] = e.querySelectorAll('div')[i].children; n.replaceChildren(...who(f.ch).name.split(' ').flatMap((w, j) => j ? [document.createElement('br'), w] : [w])); k.textContent = kilos(f.ch); c.textContent = 'Coach ' + trainer(corner.men[i].ch).name; }); e.hidden = false; clearTimeout(versus.t); versus.t = setTimeout(() => e.hidden = true, 2450);
+}
+function confetti() { const p = $('party'), h = p.clientHeight + 40; p.replaceChildren(...Array.from({ length: 46 }, (_, i) => { const e = document.createElement('i'); e.style.cssText = `left:${rnd(100)}%;background:${['#1f56f0', '#dc1f2e', '#fff', '#ffcf3f'][i % 4]};--h:${h}px;--x:${rnd(-60, 60)}px;--t:${rnd(2, 3.6)}s;--d:${rnd(1.2)}s`; return e; })); setTimeout(() => p.replaceChildren(), 5200); }
 function newMatch() {
+  versus();
   still(false); dress('bow');
   G.mode = 'fight'; G.match = new Match({ roundSecs: cfg.secs, gap: !cfg.final }); G.kd = [0, 0]; G.queue = []; place(); hud(); show(null); sound.unlock(); G.phase = 'pre';
   // each athlete stands with the coach, gets the head guard, walks in; then the bow
-  relaxed(true); F.forEach((f, i) => { const p = spot(i, 1.02), q = SEAT[i]; f.reset(p.x, p.z, Math.atan2(q.x - p.x, q.z - p.z)); f.base = full(POSE.stand); f.pose = { ...f.base }; f.plant(); f.face = q.clone(); }); scene1('gear'); say('الزوايا', hint(net.on));
+  relaxed(true); F.forEach((f, i) => { const p = spot(i, GEAR + .57), q = SEAT[i]; f.reset(p.x, p.z, Math.atan2(q.x - p.x, q.z - p.z)); f.base = full(POSE.stand); f.pose = { ...f.base }; f.plant(); f.face = q.clone(); }); scene1('gear'); say('Corners', hint(net.on));
   G.skip = () => { place(); relaxed(false); dress('match'); scene1('seat', null); G.queue = []; greet(); }; after(WEAR, () => dress('match')); after(2.5, () => { enter(greet); });
 }
 function enter(then) { scene1('out'); F.forEach((f, i) => walk(f, mark(i), null)); when(there, () => { relaxed(false); G.shot = null; tellFoe('cut'); then(); }, 5); }
-function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), d: .2, hold: .25 }, { p: full(POSE.bow), d: .45, hold: .3 }, { p: full(POSE.stand), d: .4 }, { p: { ...STANCE }, d: .35 }])); say('تشاريوت · كيونغ ني', 'انتباه، تحية'); after(1.95, startRound); }
+function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), d: .2, hold: .25 }, { p: full(POSE.bow), d: .45, hold: .3 }, { p: full(POSE.stand), d: .4 }, { p: { ...STANCE }, d: .35 }])); say('Charyeot · Kyeong-rye', 'Attention, bow'); after(1.95, startRound); }
 function place() { G.clinch = null; F.forEach(f => { f.goto = null; f.face = null; }); G.grip = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
-function startRound() { G.phase = 'pre'; dress('match'); say('تشون بي', `الجولة ${G.match.round}`); refDo(POSE.refReady, .9); after(1, () => { say('شي جاك!', 'ابدأ', 'go'); refDo(POSE.refGo, .5); sound.voice('go'); live(); }); }
+function startRound() { G.phase = 'pre'; dress('match'); say('Joon-bi', `Round ${G.match.round}`); refDo(POSE.refReady, .9); after(1, () => { say('Shi-jak!', 'Start', 'go'); refDo(POSE.refGo, .5); sound.voice('go'); live(); }); }
 function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => f.retreat = 0); }
-function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.breakT = 0; G.refFace = null; refDo(POSE.refStop, .8); say('كاليو', why); sound.voice('stop'); after(sec, then); }
-function resume() { if (!G.match || G.match.ended) return; const go = () => { say('كي سوك', 'كمّلوا', 'go'); refDo(POSE.refGo, .5); live(); }; F.forEach(f => f.goto = null); go(); }
+function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.breakT = 0; G.refFace = null; refDo(POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
+function resume() { if (!G.match || G.match.ended) return; const go = () => { say('Kye-sok', 'Continue', 'go'); refDo(POSE.refGo, .5); live(); }; F.forEach(f => f.goto = null); go(); }
 function toMarks() { const m = blue.pos.clone().add(red.pos).multiplyScalar(.5), d = red.pos.clone().sub(blue.pos).setY(0).normalize(); if (inside(m.x, m.z) < 1.9) m.multiplyScalar(.35); blue.goto = m.clone().addScaledVector(d, -1); red.goto = m.clone().addScaledVector(d, 1); }
-const SIDE = ['تشونغ', 'هونغ'];
+const SIDE = ['Chung', 'Hong'];
 function foul(side, why, quiet) { // Kal-yeo; the referee turns to the athlete, points: "Chung!" or "Hong!", finger up: "Gam-jeom!"; then Kye-sok
   if (G.phase != 'fight' && !quiet) return;
-  const call = () => { G.refFace = side; after(.45, () => { refDo(POSE.refAim, .95); say(`${SIDE[side]}!`, FOULS[why].ar, side ? 'r' : 'b'); sound.voice('foul'); }); after(1.35, give); },
-    give = () => { const n = G.match.gamjeom(side, why); refDo(POSE.refUp, 1.15); say(`${SIDE[side]}، كام جوم!`, `${FOULS[why].ar} (+${n} ${NAME[1 - side]})`, side ? 'r' : 'b'); sound.foul(); sound.voice('foul'); pop(1 - side, '+' + n, 'مخالفة'); hud(); after(1.2, () => { G.refFace = null; }); if (checkEnd()) return; F[side].down || toMarks(); after(1.3, toMarks); after(2.3, resume); };
-  if (G.phase == 'fight') stop(FOULS[why].ar, .8, call); else { G.queue = []; call(); }
+  const call = () => { G.refFace = side; after(.45, () => { refDo(POSE.refAim, .95); say(`${SIDE[side]}!`, FOULS[why].en, side ? 'r' : 'b'); sound.voice('foul'); }); after(1.35, give); },
+    give = () => { const n = G.match.gamjeom(side, why); refDo(POSE.refUp, 1.15); say(`${SIDE[side]}, Gam-jeom!`, `${FOULS[why].en} (+${n} ${NAME[1 - side]})`, side ? 'r' : 'b'); sound.foul(); sound.voice('foul'); pop(1 - side, '+' + n, 'Penalty'); hud(); after(1.2, () => { G.refFace = null; }); if (checkEnd()) return; F[side].down || toMarks(); after(1.3, toMarks); after(2.3, resume); };
+  if (G.phase == 'fight') stop(FOULS[why].en, .8, call); else { G.queue = []; call(); }
 }
 function checkEnd() {
-  const m = G.match; if (!m.ended || G.phase == 'over') return m.ended; G.phase = 'over'; hud(); sound.buzz(); refDo(POSE.refStop, 1); const l = m.last; say('كومان', `الجولة ${l.round} لـ${NAME[l.winner]} ${HOW[l.how]}`, l.winner ? 'r' : 'b');
+  const m = G.match; if (!m.ended || G.phase == 'over') return m.ended; G.phase = 'over'; hud(); sound.buzz(); refDo(POSE.refStop, 1); const l = m.last; say('Keu-man', `Round ${l.round} to ${NAME[l.winner]}, ${HOW[l.how]}`, l.winner ? 'r' : 'b');
   F.forEach(f => f.goto = null); if (m.over) { after(2.4, finish); return true; }
   after(1.1, () => { F.forEach(f => { if (!f.down) { f.base = full(POSE.stand); f.play([{ p: full(POSE.stand), d: .4 }]); } }); });
-  after(1.7, () => { const w = l.winner; say(w ? 'هونغ سونغ' : 'تشونغ سونغ', `الجولة لـ${NAME[w]}`, w ? 'r' : 'b'); refDo(!!w === refSide() ? POSE.refWinL : POSE.refWinR, 1.7); sound.cheer(1); }); after(3.5, rest); return true;
+  after(1.7, () => { const w = l.winner; say(w ? 'Hong-seung' : 'Chung-seung', `Round to ${NAME[w]}`, w ? 'r' : 'b'); refDo(!!w === refSide() ? POSE.refWinL : POSE.refWinR, 1.7); sound.cheer(1); }); after(3.5, rest); return true;
 }
-function restUI() { $('skip').disabled = false; $('skip').textContent = net.on ? 'جاهز' : 'الجولة الجاية'; $('restInfo').innerHTML = table(); show('rest'); }
+function restUI() { $('skip').disabled = false; $('skip').textContent = net.on ? 'Ready' : 'Next round'; $('restInfo').innerHTML = table(); show('rest'); }
 function rest() { // to the corner: sit down, head guard off, water, advice
-  G.phase = 'rest'; remote.rdy = [0, 0]; G.t = RULES.restSecs; relaxed(true); F.forEach(f => { f.down = false; f.stun = 0; }); scene1('rest'); restUI(); F.forEach((f, i) => walk(f, spot(i, .16), null));
-  when(there, () => { dress('bow'); F.forEach((f, i) => { f.face = spot(i, 2); const drink = () => f.play([{ p: full(CORNER.holdW), d: .5, hold: .5 }, { p: full(CORNER.drink), d: .5, hold: rnd(1.2, 1.9) }, { p: full(CORNER.holdW), d: .5, hold: rnd(1.6, 3) }], drink); after(.45, () => { f.face = spot(i, 2); f.goto = null; f.pos.copy(SEAT[i]).setY(0); f.play([{ p: full(CORNER.sit), d: .6, hold: .5 }], drink); }); }); }, 5);
+  G.phase = 'rest'; remote.rdy = [0, 0]; G.t = RULES.restSecs; relaxed(true); F.forEach(f => { f.down = false; f.stun = 0; }); scene1('rest'); restUI(); F.forEach((f, i) => walk(f, spot(i, 1.42 + .16), null));
+  when(there, () => { dress('bow'); F.forEach((f, i) => { f.face = spot(i, 3.4); const drink = () => f.play([{ p: full(CORNER.holdW), d: .5, hold: .5 }, { p: full(CORNER.drink), d: .5, hold: rnd(1.2, 1.9) }, { p: full(CORNER.holdW), d: .5, hold: rnd(1.6, 3) }], drink); after(.45, () => { f.face = spot(i, 3.4); f.goto = null; f.pos.copy(REST[i]).setY(0); f.play([{ p: full(CORNER.sit), d: .6, hold: .5 }], drink); }); }); }, 5);
 }
 function finish() {
   const w = G.match.winner; dress('bow'); place(); ref.reset(0, 0, -Math.PI / 2); blue.head = red.head = -Math.PI / 2; blue.pos.set(0, 0, -.85); red.pos.set(0, 0, .85); F.forEach(f => f.plant()); G.phase = 'podium'; G.noFace = true; relaxed(false); G.skip = null; scene1('seat', null);
   F.forEach((f, i) => f.play([{ p: full(POSE.stand), d: .01, hold: .3 }, { p: full(POSE.bow), d: .5, hold: .3 }, { p: full(POSE.stand), d: .4, hold: .3 }, { p: full(i == w ? POSE.win : POSE.lose), d: .45, hold: 1e6 }]));
-  ref.hold = null; after(1.7, () => { say(w ? 'هونغ سونغ' : 'تشونغ سونغ', `الفايز ${first(F[w].ch)}`, w ? 'r' : 'b'); ref.hold = w ? POSE.refWinL : POSE.refWinR; G.refT = 1e6; sound.cheer(2); });
+  ref.hold = null; after(1.7, () => { say(w ? 'Hong-seung' : 'Chung-seung', `${first(F[w].ch)} wins`, w ? 'r' : 'b'); ref.hold = w ? POSE.refWinL : POSE.refWinR; G.refT = 1e6; sound.cheer(2); });
   after(4.4, () => { tellFoe('end', w); ended(w); });
 }
-const ended = w => { $('endTitle').textContent = w == (net.on ? net.side : 0) ? 'فزت بالنزال!' : `${who(F[w].ch).name} فاز بالنزال`; $('endInfo').innerHTML = table(); show('end'); };
-const table = () => { const m = G.match; return `<table><thead><tr><th>الجولة</th><th class="b">الأزرق</th><th class="r">الأحمر</th><th>النتيجة</th></tr></thead><tbody>${m.history.map(h => `<tr><td>${h.round}</td><td>${h.score[0]}</td><td>${h.score[1]}</td><td>${NAME[h.winner]}، ${HOW[h.how]}</td></tr>`).join('')}</tbody></table>`; };
+const ended = w => { $('endTitle').textContent = w == (net.on ? net.side : 0) ? 'You win!' : `${NAME[w]} wins: ${who(F[w].ch).name}`; $('endInfo').innerHTML = table(); show('end'); if (w == (net.on ? net.side : 0)) confetti(); };
+const table = () => { const m = G.match; return `<table><thead><tr><th>Round</th><th class="b">Blue</th><th class="r">Red</th><th>Winner</th></tr></thead><tbody>${m.history.map(h => `<tr><td>${h.round}</td><td>${h.score[0]}</td><td>${h.score[1]}</td><td>${NAME[h.winner]}, ${HOW[h.how]}</td></tr>`).join('')}</tbody></table>`; };
 
 /* ---------- contact ---------- */
 function resolve(att, def) {
@@ -208,7 +220,7 @@ function resolve(att, def) {
   if (G.phase == 'fight') { M.attempts[s]++; G.idle = 0; G.warned = false; }
   // cancel: a push kick sent upward meets the kick on its way and spoils it (spinning kicks go through)
   const c = def.move; if (G.phase == 'fight' && mv.k && !mv.turn && d < hi + .3 && c?.id == 'cancel' && c.t > c.mv.from && c.t < c.mv.to + .1) { c.used = 1; att.vel.addScaledVector(f, mv.push ? -2.6 : -1.9); att.spr.vz -= 190; sound.hit(.7, true); def.lifts.pop(); M.touch(o);
-    const clean = (c.t < .24 ? .36 : .18) * (mv.push ? 1 : .6); pop(o, 'كنسل!', 'خربت الضربة'); if (rnd() < clean + .2 * att.tired) { att.fallDown(f.clone().multiplyScalar(-1), () => att.getUp()); foul(s, 'fall'); } else { att.interrupt(); att.stun = .6; } return; }
+    const clean = (c.t < .24 ? .36 : .18) * (mv.push ? 1 : .6); pop(o, 'Cancel!', 'Kick spoiled'); if (rnd() < clean + .2 * att.tired) { att.fallDown(f.clone().multiplyScalar(-1), () => att.getUp()); foul(s, 'fall'); } else { att.interrupt(); att.stun = .6; } return; }
   if (!ok || def.down && G.phase != 'fight') { if (mv.turn && att.wind < 18 && rnd() < .1 && G.phase == 'fight') { att.fallDown(f.clone().multiplyScalar(-.3), () => att.getUp()); foul(s, 'fall'); } return; }
   const side = V3(f.z, 0, -f.x).multiplyScalar(-mv.side * att.a.sgn), z = mv.zone; m.contact = () => (z == 'head' ? def.a.headPoint() : def.a.trunkPoint(.35)).addScaledVector(side, z == 'head' ? .10 : .13).addScaledVector(f, z == 'head' ? (mv.side ? 0 : -.09) : mv.side ? -.05 : -.15).add(V3(0, m.id == 'naeryo' ? .08 : 0, 0));
   if (G.phase != 'fight') { if (m.late) { def.spr.vz -= 60; foulLate(s); } return; }
@@ -221,12 +233,12 @@ function resolve(att, def) {
   const onOneLeg = def.move && def.move.mv.k && def.move.t < def.move.anim.dur * .8;
   // pushed off balance without a valid point: falling is a penalty for the one who falls
   const slip = () => { if (onOneLeg && mv.push && rnd() < .07) { def.fallDown(f, () => def.getUp()); foul(o, 'fall'); } };
-  if (guarded) { sound.hit(.35, true); M.touch(s); pop(o, z == 'head' ? 'بلوك راس' : 'بلوك بطن', ''); slip(); return; }
+  if (guarded) { sound.hit(.35, true); M.touch(s); pop(o, z == 'head' ? 'Head blocked' : 'Body blocked', ''); slip(); return; }
   const need = (z == 'head' ? .925 : mv.k ? .93 : .84) - (wrong ? .16 : 0) - (def.move || def.stun > 0 ? .04 : 0);
   const force = ok => Math.round(ok ? 24 + 62 * clamp((pow * att.w.power ** .5 / 1.35 - .5) / .6) + rnd(12) : 5 + rnd(16));
   // a punch rarely counts: it has to be clean, land on an opponent who is open, and not be one of a flurry
   const flurry = !mv.k && G.now - (att.punched ?? -9) < 2.5; if (!mv.k) att.punched = G.now; const weak = !mv.k && !(q > .7 && !wrong && !flurry && att.tired < .5 && rnd() < (def.move || def.stun > 0 ? .30 : .05));
-  if (weak || pow / mv.pow * (m.id == 'air' ? .96 : 1) < need) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'لمسة', 'القوة ما كفت'); slip(); return; }
+  if (weak || pow / mv.pow * (m.id == 'air' ? .96 : 1) < need) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'Touch', 'Not enough power'); slip(); return; }
   sound.hit(Math.min(1, .55 + pow * .4), false, z == 'head'); sound.beep(); sound.cheer(z == 'head' || mv.turn ? 1 : 0); if (z == 'head' || mv.turn) { G.slow = .42; G.shake = .5; }
   def.safe = G.now + 1.8; def.stun = z == 'head' ? .4 : .2; if (def.move) def.interrupt(); M.point(s, mv.pts, mv.turn); reading(s, z, force(1)); pop(s, '+' + mv.pts, mv.name); hud();
   if (checkEnd()) return;
@@ -235,9 +247,9 @@ function resolve(att, def) {
 }
 function foulLate(s) { if (G.lateDone) return; G.lateDone = true; foul(s, 'after', true); }
 function knockDown(def, dir) { // Art. 17-18: the count always reaches eight
-  const o = def.side; G.phase = 'count'; G.kd[o]++; const ko = rnd() < .06 + .22 * (G.kd[o] - 1); refDo(POSE.refStop, 1); sound.voice('stop'); say('كاليو', 'سقوط من ضربة صحيحة');
+  const o = def.side; G.phase = 'count'; G.kd[o]++; const ko = rnd() < .06 + .22 * (G.kd[o] - 1); refDo(POSE.refStop, 1); sound.voice('stop'); say('Kal-yeo', 'Knock-down');
   def.fallDown(dir, () => { def.pose = { ...def.pose }; def.play([{ p: full(POSE.lie), d: .1, hold: 1e6 }]); });
-  const num = ['هانا', 'دول', 'ست', 'نت', 'داسوت', 'يوسوت', 'إلغوب', 'يودول', 'آهوب', 'يول']; num.slice(0, ko ? 10 : 8).forEach((w, i) => after(1.1 + i * .85, () => { say(w, String(i + 1), 'count'); refDo(i % 2 ? POSE.refPointL : POSE.refReady, .6); sound.tick(); }));
+  const num = ['Hana', 'Dul', 'Set', 'Net', 'Daseot', 'Yeoseot', 'Ilgop', 'Yeodeol', 'Ahop', 'Yeol']; num.slice(0, ko ? 10 : 8).forEach((w, i) => after(1.1 + i * .85, () => { say(w, String(i + 1), 'count'); refDo(i % 2 ? POSE.refPointL : POSE.refReady, .6); sound.tick(); }));
   if (!ko) { after(2.6, () => def.getUp()); after(1.1 + 8 * .85, () => { def.stun = 0; toMarks(); resume(); }); } else after(1.1 + 10 * .85, () => { G.match.rsc(1 - o); checkEnd(); });
 }
 
@@ -253,7 +265,7 @@ function holdClinch(dt) {
     const cpu = f === red ? !net.on : G.auto; if (cpu ? c.t > .35 && f.wind > 20 && rnd() < dt * .4 : f.next) { unclinch(.5, f); if (cpu) fire(f, F[1 - f.side], rnd() < .5 ? 'naeryo' : rnd() < .5 ? 'jireugi' : 'dollyoHead'); return; }
     if (!cpu && f.raw < -.6 && c.t > .3 && (c.pull += dt) > .12) return unclinch(1.5);
   }
-  if (c.t < c.max) return; if (rnd() < .5) return unclinch(1.7); unclinch(.6); stop('فكّوا', .55, () => { refDo(POSE.refGo, .5); toMarks(); after(1.3, resume); });
+  if (c.t < c.max) return; if (rnd() < .5) return unclinch(1.7); unclinch(.6); stop('Break', .55, () => { refDo(POSE.refGo, .5); toMarks(); after(1.3, resume); });
 }
 
 /* ---------- computer opponent ---------- */
@@ -266,15 +278,15 @@ function think(me, foe, dt) {
   if (me.busy) { me.guard = 0; return; } if (me.wasBusy) { me.wasBusy = 0; if (d < 1.55 && (G.grip || 0) >= 0 && rnd() < [.12, .2, .24][cfg.level]) { ai.plan = 'jam'; ai.t = 1; } else if (rnd() < .6) { ai.plan = 'back'; ai.t = rnd(.4, .9); } else { ai.plan = 'range'; ai.t = rnd(.3, .8); } }
   if (foe.move && foe.move !== ai.seen) { ai.seen = foe.move; ai.react = L.see * rnd(.8, 1.3); ai.choice = rnd(); }
   if (foe.move && ai.react > 0) { ai.react -= dt; if (ai.react <= 0 && foe.move.t < foe.move.mv.impact + .05 && d < 2.3) { const c = ai.choice, fm = foe.move.mv; if (fm.k && !fm.turn && c < L.cancel * (fm.push ? 1 : .3) && me.wind > 15) return fire(me, foe, 'cancel'); if (c < L.counter * .5) return fire(me, foe, d < 1.35 ? 'dwichagi' : 'cut'); if (c < L.counter * .5 + L.dodge) { ai.plan = 'back'; ai.t = .45; me.dash = .22; } else if (c < L.counter * .5 + L.dodge + L.block) { ai.gT = .42; me.gz = rnd() < L.zone ? fm.zone : fm.zone == 'head' ? 'trunk' : 'head'; } } }
-  if (foe.move && foe.move.done && foe.move !== ai.trade && foe.move.t > foe.move.mv.impact + .10) { ai.trade = foe.move; if (d < 1.9 && me.wind > 25 && rnd() < L.trade * (foe.move.mv.turn ? 1.2 : 1)) return fire(me, foe, d < 1.1 ? (rnd() < .5 ? 'naeryo' : 'dollyoF') : rnd() < .6 ? 'dollyoF' : pick(d)); } // answer at once: both sides trade
+  if (foe.move && foe.move.done && foe.move !== ai.trade && foe.move.t > foe.move.mv.impact + .10) { ai.trade = foe.move; if (d < 1.7 && me.wind > 25 && rnd() < L.trade * (foe.move.mv.turn ? 1.2 : 1)) return fire(me, foe, d < 1.1 ? (rnd() < .5 ? 'naeryo' : 'dollyoF') : rnd() < .6 ? 'dollyoF' : pick(d)); } // answer at once: both sides trade
   // hit the moment the other side lands
-  if (foe.move && foe.move.done && foe.move.t > foe.move.anim.dur * .62 && d < 1.9 && rnd() < L.counter * dt * 7 * (G.match.score[me.side] - G.match.score[foe.side] > 4 ? .3 : 1)) return fire(me, foe, pick(d));
+  if (foe.move && foe.move.done && foe.move.t > foe.move.anim.dur * .62 && d < 1.7 && rnd() < L.counter * dt * 7 * (G.match.score[me.side] - G.match.score[foe.side] > 4 ? .3 : 1)) return fire(me, foe, pick(d));
   if (ai.t <= 0) { ai.t = rnd(...L.think); const b = G.match, need = b ? b.score[1 - me.side] - b.score[me.side] : 0, ease = need < 0 ? 1 / (1 - need * .35) : 1, r = rnd(); ai.side = rnd() < .5 ? -1 : 1; ai.plan = r < .52 * L.rush * ease + (need > 0 ? .15 : 0) + (G.idle > 1.6 ? .5 : 0) ? 'attack' : r < .8 ? 'range' : r < .92 ? 'circle' : 'back'; }
   if (me.retreat > 1.5 && ai.plan == 'back') ai.plan = 'circle'; if (me.wind < 30 && ai.plan == 'attack' && rnd() < .7) ai.plan = 'range';
-  const room = inside(me.pos.x, me.pos.z), want = ai.plan == 'jam' ? .45 : ai.plan == 'attack' ? 1.45 : ai.plan == 'back' ? 2.3 : 1.72 + .14 * Math.sin(G.now * 1.7 + me.side * 2); W.f = clamp((d - want) * 2.4, -1, 1); W.s = ai.plan == 'circle' ? ai.side * .8 : 0; if (Math.abs(W.f) < .22) W.f = 0;
+  const room = inside(me.pos.x, me.pos.z), want = ai.plan == 'jam' ? .45 : ai.plan == 'attack' ? 1.35 : ai.plan == 'back' ? 2.4 : 1.88 + .14 * Math.sin(G.now * 1.7 + me.side * 2); W.f = clamp((d - want) * 2.4, -1, 1); W.s = ai.plan == 'circle' ? ai.side * .8 : 0; if (Math.abs(W.f) < .22) W.f = 0;
   if (room < 1) { const c = me.pos.clone().negate().normalize(), f = me.fwd, r = V3(f.z, 0, -f.x); W.s = clamp(c.dot(r) * 2, -1, 1) || ai.side; if (W.f < 0 && f.dot(c) > .2) W.f = room < .6 ? .5 : 0; }
   me.guard = ai.gT > 0 ? me.guard + dt : 0;
-  if (ai.plan == 'attack' && me.cool <= 0 && d < (rnd() < L.acc ? 1.95 : 2.4)) { const id = pick(d); ai.t = rnd(...L.think) * (1 + me.tired); ai.plan = 'range'; if (id == 'cut') me.tell = { id, t: [.34, .26, .2][cfg.level] }; else fire(me, foe, id); }
+  if (ai.plan == 'attack' && me.cool <= 0 && d < (rnd() < L.acc ? 1.66 : 2.1)) { const id = pick(d); ai.t = rnd(...L.think) * (1 + me.tired); ai.plan = 'range'; if (id == 'cut') me.tell = { id, t: [.34, .26, .2][cfg.level] }; else fire(me, foe, id); }
 }
 function pick(d) { const r = rnd(), l = cfg.level; if (d < .95) return r < .45 ? 'jireugi' : r < .8 ? 'naeryo' : 'dwichagi'; for (const [k, w] of [['dollyoF', .25], ['dollyo', .20], ['cut', .21], ['dollyoHead', .10], ['hook', .07], ['naeryo', .06], ['dwichagi', .04 + .02 * l], ['huryeo', .015 + .015 * l]]) if ((pick.a = (pick.a ?? r) - w) < 0) { pick.a = undefined; return k; } pick.a = undefined; return 'dollyoF'; }
 function reactCover(me, foe) { // arms come up by themselves when a kick is seen; tired or repeated kicks get through more often
@@ -310,8 +322,8 @@ function step(dt) {
   if (G.phase == 'fight') {
     m.tick(dt); if (m.clock <= 10 && Math.ceil(m.clock) != G.tk && m.clock > 0) { G.tk = Math.ceil(m.clock); sound.tick(); }
     if (m.ended) { checkEnd(); return; }
-    G.idle += dt; if (G.idle > RULES.idle && !G.warned) { G.warned = true; G.back = [blue.pos.clone(), red.pos.clone()]; say('كونغ كيوك', 'هاجموا!'); }
-    if (G.idle > RULES.idle * 2) { const mv = F.map((f, i) => f.pos.clone().sub(G.back[i]).dot(f.fwd)); G.idle = 0; const a = mv[0] < -.15, b = mv[1] < -.15; if (a != b) foul(a ? 0 : 1, 'idle'); else stop('ما فيه هجوم', .85, () => { G.match.gamjeom(0, 'idle'); G.match.gamjeom(1, 'idle'); say('كام جوم', 'على اللاعبين الاثنين: عدم الهجوم'); hud(); if (!checkEnd()) { toMarks(); after(1.5, resume); } }); return; }
+    G.idle += dt; if (G.idle > RULES.idle && !G.warned) { G.warned = true; G.back = [blue.pos.clone(), red.pos.clone()]; say('Kong-kyeok', 'Attack!'); }
+    if (G.idle > RULES.idle * 2) { const mv = F.map((f, i) => f.pos.clone().sub(G.back[i]).dot(f.fwd)); G.idle = 0; const a = mv[0] < -.15, b = mv[1] < -.15; if (a != b) foul(a ? 0 : 1, 'idle'); else stop('No attack', .85, () => { G.match.gamjeom(0, 'idle'); G.match.gamjeom(1, 'idle'); say('Gam-jeom', 'Both athletes: no attack'); hud(); if (!checkEnd()) { toMarks(); after(1.5, resume); } }); return; }
     for (const f of F) {
       const ft = ['toeL', 'toeR', 'footL', 'footR'].some(k => { const p = f.a.p[k]; return p.y < .12 && inside(p.x, p.z) < 0; }); if (ft && !f.down) { foul(f.side, 'boundary'); break; }
       const back = -f.vel.dot(f.fwd); if (!f.busy && back > .5 && f.pos.distanceTo(F[1 - f.side].pos) > 1.7) f.retreat += back * dt; else f.retreat = Math.max(0, f.retreat - dt * .9); if (f.retreat > (m.clock <= 10 ? 2.2 : 3.4)) { f.retreat = 0; foul(f.side, 'avoid'); break; }
@@ -320,8 +332,8 @@ function step(dt) {
   if (G.phase == 'rest') { G.t -= dt; $('restT').textContent = Math.ceil(Math.max(0, G.t)); if (G.t <= 0 || net.on && remote.rdy[0] && remote.rdy[1]) endRest(); }
 }
 function endRest() { if (G.phase != 'rest') return; show(null); G.phase = 'pre'; G.queue = []; G.match.nextRound(); const w = F.map(f => f.wind), set = () => F.forEach((f, i) => { f.max = 100 - 4 * (G.match.round - 1); f.wind = Math.min(f.max, w[i] + 80); }); set(); hud(); dress('match'); relaxed(true);
-  const sat = F.map((f, i) => f.pos.distanceTo(SEAT[i]) < .5); F.forEach((f, i) => { if (sat[i]) { f.face = spot(i, 2); f.play([{ p: full(POSE.stand), d: .5 }]); } }); G.skip = () => { G.queue = []; place(); relaxed(false); set(); scene1('seat', null); G.skip = null; startRound(); };
-  say(`الجولة ${G.match.round}`, hint(net.on)); after(sat.some(x => x) ? .55 : .01, () => enter(() => { G.skip = null; set(); G.camA = undefined; startRound(); }));
+  const sat = F.map((f, i) => f.pos.distanceTo(REST[i]) < .5); F.forEach((f, i) => { if (sat[i]) { f.face = spot(i, 3.4); f.play([{ p: full(POSE.stand), d: .5 }]); } }); G.skip = () => { G.queue = []; place(); relaxed(false); set(); scene1('seat', null); G.skip = null; startRound(); };
+  say(`Round ${G.match.round}`, hint(net.on)); after(sat.some(x => x) ? .55 : .01, () => enter(() => { G.skip = null; set(); G.camA = undefined; startRound(); }));
 }
 function moveRef(dt) {
   if (G.phase == 'podium' || G.mode == 'menu') { ref.wish = { f: 0, s: 0 }; ref.update(dt, null); return; }
@@ -331,31 +343,34 @@ function moveRef(dt) {
 const camAt = V3(0, 1, 0), lab = { yaw: -90, id: 'dollyo', sp: .5, t: 0, wait: 0, drag: null, play: true };
 const near = n => { if (Math.abs(cam.near - n) > .02) { cam.near = n; cam.updateProjectionMatrix(); } };
 function camera(dt) {
+  clear(dt);
   if (G.mode != 'fight') near(.1);
-  if (G.mode == 'lab') { const ZC = .62, a = lab.yaw * D, w = cam.aspect < 1 ? 6.5 : 4.2; cam.position.set(Math.sin(a) * w, cam.aspect < 1 ? 1.2 : 1.35, ZC + Math.cos(a) * w); camAt.set(0, cam.aspect < 1 ? .30 : .98, ZC); cam.lookAt(camAt); arena.key.target.position.set(0, 0, .7); arena.key.position.set(-3.5, 8, 3.2); return; }
-  if (G.mode == 'menu') { const up = cam.aspect < 1, w = up ? 7.3 : 5.2, z = up ? 0 : -w * .3249 * cam.aspect * .46, y = up ? -.42 : .92; cam.position.set(-w, up ? 1.0 : 1.35, z); camAt.set(0, y, z); cam.lookAt(camAt); arena.key.target.position.set(0, 0, 0); arena.key.position.set(-4, 7, 2.5); F.forEach(f => f.a.look = cam.position); return; }
+  if (G.mode == 'lab') { const ZC = .62, a = lab.yaw * D, w = Math.max(4.2, 1.15 / (Math.tan(cam.fov / 2 * D) * wide())); cam.position.set(Math.sin(a) * w, 1.35, ZC + Math.cos(a) * w); camAt.set(0, 1.02, ZC); cam.lookAt(camAt); arena.key.target.position.set(0, 0, .7); arena.key.position.set(-3.5, 8, 3.2); return; }
+  if (G.mode == 'menu') { // the line-up in front of the hall, with a slow drift
+    const half = Math.tan(cam.fov / 2 * D), w = Math.max(5.2, (corner.name == 'line' ? 1.75 : 1.2) / (half * wide()) + .3), a = Math.sin(G.now2 = (G.now2 || 0) + dt * .22) * .16; cam.position.set(-w * Math.cos(a), 1.35, w * Math.sin(a)); camAt.set(0, .93, 0); cam.lookAt(camAt); arena.key.target.position.set(0, 0, 0); arena.key.position.set(-4, 7, 2.5); F.forEach(f => f.a.look = cam.position); return;
+  }
   if (G.shot && G.phase != 'fight') { // corner scenes: both corners first, then the own one from close by
     G.shotT = (G.shotT || 0) + dt; const s = net.on && net.side ? 1 : 0, z = s ? 1 : -1, k = Math.tan(cam.fov / 2 * D), far = G.shot == 'out' || G.shot == 'gear' && G.shotT < 1; let to, from;
-    if (far) { const w = Math.min(11.4, Math.max(2.35 / (k * cam.aspect), 5.5)); to = V3(4.2, .85, 0); from = V3(4.4 - w, 1.75, 0); } else if (G.shot == 'gear') { const m = spot(s, .75), w = Math.max(2.7, .95 / (k * cam.aspect)); to = m.clone().setY(1.12); from = V3(m.x - w * .25, 1.5, m.z + z * w * .95); } else { const m = spot(s, .3, .22), w = Math.max(3.1, 1.05 / (k * cam.aspect)), low = cam.aspect < 1 ? .95 : .7; to = m.clone().setY(low); from = V3(m.x - w * .9, low + .62, m.z - z * w * .45); }
-    if (G.shot == 'out') { camAt.lerp(to, Math.min(1, dt * 2)); cam.position.lerp(from, Math.min(1, dt * 2.5)); } else { camAt.copy(to); cam.position.copy(from); } cam.lookAt(camAt); near(.1); ref.a.group.visible = far; arena.key.target.position.copy(camAt).setY(0); arena.key.position.copy(camAt).setY(0).add(V3(-3.5, 8, 2.5)); G.camA = undefined; G.dist = 0; return;
+    if (far) { const w = Math.min(11.4, Math.max(2.5 / (k * wide()), 5.5)); to = V3(4.2, .85, 0); from = V3(4.4 - w, 1.75, 0); } else if (G.shot == 'gear') { const m = spot(s, GEAR + .3), w = Math.max(3.1, .95 / (k * wide())); to = m.clone().setY(1.12); from = V3(m.x - w * .25, 1.5, m.z + z * w * .95); } else { const m = spot(s, 1.72, .22), w = Math.max(3.3, 1.05 / (k * wide())), low = .82; to = m.clone().setY(low); from = V3(m.x - w * .9, low + .62, m.z - z * w * .45); }
+    if (G.shot == 'out') { camAt.lerp(to, Math.min(1, dt * 2)); cam.position.lerp(from, Math.min(1, dt * 2.5)); } else { camAt.copy(to); cam.position.copy(from); } cam.lookAt(camAt); near(.1); ref.a.group.visible = G.shot == 'out' && ref.pos.distanceTo(cam.position) > 3.4; arena.key.target.position.copy(camAt).setY(0); arena.key.position.copy(camAt).setY(0).add(V3(-3.5, 8, 2.5)); G.camA = undefined; G.dist = 0; return;
   }
   const c0 = f => f.down ? f.a.p.chest.clone().setY(0) : f.pos, mid = c0(blue).clone().add(c0(red)).multiplyScalar(.5), d = red.pos.clone().sub(blue.pos), sep = c0(blue).distanceTo(c0(red)) + (blue.down || red.down ? .9 : 0); let a = Math.atan2(d.x, d.z) - Math.PI / 2;
   if (G.phase == 'podium') a = -Math.PI / 2; else a += .20;
   G.camA = G.camA === undefined ? a : G.camA + wrap((a - G.camA) / D) * D * Math.min(1, dt * 3.2);
-  const half = Math.tan(cam.fov / 2 * D), want = Math.max(sep * .5 + .8, 1.35); let dist = Math.max(want / (half * cam.aspect) * .92, 2.05 / (2 * half) * 1.12); if (cam.aspect > 1.3 && innerHeight < 520) dist = Math.max(dist, want / (half * cam.aspect) / .52); G.dist = G.dist ? lerp(G.dist, dist, Math.min(1, dt * 3)) : dist;
-  camAt.lerp(mid.setY(.94), Math.min(1, dt * 7)); cam.position.set(camAt.x + Math.sin(G.camA) * G.dist, 1.42, camAt.z + Math.cos(G.camA) * G.dist);
+  const half = Math.tan(cam.fov / 2 * D), want = Math.max(sep * .5 + .8, 1.35); const dist = Math.max(want / (half * wide()) * .95, 2.34 / (2 * half)); G.dist = G.dist ? lerp(G.dist, dist, Math.min(1, dt * 3)) : dist;
+  camAt.lerp(mid.setY(1.02), Math.min(1, dt * 7)); cam.position.set(camAt.x + Math.sin(G.camA) * G.dist, 1.42, camAt.z + Math.cos(G.camA) * G.dist);
   if (G.shake > 0) { G.shake -= dt * 2; cam.position.y += Math.sin(performance.now() * .07) * .018 * Math.max(0, G.shake); } cam.lookAt(camAt);
   // nothing may stand between the camera and the two athletes: walls and stands are cut away, the referee steps out of view
   near(clamp(G.dist - 1.9, .1, 3)); const vx = Math.sin(G.camA), vz = Math.cos(G.camA); ref.a.group.visible = G.phase == 'podium' || (ref.pos.x - camAt.x) * vx + (ref.pos.z - camAt.z) * vz < .35;
   arena.key.target.position.copy(camAt).setY(0); arena.key.position.copy(camAt).add(V3(-3.5, 8, 2.5));
 }
 /* ---------- technique viewer ---------- */
-const COMBO = { c4: ['dollyoHead', [1, 1], 'دوليو راس ٣ مرات بدون ما تنزل الريل', 'راس ×٣'], c1: ['dollyo', [0], 'كومبو بالخلفية: بطن، بطن', 'كومبو خلفية'], c2: ['dollyoF', [0, 1], 'كومبو بالأمامية: بطن، بطن، راس', 'كومبو أمامية'], c3: ['cut', [1], 'كومبو: بوش ثم راس', 'كومبو بوش وراس'] };
+const COMBO = { c4: ['dollyoHead', [1, 1], 'Three head Dollyo without putting the foot down', 'Head ×3'], c1: ['dollyo', [0], 'Back leg combo: body, body', 'Back combo'], c2: ['dollyoF', [0, 1], 'Front leg combo: body, body, head', 'Front combo'], c3: ['cut', [1], 'Combo: push, then head', 'Push + head'] };
 function sequence(mv, cb) { // one kick, or several with the foot kept in the air
   let c = compile(mv, { ...STANCE }, blue.elev(mv, red)), t0 = 0, z0 = 0; const seg = [{ t0, z0, c, mv }]; if (cb) cb[1].forEach((h, n) => { const cut = mv.impact + .11, P = { ...STANCE, ...c.sample(cut) }; t0 += cut; z0 += P.rz; mv = { ...airKick(mv.k, h, n + 1), adv: .03 }; c = compile(mv, P, blue.elev(mv, red)); seg.push({ t0, z0, c, mv }); });
   return { dur: t0 + c.dur, at(t) { let g = seg[0]; for (const q of seg) if (t >= q.t0) g = q; const P = g.c.sample(t - g.t0, {}); P.rz += g.z0; return { P, mv: g.mv, e: t - g.t0 - g.mv.impact }; } };
 }
-function labSet(id) { lab.id = id; lab.t = 0; lab.wait = 0; blue.reset(0, 0, 0); const cb = COMBO[id], mv = MOVES[cb ? cb[0] : id]; red.reset(0, mv.adv * .72 * blue.a.S + mv.reach[1] * blue.a.R, Math.PI); red.update(.016, blue); blue.update(.016, red); blue.pose = { ...STANCE }; blue.a.hy = undefined; blue.move = null; lab.anim = sequence(mv, cb); blue.wind = 100; document.querySelectorAll('#labList button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == id)); $('labInfo').textContent = cb ? cb[2] : mv.pts ? `${mv.name.replace(' على الراس', '')}: ${mv.pts} ${mv.pts == 1 ? 'نقطة' : mv.pts == 2 ? 'نقطتين' : 'نقاط'} على ${mv.zone == 'head' ? 'الراس' : 'البطن'}` : 'كنسل: بوش كيك للأعلى يخرب ضربة الخصم'; }
+function labSet(id) { lab.id = id; lab.t = 0; lab.wait = 0; blue.reset(0, 0, 0); const cb = COMBO[id], mv = MOVES[cb ? cb[0] : id]; red.reset(0, mv.adv * .72 * blue.a.S + mv.reach[1] * blue.a.R, Math.PI); red.update(.016, blue); blue.update(.016, red); blue.pose = { ...STANCE }; blue.a.hy = undefined; blue.move = null; lab.anim = sequence(mv, cb); blue.wind = 100; document.querySelectorAll('#labList button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == id)); $('labInfo').textContent = cb ? cb[2] : mv.pts ? `${mv.name}: ${mv.pts} point${mv.pts == 1 ? '' : 's'}` : 'Cancel: a push kick upwards that spoils the opponent’s kick'; }
 function labStep(dt) {
   const A = lab.anim; if (lab.play) { if (lab.wait > 0) { lab.wait -= dt; if (lab.wait <= 0) { lab.t = 0; } } else { lab.t += dt * lab.sp; if (lab.t >= A.dur) { lab.t = A.dur; lab.wait = .7; } } $('labScrub').value = lab.t / A.dur * 100; }
   const { P, mv, e } = A.at(lab.t); P.aim = mv.k ? .9 * (e < 0 ? smooth(-.07, 0, e) : 1 - smooth(.03, .10, e)) : 0; const side = -mv.side, h = mv.zone == 'head'; blue.a.aimAt = (h ? red.a.headPoint() : red.a.trunkPoint(.35)).add(V3(side * (h ? .10 : .13), lab.id == 'naeryo' ? .08 : 0, h ? (mv.side ? 0 : -.09) : mv.side ? -.05 : -.15));
@@ -364,18 +379,19 @@ function labStep(dt) {
 
 /* ---------- HUD ---------- */
 const fmt = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
-const ICON = { trunk: c => `<svg viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="M6 2h3c.4 2.400 5.600 2.400 6 0h3l.6 5.200L21 9v9.500L17 22H7l-4-3.500V9l2.400-1.800z"/></svg>`, head: c => `<svg viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.500c5.500 0 9 4 9 9.300 0 4.700-1.800 8.700-4.500 11.200h-9C4.800 19.500 3 15.500 3 10.800c0-5.300 3.500-9.300 9-9.300zM8 10.500l1.200 7h5.600l1.200-7c-1.200-1.300-6.800-1.300-8 0z"/></svg>` };
-// protector read-outs: every scoring hit as an icon, and the force of the last two contacts (grey = below the level)
-function reading(side, zone, n) { tellFoe('hit', side, zone, n); const h = G.hits[side]; if (n > 0) h.ok.push(zone); h.imp.push([zone, n]); if (h.imp.length > 2) h.imp.shift(); hud(); }
+// a scoring hit: a quick ring of light on the protector
+const ring = new THREE.Mesh(new THREE.RingGeometry(.055, .085, 36), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); ring.visible = false; ring.renderOrder = 5; scene.add(ring);
+function reading(side, zone, n) { tellFoe('hit', side, zone, n); if (n <= 0) return; const a = F[1 - side].a; ring.position.copy(zone == 'head' ? a.headPoint() : a.trunkPoint(.35)); ring.material.color.set(side ? '#ff6a5c' : '#6aa5ff'); ring.life = 1; }
+function glow(dt) { if (!(ring.life > 0)) { ring.visible = false; return; } ring.life -= dt * 3.2; const k = 1 - Math.max(0, ring.life); ring.visible = true; ring.quaternion.copy(cam.quaternion); ring.scale.setScalar(1 + 4.5 * k); ring.material.opacity = .95 * (1 - k); }
 function hud() {
-  const m = G.match; if (!m) return; if (G.hitM != m || G.hitR != m.round) { G.hitM = m; G.hitR = m.round; G.hits = [{ ok: [], imp: [] }, { ok: [], imp: [] }]; }
+  const m = G.match; if (!m) return;
   for (const i of [0, 1]) {
     $('s' + i).textContent = m.score[i]; $('g' + i).textContent = m.gj[i]; $('g' + i).classList.toggle('hot', m.gj[i] >= 4); $('w' + i).innerHTML = [0, 1].map(k => `<i class="${k < m.won[i] ? 'on' : ''}"></i>`).join('');
-    const h = G.hits[i]; $('h' + i).innerHTML = h.ok.slice(-5).map(z => ICON[z]('#e6ebff')).join(''); $('i' + i).innerHTML = h.imp.map(([z, n]) => `<span>${ICON[z](n > 0 ? (i ? '#ff3b2f' : '#38a6ff') : '#8b8f99')}<b>${Math.abs(n)}</b></span>`).join('');
+    
   } $('rnd').textContent = m.round;
 }
-function pop(side, a, b) { tellFoe('pop', side, a, b); const e = $('pop' + side); e.innerHTML = ''; const x = document.createElement('b'), y = document.createElement('span'); x.textContent = a; x.dir = 'ltr'; y.textContent = b; e.append(x, y); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
-function show(id) { for (const p of document.querySelectorAll('.panel')) p.hidden = p.id != id; document.body.dataset.mode = G.mode; $('pad').inert = G.mode != 'fight'; }
+function pop(side, a, b) { tellFoe('pop', side, a, b); const e = $('pop' + side); e.innerHTML = ''; const x = document.createElement('b'), y = document.createElement('span'); x.textContent = a; y.textContent = b; e.append(x, y); e.classList.toggle('txt', a.length > 4); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+function show(id) { for (const p of document.querySelectorAll('.panel')) p.hidden = p.id != id; document.body.dataset.mode = G.mode; document.body.dataset.panel = id || ''; $('pad').inert = G.mode != 'fight'; }
 const hotFor = (me, foe) => G.phase == 'fight' && !me.busy && !!(foe.tell?.id || foe.move?.mv.k && !foe.move.mv.turn && !foe.move.done);
 let prev = 0, slowN = 0;
 function frame(now) {
@@ -384,7 +400,7 @@ function frame(now) {
 }
 function tickAll(dt) {
   if (G.mode == 'lab') labStep(dt); else if (net.on && remote.pick) remote.picking(dt); else if (net.on && net.side) remote.guest(dt); else if (!G.paused) { if (net.on && !remote.host(dt)) dt = 0; let k = 1; if (G.slow > 0) { G.slow -= dt; k = .38; } const s = dt * k, n = s > .02 ? 2 : 1; for (let i = 0; i < n; i++) step(s / n); }
-  camera(dt); corner.show(G.mode == 'fight'); if (G.mode == 'fight') corner.update(G.paused ? 0 : dt, cam, G.match?.score); if (G.match) { const c = G.match.clock; $('clk').textContent = c < 10 && c > 0 ? c.toFixed(1) : fmt(c); $('clk').classList.toggle('late', c <= 10); $('hud').classList.toggle('brk', G.phase == 'break' || G.phase == 'count'); F.forEach((f, i) => { const e = $('e' + i); e.style.width = f.wind + '%'; e.className = f.wind < 25 ? 'lo' : f.wind < 50 ? 'md' : ''; }); $('cancel').classList.toggle('hot', net.on && net.side ? remote.hot : hotFor(blue, red)); }
+  document.body.classList.toggle('scene', !!G.shot && G.mode == 'fight' && G.phase != 'fight'); camera(dt); glow(dt); const seen = G.mode != 'lab'; corner.show(seen); if (seen) corner.update(G.paused ? 0 : dt, cam, G.match?.score); if (G.match) { const c = G.match.clock; $('clk').textContent = c < 10 && c > 0 ? c.toFixed(1) : fmt(c); $('clk').classList.toggle('late', c <= 10); $('hud').classList.toggle('brk', G.phase == 'break' || G.phase == 'count'); F.forEach((f, i) => { const e = $('e' + i); e.style.width = f.wind + '%'; e.className = f.wind < 25 ? 'lo' : f.wind < 50 ? 'md' : ''; }); $('cancel').classList.toggle('hot', net.on && net.side ? remote.hot : hotFor(blue, red)); }
 }
 
 /* ---------- online: the phone that sent the challenge runs the match, the other one sends its buttons and draws what it gets ---------- */
@@ -393,26 +409,26 @@ const remote = {
   input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, own: { w: 1, hist: [], ran: new Set(), q: null }, hot: false, seq: 0, n: 0, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: '',
   // both phones first agree on who plays whom: each side sends its choice until both have pressed ready
   begin(side, nick, ch) {
-    menu.idle(); const p = this.pick = { side, me: who(cfg.me) ? cfg.me : PEOPLE[0].id, ok: false, foe: who(ch) ? ch : PEOPLE[0].id, foeOk: false, heard: 0, t: 0, acc: 0 }; this.n = 0; this.foeName = nick; this.net(0); sound.unlock(); this.showPick(); show('pick');
+    menu.idle(); const p = this.pick = { side, me: cfg.me, coach: cfg.coach, ok: false, foe: who(ch) ? ch : PEOPLE[0].id, foeCoach: cfg.opCoach, foeOk: false, heard: 0, t: 0, acc: 0 }; this.n = 0; this.foeName = nick; this.net(0); sound.unlock(); this.showPick(); show('pick');
     $('ready').disabled = false; return p;
   },
-  choose(id) { const p = this.pick; if (!p || p.ok || !who(id)) return; p.me = cfg.me = id; if (cfg.op == id) cfg.op = PEOPLE.find(q => q.id != id).id; save(); p.acc = 1; this.showPick(); },
-  ready() { const p = this.pick; if (!p) return; p.ok = !p.ok; p.acc = 1; this.showPick(); },
+  choose(id) { const p = this.pick; if (!p || p.ok) return; if (who(id)) { p.me = cfg.me = id; cfg.op = PEOPLE.find(q => q.id != id).id; if (p.solo) p.foe = cfg.op; } else if (trainer(id)) { p.coach = cfg.coach = id; if (cfg.opCoach == id) cfg.opCoach = COACHES.find(c => c.id != id).id; if (p.solo) p.foeCoach = cfg.opCoach; } else return; save(); p.acc = 1; this.showPick(); },
+  solo() { this.pick = { solo: 1, side: 0, me: cfg.me, coach: cfg.coach, foe: cfg.op, foeCoach: cfg.opCoach, ok: false }; sound.unlock(); this.showPick(); show('pick'); },
+  ready() { const p = this.pick; if (!p) return; if (p.solo) { this.pick = null; window.SCREEN.full(); return newMatch(); } p.ok = !p.ok; p.acc = 1; this.showPick(); },
   showPick() {
-    const p = this.pick, s = p.side; blue.wear(s ? p.foe : p.me); red.wear(s ? p.me : p.foe); wearAll('dobok'); document.querySelectorAll('#coaches button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.c == p.me); b.disabled = p.ok; });
-    $('pickYou').textContent = s ? 'أنت الأحمر' : 'أنت الأزرق'; $('pickYou').className = s ? 'r' : 'b'; $('pickFoe').textContent = `الخصم اختار: \u2068${who(p.foe).name}\u2069${p.foeOk ? ' ✓ جاهز' : ''}`;
-    $('ready').textContent = p.ok ? 'غيّر اختيارك' : 'جاهز'; $('pickMsg').textContent = p.ok ? (p.foeOk ? 'نبدأ…' : 'ننتظر الخصم يضغط «جاهز»…') : p.foeOk ? 'الخصم جاهز. اختار شخصيتك واضغط «جاهز».' : 'اختار شخصيتك واضغط «جاهز».';
+    const p = this.pick, s = p.side, solo = !!p.solo; blue.wear(s ? p.foe : p.me); red.wear(s ? p.me : p.foe); cast(s ? p.foeCoach : p.coach, s ? p.coach : p.foeCoach); wearAll('dobok'); document.querySelectorAll('#athletes button, #coaches button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.c == p.me || b.dataset.c == p.coach); b.disabled = p.ok; });
+    $('lvlBox').hidden = !solo; $('pickYou').textContent = solo ? '' : s ? 'You are Red' : 'You are Blue'; $('pickYou').className = s ? 'r' : 'b'; $('pickFoe').textContent = solo ? '' : `Opponent: ${first(p.foe)}, coach ${trainer(p.foeCoach).name}${p.foeOk ? ' ✓' : ''}`; $('pickX').textContent = solo ? 'Back' : 'Leave room';
+    $('ready').textContent = solo ? 'Start match' : p.ok ? 'Change' : 'Ready'; $('pickMsg').textContent = solo ? '' : p.ok ? (p.foeOk ? 'Starting…' : 'Waiting for your opponent to press Ready…') : p.foeOk ? 'Your opponent is ready. Choose and press Ready.' : 'Choose your athlete and coach, then press Ready.';
   },
-  heardPick(k) { const p = this.pick; if (!p || !Array.isArray(k) || !who(k[0])) return; p.heard = 1; const ok = k[1] === 1; if (p.foe != k[0] || p.foeOk != ok) { p.foe = k[0]; p.foeOk = ok; this.showPick(); } },
+  heardPick(k) { const p = this.pick; if (!p || !Array.isArray(k) || !who(k[0])) return; p.heard = 1; const ok = k[1] === 1, co = trainer(k[2]) ? k[2] : p.foeCoach; if (p.foe != k[0] || p.foeOk != ok || p.foeCoach != co) { p.foe = k[0]; p.foeOk = ok; p.foeCoach = co; this.showPick(); } },
   picking(dt) {
-    const p = this.pick; p.t += dt; p.acc += dt; this.net(net.silence()); if (!net.on || !this.pick) return; if (p.acc > .12) { p.acc = 0; net.send({ n: ++this.n, pk: [p.me, p.ok ? 1 : 0] }); }
-    if (!p.heard && p.t > 8) $('pickMsg').textContent = 'ما وصلنا رد من الخصم. خلوا الاثنين يسكّرون الصفحة ويفتحونها من جديد.'; if (!p.side && p.ok && p.foeOk) this.start(0, this.foeName, p.foe); else step(dt);
+    const p = this.pick; p.t += dt; p.acc += dt; this.net(net.silence()); if (!net.on || !this.pick) return; if (p.acc > .12) { p.acc = 0; net.send({ n: ++this.n, pk: [p.me, p.ok ? 1 : 0, p.coach] }); }
+    if (!p.heard && p.t > 8) $('pickMsg').textContent = 'No answer from your opponent. Both of you should close the page and open it again.'; if (!p.side && p.ok && p.foeOk) this.start(0, this.foeName, p.foe); else step(dt);
   },
   start(side, nick, ch) {
-    const other = who(ch) ? ch : PEOPLE[0].id, mine = this.pick?.me || cfg.me, sent = this.pick ? this.n : 0; this.pick = null; Object.assign(this, { input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, ack: 0, jit: .02, iv: .035, lag: .08, own: { w: 1, hist: [], ran: new Set(), q: null, blue: null }, n: sent, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: nick, echo: 0, frozen: false }); evs = []; evN = 0;
-    const op = who(other) ? other : PEOPLE[0].id; blue.wear(side ? op : mine); red.wear(side ? mine : op); $('n0').textContent = first(blue.ch); $('n1').textContent = first(red.ch); document.body.classList.add('net'); sound.unlock(); G.paused = false;
-    if (!side) newMatch(); else { G.mode = 'fight'; G.phase = 'pre'; G.queue = []; G.shot = null; still(false); wearAll('bow'); place(); corner.play('seat'); G.match = { score: [0, 0], gj: [0, 0], won: [0, 0], round: 1, clock: 120, history: [] }; hud(); show(null); }
-    $('youAre').textContent = side ? 'أنت الأحمر' : 'أنت الأزرق';
+    const other = who(ch) ? ch : PEOPLE[0].id, mine = this.pick?.me || cfg.me, sent = this.pick ? this.n : 0, pk = this.pick; this.pick = null; Object.assign(this, { input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, ack: 0, jit: .02, iv: .035, lag: .08, own: { w: 1, hist: [], ran: new Set(), q: null, blue: null }, n: sent, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: nick, echo: 0, frozen: false }); evs = []; evN = 0;
+    const op = who(other) ? other : PEOPLE[0].id; blue.wear(side ? op : mine); red.wear(side ? mine : op); if (pk) cast(side ? pk.foeCoach : pk.coach, side ? pk.coach : pk.foeCoach); names(); document.body.classList.add('net'); F.forEach((f, i) => $('n' + i).parentNode.classList.toggle('own', i == side)); sound.unlock(); G.paused = false;
+    if (!side) newMatch(); else { G.mode = 'fight'; G.phase = 'pre'; G.queue = []; G.shot = null; still(false); wearAll('bow'); place(); corner.play('seat'); G.match = { score: [0, 0], gj: [0, 0], won: [0, 0], round: 1, clock: 120, history: [] }; hud(); show(null); versus(); }
   },
   press(id) {
     this.keys.push([++this.keyN, id]); if (this.keys.length > 4) this.keys.shift(); this.acc = 1; if (!this.mine()) return;
@@ -474,16 +490,16 @@ const remote = {
     const draw = (f, H, i) => { f.pos.set(H.x, 0, H.z); f.head = H.head; f.a.sgn = H.sgn; f.down = H.down; f.wind = H.wind; f.out = H.P; f.a.aimAt = H.aim; f.a.root.copy(f.pos); f.a.heading = f.head; f.a.look = G.phase == 'podium' || G.shot && i < 2 ? null : i == 2 ? blue.pos.clone().add(red.pos).multiplyScalar(.5).setY(1.2) : F[1 - i].a.headPoint(); f.a.solve(H.P, dt); };
     draw(blue, at(0), 0); const o = this.own, H = this.predict(at(1), dt); if (H !== o.S) { const k = o.on && { pos: red.pos.clone(), head: red.head, wind: red.wind, sgn: red.a.sgn, aim: red.a.aimAt }; draw(red, H, 1); if (k) { red.pos.copy(k.pos); red.head = k.head; red.wind = k.wind; red.a.sgn = k.sgn; red.a.aimAt = k.aim; } } draw(ref, at(2), 2);
   },
-  net(q) { const bad = q > 1.5; if (bad != this.frozen) { this.frozen = bad; $('netBad').hidden = !bad; } if (q > 20) this.over('انقطع الاتصال مع الخصم.'); },
+  net(q) { const bad = q > 1.5; if (bad != this.frozen) { this.frozen = bad; $('netBad').hidden = !bad; } if (q > 20) this.over('The connection to your opponent was lost.'); },
   over(msg) { this.pick = null; $('netBad').hidden = true; net.leave(); menu(); online(msg); },
 };
 // one side opens a room and passes on its number (or the ready link); the other types it
-let netNote = ''; const FULL = 'الغرفة فيها لاعبين اثنين. سوّ غرفة ثانية.', linkCode = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 5);
-const nick = () => ($('nick').value.trim() || first(cfg.me)).slice(0, 18), digits = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/\D/g, '').slice(0, 5);
-function online(msg = '') { show('net'); netNote = msg; $('nick').value ||= cfg.nick || first(cfg.me); roster(); }
+let netNote = ''; const FULL = 'This room already has two players. Create another room.', linkCode = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 5);
+const nick = () => first(cfg.me), digits = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/\D/g, '').slice(0, 5);
+function online(msg = '') { show('net'); netNote = msg; roster(); }
 function meet(code, host) {
-  netNote = ''; sound.unlock(); cfg.nick = nick(); save();
-  net.room(code, host, { nick: nick(), ch: cfg.me }, { list: roster, begin: (...a) => remote.begin(...a), data: d => net.side ? remote.fromHost(d) : remote.fromGuest(d), left: () => G.phase == 'podium' || remote.over('الخصم طلع من النزال.') }).then(roster).catch(() => { netNote = 'المتصفح ما يدعم الأونلاين. جرّب Safari أو Chrome محدّث.'; net.close(); roster(); }); roster(); [4000, 9000, 20000].forEach(t => setTimeout(roster, t));
+  netNote = ''; sound.unlock(); window.SCREEN.full();
+  net.room(code, host, { nick: nick(), ch: cfg.me }, { list: roster, begin: (...a) => remote.begin(...a), data: d => net.side ? remote.fromHost(d) : remote.fromGuest(d), left: () => G.phase == 'podium' || remote.over('Your opponent left the match.') }).then(roster).catch(() => { netNote = 'This browser cannot play online. Try an up-to-date Safari or Chrome.'; net.close(); roster(); }); roster(); [4000, 9000, 20000].forEach(t => setTimeout(roster, t));
 }
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 function roster() {
@@ -491,22 +507,23 @@ function roster() {
   if (net.state == 'full') { net.close(); netNote = FULL; }
   if (net.state == 'idle') {
     m.textContent = netNote; if (netNote) m.className = 'bad'; if (box.dataset.v == 'start') return; box.dataset.v = 'start';
-    const inp = el('input', { id: 'code', inputMode: 'numeric', autocomplete: 'off', maxLength: 5, placeholder: 'رقم الغرفة', value: net.host ? '' : net.code || linkCode }), join = el('button', { textContent: 'ادخل', className: 'yes', id: 'join' }); inp.setAttribute('aria-label', 'رقم الغرفة');
-    const go = () => { const c = digits(inp.value); if (c.length == 5) meet(c, false); else { m.textContent = 'رقم الغرفة ٥ أرقام.'; m.className = 'bad'; } }; join.addEventListener('click', go); inp.addEventListener('keydown', e => { if (e.key == 'Enter') go(); });
-    const make = el('button', { textContent: 'سوّ غرفة جديدة', className: 'main', id: 'make' }); make.addEventListener('click', () => meet(net.host && net.code || String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000), true));
-    box.replaceChildren(make, el('p', { textContent: 'أو ادخل غرفة ربعك:' }), el('div', {}, inp, join)); return;
+    let code = net.host ? '' : net.code || linkCode; const cells = el('div', { id: 'code' }), draw = () => { cells.replaceChildren(...[0, 1, 2, 3, 4].map(i => el('i', { textContent: code[i] || '' }))); cells.setAttribute('aria-label', 'Room number ' + code); };
+    const go = () => { if (code.length == 5) meet(code, false); else { m.textContent = 'A room number has 5 digits.'; m.className = 'bad'; } }, type = k => { if (k == '⌫') code = code.slice(0, -1); else if (k == 'Join') return go(); else if (code.length < 5) code += k; draw(); }; roster.type = type;
+    const keys = el('div', { id: 'keys' }, ...['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', 'Join'].map(k => { const b = el('button', { textContent: k }); if (k == 'Join') { b.id = 'join'; b.className = 'yes'; } if (k == '⌫') b.setAttribute('aria-label', 'Delete'); b.addEventListener('click', () => type(k)); return b; })); draw();
+    const make = el('button', { textContent: 'Create a room', className: 'main', id: 'make' }); make.addEventListener('click', () => meet(net.host && net.code || String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000), true));
+    box.replaceChildren(make, el('h3', { textContent: 'Or join a friend’s room' }), cells, keys); return;
   }
   const stuck = !net.live && wait > 8, late = net.live && !net.host && wait > 8; m.className = net.live && !late ? 'ok' : stuck || late ? 'bad' : '';
-  m.textContent = net.live ? net.host ? 'الغرفة جاهزة. ننتظر الخصم…' : late ? 'ما لقينا الغرفة للحين. تأكد من الرقم، وإن صاحبها فاتح الشاشة.' : 'ندوّر الغرفة…' : stuck ? 'ما قدرنا نتصل. تأكد من النت، أو جرّب شبكة ثانية.' : 'نتصل…';
-  const v = 'wait' + net.code + net.host; if (box.dataset.v == v) return; box.dataset.v = v; const back = el('button', { textContent: 'إلغاء' }); back.addEventListener('click', () => { net.close(); netNote = ''; roster(); });
-  const num = el('b', { textContent: net.code, className: 'code', dir: 'ltr' }); if (!net.host) return box.replaceChildren(el('div', {}, num, back));
-  const url = location.origin + location.pathname + '?room=' + net.code, sh = el('button', { textContent: 'طرش رابط الغرفة', className: 'yes' }); sh.addEventListener('click', async () => { try { if (navigator.share) await navigator.share({ title: document.title, text: 'ادخل نازلني. رقم الغرفة ' + net.code, url }); else { await navigator.clipboard.writeText(url); sh.textContent = 'انسخ الرابط ✓'; } } catch { } });
-  box.replaceChildren(el('div', {}, num, back), sh, el('p', { textContent: 'خل الخصم يفتح اللعبة ويكتب هالرقم، أو طرش له الرابط الجاهز. خلك في هالشاشة لين يدخل.' }));
+  m.textContent = net.live ? net.host ? 'Room ready. Waiting for your opponent…' : late ? 'Room not found yet. Check the number, and that your friend still has the room open.' : 'Looking for the room…' : stuck ? 'Could not connect. Check your internet or try another network.' : 'Connecting…';
+  const v = 'wait' + net.code + net.host; if (box.dataset.v == v) return; box.dataset.v = v; const back = el('button', { textContent: 'Cancel' }); back.addEventListener('click', () => { net.close(); netNote = ''; roster(); });
+  const num = el('b', { textContent: net.code, className: 'code'}); if (!net.host) return box.replaceChildren(el('div', {}, num, back));
+  const url = location.origin + location.pathname + '?room=' + net.code, sh = el('button', { textContent: 'Share room link', className: 'yes' }); sh.addEventListener('click', async () => { try { if (navigator.share) await navigator.share({ title: document.title, text: 'Join my taekwondo match. Room ' + net.code, url }); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied ✓'; } } catch { } });
+  box.replaceChildren(el('div', {}, num, back), sh, el('p', { textContent: 'Your friend opens the game and types this number, or uses your link. Stay on this screen until they join.' }));
 }
 
 /* ---------- input ---------- */
 const st = $('stick'), nub = $('nub'); let sid = null;
-const mv = e => { const r = st.getBoundingClientRect(), R0 = r.width / 2; let x = (e.clientX - r.left - R0) / (R0 * .7), y = (e.clientY - r.top - R0) / (R0 * .7); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } nub.style.transform = `translate(${x * R0 * .55}px,${y * R0 * .55}px)`; const m = Math.min(1, l); if (m > .85 && !st.out && performance.now() - st.t0 < 130) burst(); if (m > .85) st.out = 1; if (m < .35) { st.out = 0; st.t0 = performance.now(); } G.input.x = Math.abs(x) < .22 ? 0 : x; G.input.y = Math.abs(y) < .3 ? 0 : y; };
+const mv = e => { const r = st.getBoundingClientRect(), R0 = st.offsetWidth / 2, [px, py] = window.SCREEN.at(e), [cx, cy] = window.SCREEN.at({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); let x = (px - cx) / (R0 * .7), y = (py - cy) / (R0 * .7); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } nub.style.transform = `translate(${x * R0 * .55}px,${y * R0 * .55}px)`; const m = Math.min(1, l); if (m > .85 && !st.out && performance.now() - st.t0 < 130) burst(); if (m > .85) st.out = 1; if (m < .35) { st.out = 0; st.t0 = performance.now(); } G.input.x = Math.abs(x) < .22 ? 0 : x; G.input.y = Math.abs(y) < .3 ? 0 : y; };
 const swap = (f = blue) => { if (G.mode != 'fight' || G.paused) return; if (net.on && net.side && f === blue) return remote.press('switch'); if (G.phase == 'fight') f.sw = .35; };
 const burst = (f = blue) => { if (net.on && net.side && f === blue) return remote.press('dash'); if (G.phase == 'fight' && !f.busy && f.dash <= 0 && f.wind > 6) { f.dash = .24; f.spend(3); } }; // quick flick = one fast hop
 st.addEventListener('pointerdown', e => { sid = e.pointerId; st.t0 = performance.now(); st.out = 0; st.setPointerCapture(sid); mv(e); e.preventDefault(); }); st.addEventListener('pointermove', e => e.pointerId === sid && mv(e));
@@ -516,27 +533,25 @@ $('swap').addEventListener('pointerdown', e => { e.preventDefault(); const b = e
 for (const gd of document.querySelectorAll('[data-g]')) { gd.addEventListener('pointerdown', e => { e.preventDefault(); gd.setPointerCapture(e.pointerId); G.input.guard = gd.dataset.g; gd.classList.add('dn'); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) gd.addEventListener(t, () => { if (G.input.guard == gd.dataset.g) G.input.guard = null; gd.classList.remove('dn'); }); }
 document.addEventListener('contextmenu', e => e.target.closest('#pad') && e.preventDefault()); document.addEventListener('touchmove', e => e.target.closest('#pad') && e.preventDefault(), { passive: false }); document.addEventListener('dblclick', e => e.preventDefault());
 const KEY = { KeyJ: 'dollyo', KeyK: 'cut', KeyL: 'dwichagi', KeyH: 'jireugi', KeyN: 'dollyoF', KeyU: 'dollyoHead', KeyY: 'hook', KeyI: 'naeryo', KeyO: 'huryeo', KeyC: 'cancel' }, held = new Set(), ax = () => { const h = c => held.has(c) ? 1 : 0; G.input.x = Math.max(h('ArrowRight'), h('KeyD')) - Math.max(h('ArrowLeft'), h('KeyA')); G.input.y = Math.max(h('ArrowDown'), h('KeyS')) - Math.max(h('ArrowUp'), h('KeyW')); G.input.guard = h('KeyE') ? 'head' : h('Space') ? 'trunk' : null; };
-addEventListener('keydown', e => { if (G.mode != 'fight') return; if (KEY[e.code] && !e.repeat) press(KEY[e.code]); if (e.code == 'KeyQ' && !e.repeat) swap(); if (/^(Arrow|Key[WASDE]|Space)/.test(e.code) && !e.target.closest('.panel')) { if (!e.repeat && /^(Arrow|Key[WASD])/.test(e.code)) { if (held.l == e.code && performance.now() - held.t < 240) burst(); held.l = e.code; held.t = performance.now(); } held.add(e.code); ax(); e.preventDefault(); } if (e.code == 'Escape') pause(!G.paused); });
+addEventListener('keydown', e => { if (!$('net').hidden && $('code')) { const k = digits(e.key.length == 1 ? e.key : '') || { Backspace: '⌫', Enter: 'Join' }[e.key]; if (k && !(e.key == 'Enter' && e.target.closest('button'))) { roster.type(k); e.preventDefault(); } return; } if (G.mode != 'fight') return; if (KEY[e.code] && !e.repeat) press(KEY[e.code]); if (e.code == 'KeyQ' && !e.repeat) swap(); if (/^(Arrow|Key[WASDE]|Space)/.test(e.code) && !e.target.closest('.panel')) { if (!e.repeat && /^(Arrow|Key[WASD])/.test(e.code)) { if (held.l == e.code && performance.now() - held.t < 240) burst(); held.l = e.code; held.t = performance.now(); } held.add(e.code); ax(); e.preventDefault(); } if (e.code == 'Escape') pause(!G.paused); });
 canvas.addEventListener('pointerdown', () => { if (G.skip && !net.on && !G.paused && G.mode == 'fight') G.skip(); }); addEventListener('keyup', e => { held.delete(e.code); if (G.mode == 'fight') ax(); }); addEventListener('blur', () => { held.clear(); ax(); });
 const pause = p => { if (net.on) { if (G.phase != 'rest' && G.phase != 'podium') show(p ? 'paused' : null); return; } if (G.mode != 'fight' || G.phase == 'rest' || G.phase == 'podium') return; G.paused = p; show(p ? 'paused' : null); };
 document.addEventListener('visibilitychange', () => document.hidden && !net.on && pause(true));
-const menu = () => { if (net.on) net.leave(); document.body.classList.remove('net'); blue.wear(cfg.me); red.wear(cfg.op); G.mode = 'menu'; G.match = null; G.phase = 'idle'; G.queue = []; G.shot = null; G.skip = null; G.paused = false; G.dist = 0; still(true); dress('dobok'); blue.reset(0, -.55, -Math.PI / 2); red.reset(0, .55, -Math.PI / 2); F.forEach(f => f.plant()); names(); show('menu'); };
-menu.idle = () => { G.mode = 'menu'; G.match = null; G.phase = 'idle'; G.queue = []; G.shot = null; G.skip = null; G.paused = false; G.dist = 0; still(true); blue.reset(0, -.55, -Math.PI / 2); red.reset(0, .55, -Math.PI / 2); F.forEach(f => f.plant()); };
-const names = () => { $('n0').textContent = first(cfg.me); $('n1').textContent = first(cfg.op); [cfg.me, cfg.op].forEach((id, i) => { const kg = document.createElement('small'); kg.dir = 'ltr'; kg.textContent = who(id).kg + ' kg'; $('p' + i).replaceChildren(who(id).name, ' ', kg); }); };
-function choose(side, d) { const k = side ? 'op' : 'me', o = side ? 'me' : 'op', n = PEOPLE.length; let i = PEOPLE.findIndex(p => p.id == cfg[k]); do i = (i + d + n) % n; while (PEOPLE[i].id == cfg[o]); cfg[k] = PEOPLE[i].id; F[side].wear(cfg[k]); save(); menu(); }
-document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => choose(+b.dataset.pick, +b.dataset.d)));
+const menu = () => { if (net.on) net.leave(); remote.pick = null; document.body.classList.remove('net'); $('vs').hidden = true; blue.wear(cfg.me); red.wear(cfg.op); cast(cfg.coach, cfg.opCoach); menu.idle(); dress('dobok'); names(); show('menu'); };
+menu.idle = () => { G.mode = 'menu'; G.match = null; G.phase = 'idle'; G.queue = []; G.shot = null; G.skip = null; G.paused = false; G.dist = 0; still(true); blue.reset(0, -.55, -Math.PI / 2); red.reset(0, .55, -Math.PI / 2); F.forEach(f => f.plant()); corner.play('line'); };
+const names = () => F.forEach((f, i) => $('n' + i).textContent = first(f.ch));
 const click = (id, f) => $(id).addEventListener('click', f);
-click('go', newMatch); click('again', newMatch); click('pauseB', () => pause(true)); click('resume', () => pause(false)); click('quit', () => net.on ? remote.quit() : menu()); click('home', () => document.body.classList.contains('net') ? remote.quit() : menu()); click('skip', () => { if (!net.on) return endRest(); remote.rdy[net.side] = 1; $('skip').disabled = true; $('skip').textContent = 'ننتظر الخصم…'; }); click('rulesB', () => show('rules')); click('rulesX', () => show('menu')); click('howB', () => show('how')); click('howX', () => show('menu')); click('netB', () => online()); click('netX', () => { net.exit(); show('menu'); }); $('nick').addEventListener('change', () => { cfg.nick = nick(); save(); });
-$('coaches').innerHTML = PEOPLE.map(p => `<button data-c="${p.id}"><b>${first(p.id)}</b><small dir="ltr">${p.kg} kg</small></button>`).join(''); $('coaches').addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.choose(b.dataset.c); }); click('ready', () => remote.ready()); click('pickX', () => remote.quit());
+click('go', () => remote.solo()); click('again', newMatch); click('pauseB', () => pause(true)); click('resume', () => pause(false)); click('quit', () => net.on ? remote.quit() : menu()); click('home', () => document.body.classList.contains('net') ? remote.quit() : menu()); click('skip', () => { if (!net.on) return endRest(); remote.rdy[net.side] = 1; $('skip').disabled = true; $('skip').textContent = 'Waiting for opponent…'; }); click('rulesB', () => show('rules')); click('rulesX', () => show('menu')); click('howB', () => show('how')); click('howX', () => show('menu')); click('netB', () => online()); click('netX', () => { net.exit(); show('menu'); });
+$('athletes').innerHTML = PEOPLE.map(p => `<button data-c="${p.id}"><b>${first(p.id)}</b><small>${kilos(p.id)}</small></button>`).join(''); $('coaches').innerHTML = COACHES.map(c => `<button data-c="${c.id}"><b>${c.name}</b></button>`).join(''); for (const id of ['athletes', 'coaches']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.choose(b.dataset.c); }); click('ready', () => remote.ready()); click('pickX', () => net.on ? remote.quit() : menu());
 click('setB', () => show('set')); click('setX', () => show('menu'));
 click('labB', () => { G.mode = 'lab'; still(false); ref.a.group.visible = false; dress('match'); sound.unlock(); show('lab'); labSet(lab.id); }); click('labX', menu);
-const SHORT = { dollyo: 'دوليو خلفية', dollyoF: 'دوليو أمامية', cut: 'بوش', dwichagi: 'تي شاغي', jireugi: 'بنش', dollyoHead: 'دوليو راس', hook: 'اب هوريغي', naeryo: 'نيريو', huryeo: 'هوتشوك', cancel: 'كنسل', c4: COMBO.c4[3], c1: COMBO.c1[3], c2: COMBO.c2[3], c3: COMBO.c3[3] };
+const SHORT = { dollyoHead: 'Dollyo head', hook: 'Ap Huryeo', naeryo: 'Naeryo', huryeo: 'Hoechuk', dollyo: 'Dollyo back', dollyoF: 'Dollyo front', cut: 'Push', dwichagi: 'Dwi Chagi', jireugi: 'Punch', cancel: 'Cancel', c4: COMBO.c4[3], c1: COMBO.c1[3], c2: COMBO.c2[3], c3: COMBO.c3[3] };
 $('labList').innerHTML = Object.entries(SHORT).map(([k, n]) => `<button data-m="${k}">${n}</button>`).join(''); $('labList').addEventListener('click', e => e.target.dataset.m && labSet(e.target.dataset.m));
 $('labSp').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lab.sp = +b.dataset.v; lab.play = true; [...$('labSp').children].forEach(x => x.setAttribute('aria-pressed', x == b)); });
 $('labScrub').addEventListener('input', e => { lab.play = false; lab.wait = 0; lab.t = e.target.value / 100 * lab.anim.dur; }); $('labScrub').addEventListener('change', () => { });
-canvas.addEventListener('pointerdown', e => { if (G.mode == 'lab') { lab.drag = [e.clientX, lab.yaw]; canvas.setPointerCapture(e.pointerId); } }); canvas.addEventListener('pointermove', e => { if (lab.drag) lab.yaw = lab.drag[1] - (e.clientX - lab.drag[0]) * .5; }); canvas.addEventListener('pointerup', () => lab.drag = null); canvas.addEventListener('pointercancel', () => lab.drag = null);
+canvas.addEventListener('pointerdown', e => { if (G.mode == 'lab') { lab.drag = [window.SCREEN.at(e)[0], lab.yaw]; canvas.setPointerCapture(e.pointerId); } }); canvas.addEventListener('pointermove', e => { if (lab.drag) lab.yaw = lab.drag[1] - (window.SCREEN.at(e)[0] - lab.drag[0]) * .5; }); canvas.addEventListener('pointerup', () => lab.drag = null); canvas.addEventListener('pointercancel', () => lab.drag = null);
 const val = b => { try { return JSON.parse(b.dataset.v); } catch { return b.dataset.v; } }; arena.set(cfg.venue);
 for (const [id, key] of [['lvl', 'level'], ['len', 'secs'], ['fin', 'final'], ['ven', 'venue']]) { const g = $(id), up = () => [...g.children].forEach(b => b.setAttribute('aria-pressed', val(b) === cfg[key])); g.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cfg[key] = val(b); up(); save(); arena.set(cfg.venue); } }); up(); }
-click('mute', () => { const m = sound.toggle(); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'الصوت مقفول' : 'الصوت شغال'; });
-menu(); if (linkCode.length == 5) online(); $('load').remove(); window.game = { corner, R, cam, arenaSet: v => arena.set(v), net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, choose, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
+click('mute', () => { const m = sound.toggle(); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'Sound off' : 'Sound on'; });
+menu(); if (linkCode.length == 5) online(); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 600); window.game = { cast, resize, versus, menuShow: show, corner, R, cam, arenaSet: v => arena.set(v), net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(frame); else { resize(); }

@@ -18,7 +18,7 @@ export function buildArena(root, R, art) {
   x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 2; for (let i = 0; i <= 12; i++) { x.beginPath(); x.moveTo(i * m, 0); x.lineTo(i * m, S); x.moveTo(0, i * m); x.lineTo(S, i * m); x.stroke(); }
   for (let i = 0; i < 9000; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.03)'; x.fillRect(Math.random() * S, Math.random() * S, 4, 4); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const mat = new THREE.Mesh(new THREE.BoxGeometry(12, .06, 12), [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshStandardMaterial(i == 2 ? { map: t, roughness: .78 } : { color: '#10264d' }))); mat.position.y = -.03; mat.receiveShadow = true; scene.add(mat);
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(12, .06, 12), [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshLambertMaterial(i == 2 ? { map: t, fog: false } : { color: '#10264d' }))); mat.position.y = -.03; mat.receiveShadow = true; scene.add(mat);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#1a2236', roughness: .55 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.06; scene.add(floor);
   // boards
   const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 96; const b = bc.getContext('2d'); b.fillStyle = '#0e2a63'; b.fillRect(0, 0, 1024, 96); b.fillStyle = '#c4212d'; b.fillRect(0, 84, 1024, 12); b.fillStyle = '#fff'; b.font = '800 50px Alexandria, sans-serif'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText('التايكواندو', 256, 44); b.fillText('TAEKWONDO', 768, 44);
@@ -42,22 +42,22 @@ function buildHall({ sign, banner, side }) {
   const put = (geo, m, x, y, z, ry = 0, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); g.add(o); return o; };
   const lit = (n, k = 1) => ({ lightMap: H_['l_' + n], lightMapIntensity: k * LM }), LM = 1.9, bump = k => new THREE.Vector2(k, k);
   // puzzle mats: the 2 m tile repeats, the light map covers the whole floor
-  const fm = std({ map: tile('mat_c', L / 2, W / 2), normalMap: tile('mat_n', L / 2, W / 2), normalScale: bump(.8), roughness: .56, ...lit('floor') }); fm.userData.env = .22;
+  const fm = new THREE.MeshLambertMaterial({ map: tile('mat_c', L / 2, W / 2), normalMap: tile('mat_n', L / 2, W / 2), normalScale: bump(.8), ...lit('floor', 1.08) });
   put(new THREE.PlaneGeometry(L, W), fm, 0, 0, 0, 0, -Math.PI / 2).receiveShadow = true;
-  put(new THREE.PlaneGeometry(40, 40), std({ map: tile('mat_c', 20, 20), color: '#8f8f8f', roughness: .7 }), 0, -.012, .5, 0, -Math.PI / 2).material.userData.env = .6;
+  put(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ map: tile('mat_c', 20, 20), color: new THREE.Color(1.7, 1.7, 1.7) }), 0, -.012, .5, 0, -Math.PI / 2);
   // the 8 m contest line, taped on the mats
   const ring = new THREE.Shape(), hole = new THREE.Path(); for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4; for (const [p, q] of [[ring, 4.045], [hole, 3.995]]) p[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q / Math.cos(Math.PI / 8), Math.sin(a) * q / Math.cos(Math.PI / 8)); } ring.holes.push(hole);
   const tape = put(new THREE.ShapeGeometry(ring), std({ color: '#c9cbd0', roughness: .5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0, .002, 0, 0, -Math.PI / 2); tape.receiveShadow = true; tape.material.userData.env = 1;
   // walls face inward only, so the camera can stand behind them: red with the sign left and right of the world, white with the long banner front and back
   const paint = (n, c, w) => std({ color: c, normalMap: tile('wall_n', w, H), normalScale: bump(.35), roughness: n == 'red' ? .55 : .75, ...lit(n) }), rm = paint('red', '#8a1722', W), wm = paint('white', '#e6e6ea', L), base = std({ color: '#1b1c21', roughness: .4 }); base.userData.env = .5;
-  const skirt = (w, x, z, ry) => { const o = put(new THREE.BoxGeometry(w, .12, .03), base, x, .06, z, ry); return o; };
+  const skirt = (w, x, z, ry) => { const o = put(new THREE.PlaneGeometry(w, .12), base, x, .06, z, ry); return o; };
   // a printed board lit by the same light map as the wall behind it
   const board = (t, n, W0, w, h, x, y, z, ry, cut) => { const l = H_['l_' + (n == 'red' ? 'red' : 'white')].clone(); const o = put(new THREE.PlaneGeometry(w, h), std({ map: t, roughness: .42, lightMap: null, transparent: !!cut, alphaTest: cut ? .4 : 0 }), x, y, z, ry); o.material.userData.env = 1.15; o.material.normalMap = tile('wall_n', w / 3, h / 3); o.material.normalScale = bump(.08); return o; };
   const edge = std({ color: '#0c0c0e', roughness: .5 });
   for (const e of [1, -1]) {
     const x = e > 0 ? X1 : X0, ry = -e * Math.PI / 2; put(new THREE.PlaneGeometry(W, H), rm, x, H / 2, 0, ry); skirt(W, x - e * .015, 0, ry);
     put(new THREE.CylinderGeometry(.865, .865, .05, 48, 1, true), edge, x - e * .025, 3.55, 0, 0, 0).rotation.set(0, 0, Math.PI / 2); board(sign, 'red', W, 1.72, 1.72, x - e * .052, 3.55, 0, ry, 1); board(banner, 'red', W, 9.4, 1.66, x - e * .03, 1.68, 0, ry);
-    const z = -e * Z, r2 = e > 0 ? 0 : Math.PI; put(new THREE.PlaneGeometry(L, H), wm, 0, H / 2, z, r2); board(side, 'white', L, 14.2, 2.94, 0, 2.25, z + e * .03, r2); skirt(L, 0, z + e * .015, 0);
+    const z = -e * Z, r2 = e > 0 ? 0 : Math.PI; put(new THREE.PlaneGeometry(L, H), wm, 0, H / 2, z, r2); board(side, 'white', L, 14.2, 2.94, 0, 2.25, z + e * .03, r2); skirt(L, 0, z + e * .015, r2);
   }
   // ceiling: 60 cm tiles, recessed panels with a frame and a prism cover, air vents
   put(new THREE.PlaneGeometry(L, W), std({ map: tile('ceil_c', L / 1.2, W / 1.2), normalMap: tile('ceil_n', L / 1.2, W / 1.2), roughness: .95, ...lit('ceil', 2.1) }), 0, H, 0, 0, Math.PI / 2);

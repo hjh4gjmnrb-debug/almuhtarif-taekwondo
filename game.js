@@ -7,7 +7,7 @@ import { Match, RULES, FOULS, HOW } from './rules.js';
 import { buildArena, inside } from './arena.js';
 import { sound as snd } from './sound.js';
 import { net } from './net.js';
-import { buildCorner, POSES as CORNER, REST, toChair, fromChair, COACHES, spot, WEAR } from './corner.js';
+import { buildCorner, POSES as CORNER, REST, toChair, fromChair, COACHES, spot, OFF, WEAR } from './corner.js';
 
 const $ = id => document.getElementById(id), D = Math.PI / 180, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const picture = async n => { const i = new Image(); i.src = n; await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
@@ -174,8 +174,8 @@ function newMatch() {
   still(false); dress('bow');
   G.mode = 'fight'; G.match = new Match({ roundSecs: cfg.secs, gap: !cfg.final }); G.kd = [0, 0]; G.queue = []; place(); hud(); show(null); sound.unlock(); G.phase = 'pre';
   // each athlete sits on the chair behind the coach box, gets the head guard and the last advice, then walks in for the bow
-  relaxed(true); F.forEach((f, i) => { f.reset(REST[i].x, REST[i].z, 0); const q = spot(i, 3.4); f.head = Math.atan2(q.x - f.pos.x, q.z - f.pos.z); f.base = full(POSE.stand); f.pose = full(CORNER.sit); f.plant(); f.face = q; f.play([{ p: full(CORNER.sit), d: .01, hold: 1e6 }]); }); scene1('gear'); after(2.4, () => say('Corners', hint(net.on)));
-  G.skip = () => { place(); relaxed(false); dress('match'); scene1('seat', null); G.queue = []; greet(); }; after(WEAR, () => dress('match')); after(6.6, () => enter(greet));
+  relaxed(true); F.forEach((f, i) => { f.reset(REST[i].x, REST[i].z, 0); const q = spot(i, 3.4); f.head = Math.atan2(q.x - f.pos.x, q.z - f.pos.z); f.base = full(POSE.stand); f.pose = full(CORNER.sit); f.plant(); f.face = q; f.play(f.a.parts.glasses ? [{ p: full(CORNER.sit), d: .01, hold: OFF - .6 }, { p: full(CORNER.specs), d: .5, hold: .2 }, { p: full(CORNER.sit), d: .55, hold: 1e6 }] : [{ p: full(CORNER.sit), d: .01, hold: 1e6 }]); }); scene1('gear'); after(2.4, () => say('Corners', hint(net.on)));
+  G.skip = () => { place(); relaxed(false); dress('match'); scene1('seat', null); G.queue = []; greet(); }; after(WEAR, () => dress('match')); after(7.4, () => enter(greet));
 }
 function enter(then) { // up from the chair, round the box and onto the mat
   scene1('out'); const near = F.map((f, i) => f.pos.distanceTo(REST[i]) < .5); F.forEach((f, i) => { if (near[i]) f.play([{ p: full(POSE.stand), d: .55, hold: 1e6 }]); });

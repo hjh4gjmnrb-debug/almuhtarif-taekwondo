@@ -14,6 +14,7 @@ const legs = { yaw: 0, cyaw: 0, Fx: .15, Bx: -.15, Fyaw: 12, Byaw: -12, Fheel: 0
 export const POSES = {
   sit: { ...seat, AFx: .17, AFy: -.40, AFz: .30, ABx: -.17, ABy: -.40, ABz: .30, AFe: 35, ABe: 35 },
   drink: { ...seat, clz: 3, AFx: .17, AFy: -.40, AFz: .30, ABx: -.07, ABy: .10, ABz: .24, AFe: 35, ABe: 55, hpit: 16 },
+  specs: { ...seat, clz: 6, AFx: .05, AFy: .20, AFz: .15, ABx: -.17, ABy: -.40, ABz: .30, AFe: 60, ABe: 35, hpit: 8 },
   holdW: { ...seat, clz: 12, AFx: .17, AFy: -.40, AFz: .30, ABx: -.10, ABy: -.26, ABz: .34, AFe: 35, ABe: 35 },
   shout: { ...seat, clz: 20, AFx: .10, AFy: .02, AFz: .30, ABx: -.17, ABy: -.38, ABz: .30, AFe: 40, ABe: 35 },
   point: { ...seat, clz: 17, AFx: .17, AFy: -.40, AFz: .30, ABx: -.16, ABy: .04, ABz: .54, AFe: 35, ABe: 30 },
@@ -28,13 +29,13 @@ export const POSES = {
   cover: { ...stand, clz: 7, AFx: .14, AFy: .04, AFz: .30, ABx: -.14, ABy: -.02, ABz: .30, AFe: 45, ABe: 45 },
   talk: { ...stand, clz: 14, AFx: .22, AFy: -.12, AFz: .40, ABx: -.24, ABy: -.36, ABz: .26, AFe: 35, ABe: 35 },
 };
-export const WEAR = 3.9; // seconds into the first scene: head guard on
+export const OFF = 3.2, WEAR = 5.0; // seconds into the first scene: glasses off; head guard on
 export function buildCorner(scene, Fighter, F, full) {
   const root = new THREE.Group(); scene.add(root);
   const men = ['hameed', 'raheem'].map((ch, i) => { const f = new Fighter(scene, 3 + i, { coach: 1, ch }); f.ch = ch; f.tick = 2 + i * 2.3; return f; });
   // folding chairs: one box shape repeated
-  const box = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#17181c', roughness: .55 }), 28), o = new THREE.Object3D(), M = new THREE.Matrix4(); let n = 0;
-  [...SEAT, ...REST].forEach((s, j) => { const i = j % 2; o.position.copy(s); o.rotation.set(0, Math.atan2(IN[i].x, IN[i].z), 0); o.updateMatrix(); const base = o.matrix.clone(); for (const [x, y, z, a, b, c] of [[0, .43, 0, .44, .04, .42], [0, .74, -.21, .42, .26, .03], [.2, .43, -.21, .03, .86, .03], [-.2, .43, -.21, .03, .86, .03], [.2, .21, .19, .03, .42, .03], [-.2, .21, .19, .03, .42, .03], [0, .20, -.21, .40, .025, .025]]) box.setMatrixAt(n++, M.makeScale(a, b, c).setPosition(x, y, z).premultiply(base)); }); box.frustumCulled = false; root.add(box);
+  const box = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .55 }), 28), dark = new THREE.Color('#17181c'), cushion = new THREE.Color('#8d949f'), o = new THREE.Object3D(), M = new THREE.Matrix4(); let n = 0;
+  [...SEAT, ...REST].forEach((s, j) => { const i = j % 2; o.position.copy(s); o.rotation.set(0, Math.atan2(IN[i].x, IN[i].z), 0); o.updateMatrix(); const base = o.matrix.clone(); for (const [x, y, z, a, b, c] of [[0, .43, 0, .44, .04, .42], [0, .74, -.21, .42, .26, .03], [.2, .43, -.21, .03, .86, .03], [-.2, .43, -.21, .03, .86, .03], [.2, .21, .19, .03, .42, .03], [-.2, .21, .19, .03, .42, .03], [0, .20, -.21, .40, .025, .025]]) box.setColorAt(n, b == .04 || b == .26 ? cushion : dark), box.setMatrixAt(n++, M.makeScale(a, b, c).setPosition(x, y, z).premultiply(base)); }); box.frustumCulled = false; root.add(box);
   for (const s of REST) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .05, 1), new THREE.MeshStandardMaterial({ color: '#10264d', roughness: .9 })); m.position.copy(s).setY(-.031); m.rotation.y = Math.atan2(s.x, s.z); root.add(m); }
   // coach box: three padded panels in a square U, open at the back; blue for Chung, red for Hong, club logo in the middle
   SEAT.forEach((s, i) => {
@@ -44,6 +45,14 @@ export function buildCorner(scene, Fighter, F, full) {
     wall(W, 0, F0, 0); wall(L, W / 2 - .035, F0 - L / 2, Math.PI / 2); wall(L, -W / 2 + .035, F0 - L / 2, -Math.PI / 2);
   });
   const bottles = [0, 1].map(() => { const g = new THREE.Group(), w = new THREE.Mesh(new THREE.CylinderGeometry(.031, .031, .17, 14), new THREE.MeshStandardMaterial({ color: '#cfe6f5', roughness: .15, transparent: true, opacity: .72 })), l = new THREE.Mesh(new THREE.CylinderGeometry(.0315, .0315, .055, 14), new THREE.MeshStandardMaterial({ color: '#2f78c4', roughness: .5 })), c = new THREE.Mesh(new THREE.CylinderGeometry(.013, .014, .03, 10), new THREE.MeshStandardMaterial({ color: '#f1f3f5', roughness: .5 })); c.position.y = .10; g.add(w, l, c); g.matrixAutoUpdate = false; root.add(g); return g; });
+  // glasses come off before the head guard, stay in the hand while sitting and wait on the chair during the fight
+  const specs = [null, null], wear = i => { const g = F[i].a.K.GEO.glasses, m = F[i].a.parts.glasses; if (specs[i]?.geometry === g) return; if (specs[i]) root.remove(specs[i]); specs[i] = g ? new THREE.Mesh(g, m.material) : null; if (g) { specs[i].matrixAutoUpdate = false; g.computeBoundingBox(); root.add(specs[i]); } };
+  const glasses = (i, own) => {
+    wear(i); const o = specs[i], face = own.a.parts.glasses; if (!o) return; const on = S.name == 'line' || S.name == 'gear' && S.t < OFF; face.visible = on; o.visible = !on; if (on) return;
+    const c = o.geometry.boundingBox.getCenter(V3()), s = own.a.S, sits = own.pos.distanceTo(REST[i]) < .3 && own.a.p.pelvis.y < .72 * s, yaw = Math.atan2(IN[i].x, IN[i].z), Q = new THREE.Quaternion(), at = V3();
+    if (sits) { const k = own.a.sgn > 0 ? 'L' : 'R', h = own.a.p['hand' + k], J = own.a.K.J; at.copy(J['fist' + k]).sub(J['hand' + k]).multiplyScalar(.95 * s).applyQuaternion(own.a.q['hand' + k]).add(h); at.y += .02; Q.setFromEuler(new THREE.Euler(.5, yaw, .15, 'YXZ')); } else { at.copy(REST[i]).setY(.478).addScaledVector(IN[i], .05); Q.setFromEuler(new THREE.Euler(0, yaw + .35, 0)); }
+    o.matrix.compose(at.sub(c.multiplyScalar(s).applyQuaternion(Q)), Q, V3(s, s, s));
+  };
   const caps = [null, null], dropCap = () => caps.forEach((c, i) => { if (c) root.remove(c); caps[i] = null; });
   const S = { name: '', t: 0, men, root, box, shown: true, seenW: [0, 0], score: [0, 0] };
   const place = (i, p, look) => { const f = men[i]; f.reset(p.x, p.z, Math.atan2(look.x - p.x, look.z - p.z)); f.base = f.now = full(POSES.up); f.plant(); f.pose = { ...f.base }; }, to = (f, p, d = .45, hold = 1e6, then) => f.play([{ p: full(POSES[p]), d, hold }], then);
@@ -70,8 +79,8 @@ export function buildCorner(scene, Fighter, F, full) {
       }
       const facing = f.lead && S.t > f.t0 - .3 ? f.lead : live || f.path && S.name == 'rest' ? V3() : S.name == 'line' ? V3(-6, 0, 0) : own.a.group ? own.pos.clone() : V3(); const to2 = f.pos.clone().sub(cam.position), seen = to2.dot(dir) > .3 && Math.acos(Math.min(1, to2.setY(0).normalize().dot(dir.clone().setY(0).normalize()))) < Math.atan(Math.tan(cam.fov / 2 * D) * cam.aspect) + .5; f.a.group.visible = seen;
       if (seen || S.t < .5) f.update(dt, { pos: facing, a: { headPoint: () => own.a.p.head.clone() } });
-      const c = caps[i]; if (c) { const a = f.a.p.handL.clone().add(f.a.p.handR).multiplyScalar(.5), k = ease((S.t - (WEAR - .45)) / .4), mid = V3(0, 1.70, 0), h0 = f.head + Math.PI * 0, held = a.addScaledVector(f.fwd, .05), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, h0 + Math.PI, 0)), S0 = own.a.S, J = own.a.K.J.head, onto = own.a.p.head.clone().add(mid.clone().sub(J).multiplyScalar(S0).applyQuaternion(own.a.q.head)); held.lerp(onto, k); Q.slerp(own.a.q.head, k); c.matrix.compose(held.sub(mid.multiplyScalar(S0).applyQuaternion(Q)), Q, V3(S0, S0, S0)); if (S.t > WEAR) { root.remove(c); caps[i] = null; } }
-      const b = bottles[i]; b.visible = S.name == 'rest' && !f.path; if (S.name == 'rest') { const sat = own.pos.distanceTo(REST[i]) < .3 && own.a.p.pelvis.y < .7 * own.a.S; S.seenW[i] = sat ? S.seenW[i] + dt : 0; if (sat && !f.path && !f.gave) { f.gave = 1; S.seenW[i] = 0; to(f, 'give', .4, .9, () => chat(f)); } const mine = f.gave && S.seenW[i] > .75; const g = mine ? own : f, sd = (g.a.sgn > 0 ? 'R' : 'L'); at(b, g, sd, mine ? -105 * ease((g.a.p['hand' + sd].y - g.a.p.chest.y + .02) / .22) : 0); }
+      const c = caps[i]; if (c) { const a = f.a.p.handL.clone().add(f.a.p.handR).multiplyScalar(.5), k = ease((S.t - (WEAR - .45)) / .4), mid = V3(0, own.a.K.J.head.y + .126, 0), h0 = f.head + Math.PI * 0, held = a.addScaledVector(f.fwd, .05), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, h0 + Math.PI, 0)), S0 = own.a.S, J = own.a.K.J.head, onto = own.a.p.head.clone().add(mid.clone().sub(J).multiplyScalar(S0).applyQuaternion(own.a.q.head)); held.lerp(onto, k); Q.slerp(own.a.q.head, k); c.matrix.compose(held.sub(mid.multiplyScalar(S0).applyQuaternion(Q)), Q, V3(S0, S0, S0)); if (S.t > WEAR) { root.remove(c); caps[i] = null; } }
+      glasses(i, own); const b = bottles[i]; b.visible = S.name == 'rest' && !f.path; if (S.name == 'rest') { const sat = own.pos.distanceTo(REST[i]) < .3 && own.a.p.pelvis.y < .7 * own.a.S; S.seenW[i] = sat ? S.seenW[i] + dt : 0; if (sat && !f.path && !f.gave) { f.gave = 1; S.seenW[i] = 0; to(f, 'give', .4, .9, () => chat(f)); } const mine = f.gave && S.seenW[i] > .75; const g = mine ? own : f, sd = (g.a.sgn > 0 ? 'R' : 'L'); at(b, g, sd, mine ? -105 * ease((g.a.p['hand' + sd].y - g.a.p.chest.y + .02) / .22) : 0); }
     });
     if (score) S.score = [...score];
   };

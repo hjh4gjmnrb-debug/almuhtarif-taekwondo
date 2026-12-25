@@ -149,9 +149,9 @@ const tilt = (yaw, lx, lz, q) => { // yaw first, then lean toward (lx,lz) degree
 /* A pose is written for a LEFT-foot-forward stance, opponent at +z, +x = athlete's left.
    F = front leg/arm, B = back leg/arm.  Mirrored when the right foot is in front. */
 export const STANCE = {
-  px: 0, py: .885, pz: -.01, yaw: -58, plx: 0, plz: 3, cyaw: -52, clx: 0, clz: 7, hyaw: 0, hpit: 0, hrol: 0,
-  Fx: .07, Fz: .31, Fy: 0, Fyaw: -14, Fheel: 7, Bx: -.07, Bz: -.31, By: 0, Byaw: -62, Bheel: 22,
-  AFx: .20, AFy: -.21, AFz: .33, ABx: -.10, ABy: -.12, ABz: .30, AFe: 20, ABe: 20,
+  px: 0, py: .93, pz: -.02, yaw: -66, plx: 0, plz: 0, cyaw: -58, clx: 0, clz: 3, hyaw: 0, hpit: 0, hrol: 0,
+  Fx: .07, Fz: .29, Fy: 0, Fyaw: -18, Fheel: 4, Bx: -.07, Bz: -.30, By: 0, Byaw: -66, Bheel: 15,
+  AFx: .23, AFy: -.48, AFz: .20, ABx: -.17, ABy: -.37, ABz: .22, AFe: 24, ABe: 28,
   kF: 0, kB: 0, kaz: 0, kel: -90, kfl: 30, krho: 0, kank: 40, aim: 0, rz: 0, pt: 0,
 };
 export function mirrorPose(p) { // same physical body seen from the other stance

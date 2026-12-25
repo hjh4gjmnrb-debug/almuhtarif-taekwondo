@@ -7,7 +7,7 @@ import { Match, RULES, FOULS, HOW } from './rules.js';
 import { buildArena, inside } from './arena.js';
 import { sound as snd } from './sound.js';
 import { net } from './net.js';
-import { buildCorner, POSES as CORNER, REST, toChair, fromChair, COACHES, spot, OFF, WEAR } from './corner.js';
+import { buildCorner, POSES as CORNER, REST, SIDE as BESIDE, toChair, fromChair, COACHES, spot, OFF, WEAR } from './corner.js';
 
 const $ = id => document.getElementById(id), D = Math.PI / 180, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const picture = async n => { const i = new Image(); i.src = n; await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
@@ -50,7 +50,7 @@ class Fighter {
   wear(id) { // become another coach
     if (this.ch == id) return; this.w = build(who(id)?.kg || 70); const o = this.a, { sgn, heading } = o; this.ch = id; this.a = new Athlete(o.scene, { kit: this.side ? 'red' : 'blue', ch: id }); Object.assign(this.a, { sgn, heading }); o.dispose();
   }
-  reset(x, z, head) {
+  reset(x, z, head) { this.goto = this.way = this.face = null;
     this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.punched = -9; this.next = null; this.more = []; this.sw = 0; this.cool = 0; this.retreat = 0; this.blend = 0; this.down = false; this.feet = null; this.plant();
   }
   plant() { const P = this.base; this.feet = {}; for (const c of ['F', 'B']) { const q = this.toWorld(P[c + 'x'], P[c + 'z']); this.feet[c] = { x: q.x, z: q.z, yaw: P[c + 'yaw'] * this.a.sgn * D + this.head, t: 1, heel: P[c + 'heel'], y: 0 }; } }
@@ -174,7 +174,7 @@ function newMatch() {
   still(false); dress('bow');
   G.mode = 'fight'; G.match = new Match({ roundSecs: cfg.secs, gap: !cfg.final }); G.kd = [0, 0]; G.queue = []; place(); hud(); show(null); sound.unlock(); G.phase = 'pre';
   // each athlete sits on the chair behind the coach box, gets the head guard and the last advice, then walks in for the bow
-  relaxed(true); F.forEach((f, i) => { f.reset(REST[i].x, REST[i].z, 0); const q = spot(i, 3.4); f.head = Math.atan2(q.x - f.pos.x, q.z - f.pos.z); f.base = full(POSE.stand); f.pose = full(CORNER.sit); f.plant(); f.face = q; f.play(f.a.parts.glasses ? [{ p: full(CORNER.sit), d: .01, hold: OFF - .6 }, { p: full(CORNER.specs), d: .5, hold: .2 }, { p: full(CORNER.sit), d: .55, hold: 1e6 }] : [{ p: full(CORNER.sit), d: .01, hold: 1e6 }]); }); scene1('gear'); after(2.4, () => say('Corners', hint(net.on)));
+  relaxed(true); F.forEach((f, i) => { f.reset(REST[i].x, REST[i].z, 0); const q = spot(i, 3.4, BESIDE); f.head = Math.atan2(q.x - f.pos.x, q.z - f.pos.z); f.base = full(POSE.stand); f.pose = full(CORNER.sit); f.plant(); f.face = q; f.play(f.a.parts.glasses ? [{ p: full(CORNER.sit), d: .01, hold: OFF - .6 }, { p: full(CORNER.specs), d: .5, hold: .2 }, { p: full(CORNER.sit), d: .55, hold: 1e6 }] : [{ p: full(CORNER.sit), d: .01, hold: 1e6 }]); }); scene1('gear'); after(2.4, () => say('Corners', hint(net.on)));
   G.skip = () => { place(); relaxed(false); dress('match'); scene1('seat', null); G.queue = []; greet(); }; after(WEAR, () => dress('match')); after(7.4, () => enter(greet));
 }
 function enter(then) { // up from the chair, round the box and onto the mat
@@ -204,7 +204,7 @@ function checkEnd() {
 function restUI() { $('skip').disabled = false; $('skip').textContent = net.on ? 'Ready' : 'Next round'; $('restInfo').innerHTML = table(); show('rest'); }
 function rest() { // to the corner: sit down, head guard off, water, advice
   G.phase = 'rest'; remote.rdy = [0, 0]; G.t = RULES.restSecs; relaxed(true); F.forEach(f => { f.down = false; f.stun = 0; }); scene1('rest'); restUI(); F.forEach((f, i) => walk(f, toChair(i), null));
-  when(there, () => { dress('bow'); F.forEach((f, i) => { f.face = spot(i, 3.4); const drink = () => f.play([{ p: full(CORNER.holdW), d: .5, hold: .5 }, { p: full(CORNER.drink), d: .5, hold: rnd(1.2, 1.9) }, { p: full(CORNER.holdW), d: .5, hold: rnd(1.6, 3) }], drink); after(.45, () => { f.face = spot(i, 3.4); f.goto = null; f.pos.copy(REST[i]).setY(0); f.play([{ p: full(CORNER.sit), d: .6, hold: .5 }], drink); }); }); }, 11);
+  when(there, () => { dress('bow'); F.forEach((f, i) => { f.face = spot(i, 3.4, BESIDE); const drink = () => f.play([{ p: full(CORNER.holdW), d: .5, hold: .5 }, { p: full(CORNER.drink), d: .5, hold: rnd(1.2, 1.9) }, { p: full(CORNER.holdW), d: .5, hold: rnd(1.6, 3) }], drink); after(.45, () => { f.face = spot(i, 3.4, BESIDE); f.goto = null; f.pos.copy(REST[i]).setY(0); f.play([{ p: full(CORNER.sit), d: .6, hold: .5 }], drink); }); }); }, 11);
 }
 function finish() {
   const w = G.match.winner; dress('bow'); place(); ref.reset(0, 0, -Math.PI / 2); blue.head = red.head = -Math.PI / 2; blue.pos.set(0, 0, -.85); red.pos.set(0, 0, .85); F.forEach(f => f.plant()); G.phase = 'podium'; G.noFace = true; relaxed(false); G.skip = null; scene1('seat', null);
@@ -335,7 +335,7 @@ function step(dt) {
   if (G.phase == 'rest') { G.t -= dt; $('restT').textContent = Math.ceil(Math.max(0, G.t)); if (G.t <= 0 || net.on && remote.rdy[0] && remote.rdy[1]) endRest(); }
 }
 function endRest() { if (G.phase != 'rest') return; show(null); G.phase = 'pre'; G.queue = []; G.match.nextRound(); const w = F.map(f => f.wind), set = () => F.forEach((f, i) => { f.max = 100 - 4 * (G.match.round - 1); f.wind = Math.min(f.max, w[i] + 80); }); set(); hud(); dress('match'); relaxed(true);
-  F.forEach((f, i) => { if (f.pos.distanceTo(REST[i]) < .5) f.face = spot(i, 3.4); }); G.skip = () => { G.queue = []; place(); relaxed(false); set(); scene1('seat', null); G.skip = null; startRound(); };
+  F.forEach((f, i) => { if (f.pos.distanceTo(REST[i]) < .5) f.face = spot(i, 3.4, BESIDE); }); G.skip = () => { G.queue = []; place(); relaxed(false); set(); scene1('seat', null); G.skip = null; startRound(); };
   say(`Round ${G.match.round}`, hint(net.on)); enter(() => { G.skip = null; set(); G.camA = undefined; startRound(); });
 }
 function moveRef(dt) {
@@ -354,7 +354,7 @@ function camera(dt) {
   }
   if (G.shot && G.phase != 'fight') { // corner scenes: both corners first, then the own one from close by
     G.shotT = (G.shotT || 0) + dt; const s = net.on && net.side ? 1 : 0, z = s ? 1 : -1, k = Math.tan(cam.fov / 2 * D), far = G.shot == 'out' || G.shot == 'rest' && G.shotT < 3.4; let to, from;
-    if (far) { const w = Math.min(11.4, Math.max(2.7 / (k * wide()), 6)); to = V3(4.7, .85, 0); from = V3(4.9 - w, 1.75, 0); } else { const w = Math.max(2.8, 1.0 / (k * wide())); to = spot(s, -1.02).setY(.86); from = spot(s, -.35, w).setY(1.45); } // athlete and coach from the open side
+    if (far) { const w = Math.min(13, Math.max(4.1 / (k * wide()) + 1.6, 6)); to = V3(5.4, .85, 0); from = V3(5.6 - w, 1.75, 0); } else { const w = Math.max(2.8, 1.0 / (k * wide())); to = spot(s, .3, BESIDE).setY(.86); from = spot(s, .3 + w * .42, BESIDE + w * .9).setY(1.45); } // athlete and coach from the outer side
     if (G.shot == 'out') { camAt.lerp(to, Math.min(1, dt * 2)); cam.position.lerp(from, Math.min(1, dt * 2.5)); } else { camAt.copy(to); cam.position.copy(from); } cam.lookAt(camAt); near(.1); ref.a.group.visible = G.shot == 'out' && ref.pos.distanceTo(cam.position) > 3.4; arena.key.target.position.copy(camAt).setY(0); arena.key.position.copy(camAt).setY(0).add(V3(-3.5, 8, 2.5)); G.camA = undefined; G.dist = 0; return;
   }
   const c0 = f => f.down ? f.a.p.chest.clone().setY(0) : f.pos, mid = c0(blue).clone().add(c0(red)).multiplyScalar(.5), d = red.pos.clone().sub(blue.pos), sep = c0(blue).distanceTo(c0(red)) + (blue.down || red.down ? .9 : 0); let a = Math.atan2(d.x, d.z) - Math.PI / 2;

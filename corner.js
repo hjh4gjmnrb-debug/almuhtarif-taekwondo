@@ -3,13 +3,13 @@
 import * as THREE from './three.module.min.js';
 import { ART } from './fighter.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-export const SEAT = [V3(4.75, 0, -1.7), V3(4.75, 0, 1.7)];
-export const COACHES = [{ id: 'hameed', name: 'Grandmaster Abdulhameed' }, { id: 'ebrahim', name: 'Sabumnim Ebrahim' }, { id: 'raheem', name: 'Master Abdulrahim' }];
-const IN = SEAT.map(s => s.clone().negate().normalize()), OUT = [V3(0, 0, -1), V3(0, 0, 1)];
+export const SEAT = [V3(5.69, 0, -2.04), V3(5.69, 0, 2.04)];
+export const COACHES = [{ id: 'hameed', name: 'Grandmaster Abdulhameed' }, { id: 'raheem', name: 'Sabumnim Abdulrahim' }, { id: 'ebrahim', name: 'Sabumnim Ebrahim' }];
+const IN = SEAT.map(s => s.clone().negate().normalize()), OUT = IN.map((n, i) => V3(i ? n.z : -n.z, 0, i ? -n.x : n.x));
 export const spot = (i, d, o = 0) => SEAT[i].clone().addScaledVector(IN[i], d).addScaledVector(OUT[i], o);
-export const REST = [0, 1].map(i => spot(i, -1.5)); // the athlete's own chair: off the contest area, behind the coach box
-const TALK = [0, 1].map(i => spot(i, -.66)), WAY = i => [spot(i, .12, .42), spot(i, -.5, .42)]; // where the coach stands to talk, and the way there past the coach's chair
-export const toChair = i => [spot(i, .9, 1.15), spot(i, -1.05, 1.1), spot(i, -1.30)], fromChair = i => [spot(i, -1.05, 1.1), spot(i, .9, 1.15)]; // round the outside of the box
+export const SIDE = 1.7, REST = [0, 1].map(i => spot(i, -.1, SIDE)); // the athlete's own chair: off the contest area, next to the coach box on its outer side
+const TALK = [0, 1].map(i => spot(i, .74, SIDE)), WAY = i => [spot(i, .12, .42), spot(i, -.62, .5), spot(i, -.62, 1.0), spot(i, .55, 1.06)]; // where the coach stands to talk, and the way there out of the open back of the box
+export const toChair = i => [spot(i, 1.3, SIDE + .75), spot(i, .3, SIDE + .45), spot(i, .1, SIDE)], fromChair = i => [spot(i, .3, SIDE + .6), spot(i, 1.3, SIDE + .75)]; // past the coach on the outer side
 const legs = { yaw: 0, cyaw: 0, Fx: .15, Bx: -.15, Fyaw: 12, Byaw: -12, Fheel: 0, Bheel: 0 }, stand = { ...legs, Fx: .12, Bx: -.12, Fz: 0, Bz: 0, py: .955, plz: 0, clz: 2 }, seat = { ...legs, Fz: .40, Bz: .36, py: .50, pz: -.04, plz: 2, clz: 13 };
 export const POSES = {
   sit: { ...seat, AFx: .17, AFy: -.40, AFz: .30, ABx: -.17, ABy: -.40, ABz: .30, AFe: 35, ABe: 35 },
@@ -36,7 +36,7 @@ export function buildCorner(scene, Fighter, F, full) {
   // folding chairs: one box shape repeated
   const box = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .55 }), 28), dark = new THREE.Color('#17181c'), cushion = new THREE.Color('#8d949f'), o = new THREE.Object3D(), M = new THREE.Matrix4(); let n = 0;
   [...SEAT, ...REST].forEach((s, j) => { const i = j % 2; o.position.copy(s); o.rotation.set(0, Math.atan2(IN[i].x, IN[i].z), 0); o.updateMatrix(); const base = o.matrix.clone(); for (const [x, y, z, a, b, c] of [[0, .43, 0, .44, .04, .42], [0, .74, -.21, .42, .26, .03], [.2, .43, -.21, .03, .86, .03], [-.2, .43, -.21, .03, .86, .03], [.2, .21, .19, .03, .42, .03], [-.2, .21, .19, .03, .42, .03], [0, .20, -.21, .40, .025, .025]]) box.setColorAt(n, b == .04 || b == .26 ? cushion : dark), box.setMatrixAt(n++, M.makeScale(a, b, c).setPosition(x, y, z).premultiply(base)); }); box.frustumCulled = false; root.add(box);
-  for (const s of REST) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .05, 1), new THREE.MeshStandardMaterial({ color: '#10264d', roughness: .9 })); m.position.copy(s).setY(-.031); m.rotation.y = Math.atan2(s.x, s.z); root.add(m); }
+  for (const i of [0, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(3.6, .05, 2), new THREE.MeshStandardMaterial({ color: '#10264d', roughness: .9 })); m.position.copy(spot(i, -.3, .8)).setY(-.031); m.rotation.y = Math.atan2(IN[i].x, IN[i].z); root.add(m); }
   // coach box: three padded panels in a square U, open at the back; blue for Chung, red for Hong, club logo in the middle
   SEAT.forEach((s, i) => {
     const g = new THREE.Group(); g.position.copy(s); g.rotation.y = Math.atan2(IN[i].x, IN[i].z); root.add(g); const H = .68, W = 1.36, F0 = .84, L = 1.12, pad = new THREE.MeshStandardMaterial({ color: ['#1546d8', '#d3141f'][i], roughness: .55 }), rim = new THREE.MeshStandardMaterial({ color: '#f1f3f7', roughness: .6 }), sign = new THREE.MeshStandardMaterial({ map: ART.logoTex, transparent: true, alphaTest: .35, roughness: .6 }), disc = new THREE.MeshStandardMaterial({ color: '#f4f5f8', roughness: .6 });
@@ -65,7 +65,7 @@ export function buildCorner(scene, Fighter, F, full) {
     if (name == 'line') return men.forEach((f, i) => line(i));
     if (name == 'gear') men.forEach((f, i) => { place(i, TALK[i], REST[i]); f.pose = full(POSES.hold); f.play([{ p: full(POSES.hold), d: .01, hold: WEAR - 1.05 }, { p: full(POSES.putLow), d: .6, hold: .5 }, { p: full(POSES.up), d: .4, hold: .1 }], () => chat(f)); const g = F[i].a.K.GEO.helmet, m = F[i].a.parts.helmet; if (g && m) { caps[i] = new THREE.Mesh(g, m.material); caps[i].matrixAutoUpdate = false; root.add(caps[i]); } });
     else if (name == 'rest') men.forEach((f, i) => { if (f.pos.distanceTo(SEAT[i]) > .4) { place(i, SEAT[i], V3()); f.pose = full(POSES.sit); } f.play([{ p: full(POSES.sit), d: .2, hold: .5 }, { p: full(POSES.up), d: .6, hold: 1e6 }]); go(f, [SEAT[i].clone(), ...WAY(i), TALK[i].clone()], 1.3); });
-    else if (name == 'out') men.forEach((f, i) => { const d = f.pos.clone().sub(SEAT[i]).dot(IN[i]); if (f.pos.distanceTo(SEAT[i]) > 3) place(i, TALK[i], REST[i]); if (f.pos.distanceTo(SEAT[i]) < .1) return to(f, 'sit', .4); go(f, [f.pos.clone(), ...(d < -.3 ? WAY(i).reverse() : []), SEAT[i].clone()], .9); to(f, 'up', .3); }); else seatAll(1); };
+    else if (name == 'out') men.forEach((f, i) => { const v = f.pos.clone().sub(SEAT[i]), d = v.dot(IN[i]), o = v.dot(OUT[i]), back = WAY(i).reverse(); if (f.pos.distanceTo(SEAT[i]) > 3) place(i, TALK[i], REST[i]); if (f.pos.distanceTo(SEAT[i]) < .1) return to(f, 'sit', .4); go(f, [f.pos.clone(), ...(o > .85 ? back : d < -.2 ? back.slice(2) : []), SEAT[i].clone()], .9); to(f, 'up', .3); }); else seatAll(1); };
   S.show = v => { S.shown = v; root.visible = v; for (const f of men) f.a.group.visible = v; };
   const at = (g, f, side, tip) => { const h = f.a.p['hand' + side], q = f.a.q['hand' + side], J = f.a.K.J, k = J['fist' + side].clone().sub(J['hand' + side]).multiplyScalar(.8 * f.a.S).applyQuaternion(q).add(h); g.matrix.compose(k, new THREE.Quaternion().setFromEuler(new THREE.Euler(tip * D, f.a.heading, 0, 'YXZ')), V3(1, 1, 1)); };
   // sat: how long each athlete has been sitting with the bottle; score: to cheer the own athlete's points
@@ -74,8 +74,8 @@ export function buildCorner(scene, Fighter, F, full) {
     men.forEach((f, i) => {
       const own = F[i], live = S.name == 'seat' || S.name == 'out'; if (live && !f.path) { f.tick -= dt; if (score && score[i] > S.score[i]) { f.tick = 5; to(f, 'fists', .18, .7, () => to(f, 'sit', .4)); } else if (f.tick < 0) { f.tick = 4 + Math.random() * 6; to(f, Math.random() < .5 ? 'shout' : 'point', .3, .9, () => to(f, 'sit', .4)); } }
       if (f.path) { // between the chair and the place to talk
-        let d = Math.max(0, S.t - f.t0) * 1.15, k = 0; const Q = f.path; while (k < Q.length - 1 && d >= Q[k].distanceTo(Q[k + 1])) { d -= Q[k].distanceTo(Q[k + 1]); k++; }
-        if (k == Q.length - 1) { f.pos.copy(Q[k]); f.vel.set(0, 0, 0); f.path = f.lead = null; to(f, S.name == 'out' ? 'sit' : 'hold', S.name == 'out' ? .6 : .4); } else { const v = Q[k + 1].clone().sub(Q[k]), l = v.length() || 1; f.pos.copy(Q[k]).addScaledVector(v, d / l); f.vel.copy(v).multiplyScalar(d > 0 ? 1.1 / l : 0); f.pos.addScaledVector(f.vel, -dt); f.lead = Q[k + 1].clone().addScaledVector(v, 2 / l); } f.tick = Math.max(f.tick, 2);
+        let d = Math.max(0, S.t - f.t0) * 1.3, k = 0; const Q = f.path; while (k < Q.length - 1 && d >= Q[k].distanceTo(Q[k + 1])) { d -= Q[k].distanceTo(Q[k + 1]); k++; }
+        if (k == Q.length - 1) { f.pos.copy(Q[k]); f.vel.set(0, 0, 0); f.path = f.lead = null; to(f, S.name == 'out' ? 'sit' : 'hold', S.name == 'out' ? .6 : .4); } else { const v = Q[k + 1].clone().sub(Q[k]), l = v.length() || 1; f.pos.copy(Q[k]).addScaledVector(v, d / l); f.vel.copy(v).multiplyScalar(d > 0 ? 1.25 / l : 0); f.pos.addScaledVector(f.vel, -dt); f.lead = Q[k + 1].clone().addScaledVector(v, 2 / l); } f.tick = Math.max(f.tick, 2);
       }
       const facing = f.lead && S.t > f.t0 - .3 ? f.lead : live || f.path && S.name == 'rest' ? V3() : S.name == 'line' ? V3(-6, 0, 0) : own.a.group ? own.pos.clone() : V3(); const to2 = f.pos.clone().sub(cam.position), seen = to2.dot(dir) > .3 && Math.acos(Math.min(1, to2.setY(0).normalize().dot(dir.clone().setY(0).normalize()))) < Math.atan(Math.tan(cam.fov / 2 * D) * cam.aspect) + .5; f.a.group.visible = seen;
       if (seen || S.t < .5) f.update(dt, { pos: facing, a: { headPoint: () => own.a.p.head.clone() } });

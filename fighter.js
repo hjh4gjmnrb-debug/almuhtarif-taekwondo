@@ -163,6 +163,8 @@ export function mirrorPose(p) { // same physical body seen from the other stance
 }
 
 const FLAP = [['pelvis', 'pelvis', .7, 0], ...['L', 'R'].flatMap(s => [['thigh' + s, 'shin' + s, .55, .02], ['shin' + s, 'foot' + s, .55, .035], ['farm' + s, 'hand' + s, .5, .012]])];
+// belt tails: tested for depth 4.5 cm nearer to the camera, so the moving skirt never swallows them
+const overSkirt = m => { const was = m.onBeforeCompile, k0 = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix * vec4(mvPosition.xyz * (1. - .045 * (1. - smoothstep(.985, 1.005, position.y)) / length(mvPosition.xyz)), 1.);'); }; m.customProgramCacheKey = () => k0 + 'tails'; return m; };
 export class Athlete {
   constructor(scene, look) {
     const K = this.K = rig(look.ch || 'ref'), J = K.J, C = K.C; this.S = K.S; this.leg = (K.L.t + K.L.s) * K.S; this.R = lerp(this.leg / .9 / (C.lg || 1) * (C.lg ? 1.036 : 1), 1, .25) + (C.lg ? .035 : 0); /* reach against the 1.80 m body the kicks were written for */ this.scene = scene;
@@ -178,8 +180,15 @@ export class Athlete {
     const id = look.ch || 'ref', T = REAL, two = THREE.DoubleSide, add = (n, m) => this.piece(n, m), nrm = (t, k = 1) => ({ normalMap: T[t], normalScale: new THREE.Vector2(k, k) });
     if (look.coach) return this.bodyCoach(look, id, T, add, nrm);
     this.eyes = []; this.skin = living(mat({ map: T[id + '_b'], roughness: .55 })); add('skin', this.skin); add('head', living(mat({ map: T[id + '_c'], ...nrm(id + '_n', .9), roughness: .50 }), T[id + '_m'])); this.hairOn = { value: 1 }; if (this.K.GEO.fur) this.fur.real = hairShells(T, id, this.hairOn, id == 'ahmed' ? 1.7 : 1).map(m => { const o = new THREE.SkinnedMesh(this.K.GEO.fur, m); o.bind(this.skel, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; this.group.add(o); return o; }); add('glasses', mat({ color: '#0b0b0d', roughness: .22 }));
-    this.lag = A.bones.map(() => V3()); this.flap = {}; const cloth = woven(mat({ color: '#eceef2', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .72, side: two }), this.lag); add('belt', woven(mat({ color: '#101012', map: T.cloth_ao, normalMap: weaveTex, normalScale: new THREE.Vector2(.25, .25), roughness: .62, side: two }), this.lag)); if (look.official) return this.uniform(T, id, add, nrm, cloth); add('cloth', cloth); add('clothV', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); 
-    this.pad = mat({ color: '#f2f3f5', roughness: .5, side: two }); add('glove', this.pad); add('sock', mat({ color: '#eceef1', roughness: .85, side: two }));
+    this.lag = A.bones.map(() => V3()); this.flap = {}; const cloth = woven(mat({ color: '#eceef2', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .72, side: two }), this.lag); add('belt', overSkirt(woven(mat({ color: '#101012', map: T.cloth_ao, normalMap: weaveTex, normalScale: new THREE.Vector2(.25, .25), roughness: .62, side: two }), this.lag))); if (look.official) return this.uniform(T, id, add, nrm, cloth); add('cloth', cloth); add('clothV', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); 
+    this.pad = mat({ color: '#f2f3f5', roughness: .5, side: two }); add('glove', this.pad);
+    // electronic foot sensors: white padded panels over the instep and across the front of the ankle, grey stretch sides and ankle band, open toes and heel
+    add('sock', rest(mat({ color: '#ffffff', ...nrm('cloth_n', .4), roughness: .62, side: two }), 'sensor', `if (q.z < -.048 && q.y < .052) discard;
+      float crest = mix(.116, .052, clamp((q.z - .035) / .085, 0., 1.)), h = q.y / crest, on = smoothstep(.002, .006, q.z), pad = on * smoothstep(.53, .56, h), hem = on * smoothstep(.45, .48, h);
+      float seam = min(min(abs(q.z - .092), abs(q.z - .064)), abs(q.z - .038)), fold = 1. - .38 * (1. - smoothstep(.0005, .0035, seam));
+      float strap = smoothstep(.094, .097, q.y) * (1. - smoothstep(.134, .137, q.y)) * smoothstep(.000, .003, q.z), inner = smoothstep(.099, .102, q.y) * (1. - smoothstep(.129, .132, q.y)) * smoothstep(.006, .009, q.z), tuck = 1. - .3 * (1. - smoothstep(.0005, .003, abs(q.y - .116)));
+      vec3 white = vec3(.86, .87, .89), pipe = vec3(.27, .27, .28), kit = vec3(.15, .15, .155); kit = mix(kit, pipe, max(hem, smoothstep(.119, .122, q.z))); kit = mix(kit, white * fold, pad * (1. - smoothstep(.115, .118, q.z))); kit = mix(kit, pipe, strap); kit = mix(kit, white * tuck, inner);
+      kit = mix(kit, vec3(.095, .096, .10), smoothstep(.138, .140, q.y)); kit = mix(kit, pipe, smoothstep(.137, .139, q.y) * (1. - smoothstep(.142, .144, q.y))); diffuseColor.rgb *= kit;`));
     if (look.kit) { const c = KIT[look.kit].main; add('vest', painted(mat({ color: c, map: T.vest_c, ...nrm('vest_n'), roughness: .60, side: two }))); add('trim', mat({ color: '#101013', roughness: .7 })); add('helmet', painted(mat({ color: c, map: T.helmet_c, ...nrm('helmet_n'), roughness: .42, side: two }))); }
   }
   // centre referee: white short-sleeved shirt, dark red tie, white trousers and shoes

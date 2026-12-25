@@ -21,7 +21,8 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | `arena.js` | Hall and championship arena, lights, floor |
 | `rules.js` | World Taekwondo rounds, points, fouls |
 | `net.js` | Rooms with a 5-digit number: public MQTT relays, then a direct WebRTC line |
-| `sound.js`, `samples.js` | Sounds |
+| `sound.js`, `samples.js` | Sounds: music in the menus and between rounds, only the crowd while a round is on |
+| `music.mp3`, `crowd.mp3`, `cheer*.mp3` | Longer sounds. `SOUNDS.md` lists their sources; add only original or public domain sound |
 | `athlete.js`, `m_*.jpg` | Generated 3D models and textures. Do not edit by hand |
 
 ## Rules for changes
@@ -32,6 +33,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - Test on 844x340, on 390x700 (held upright, with touch) and on a laptop size: a full match against the computer, and an online match in two tabs after touching `game.js`, `moves.js`, `corner.js` or `net.js`.
 - The host's phone decides positions, hits and score. The guest only predicts its own athlete. Keep new scenes and messages working on both.
 - Keep it light enough for an iPhone.
-- Playable athletes: Ahmed Moosa (-87 kg) and Mohammed Abdulhameed (-58 kg). Weight sets size, power and speed. Coaches to choose from, not playable: Abdulhameed, Ebrahim, Abdulraheem. Each player picks an athlete and a coach before the match, online too.
+- Playable athletes: Ahmed Moosa (-87 kg) and Mohammed Abdulhameed (-58 kg). Weight sets size, power and speed. Coaches to choose from, not playable: Grandmaster Abdulhameed, Sabumnim Ebrahim, Master Abdulrahim. Against the computer the player also picks the opponent and the opponent's coach; online each player picks their own. The same athlete may stand on both sides.
+- No chairs on the mat. Each athlete's chair is behind the coach box, where the coach turns round to talk. No club logo on the protectors.
 - This repository is public. Do not add photos, personal details, passwords or keys. Do not add anyone's face or name without their consent.
 - Do not add logos of sports brands or federations. The club logo is fine.

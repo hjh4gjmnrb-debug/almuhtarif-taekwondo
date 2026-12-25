@@ -7,7 +7,7 @@ import { Match, RULES, FOULS, HOW } from './rules.js';
 import { buildArena, inside } from './arena.js';
 import { sound as snd } from './sound.js';
 import { net } from './net.js';
-import { buildCorner, POSES as CORNER, SEAT, REST, GEAR, COACHES, spot, WEAR } from './corner.js';
+import { buildCorner, POSES as CORNER, REST, toChair, fromChair, COACHES, spot, WEAR } from './corner.js';
 
 const $ = id => document.getElementById(id), D = Math.PI / 180, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const picture = async n => { const i = new Image(); i.src = n; await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
@@ -134,8 +134,8 @@ const canvas = $('view'), R = new THREE.WebGLRenderer({ canvas, antialias: true,
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .1, 60), arena = buildArena(scene, R, { sign, banner, side });
 const cfg = { level: 1, secs: 120, final: false, me: 'ahmed', op: 'mohammed', coach: 'hameed', opCoach: 'raheem', venue: 'hall' }; try { Object.assign(cfg, JSON.parse(localStorage.tkd2 || '{}')); } catch { }
-const who = id => PEOPLE.find(p => p.id == id), first = id => who(id).name.split(' ')[0]; if (!who(cfg.me)) cfg.me = 'ahmed'; cfg.op = PEOPLE.find(p => p.id != cfg.me).id;
-const trainer = id => COACHES.find(c => c.id == id), kilos = id => `-${who(id).kg} kg`; if (!trainer(cfg.coach)) cfg.coach = 'hameed'; if (!trainer(cfg.opCoach) || cfg.opCoach == cfg.coach) cfg.opCoach = COACHES.find(c => c.id != cfg.coach).id;
+const who = id => PEOPLE.find(p => p.id == id), first = id => who(id).name.split(' ')[0]; if (!who(cfg.me)) cfg.me = 'ahmed'; if (!who(cfg.op)) cfg.op = 'mohammed';
+const trainer = id => COACHES.find(c => c.id == id), kilos = id => `-${who(id).kg} kg`; if (!trainer(cfg.coach)) cfg.coach = 'hameed'; if (!trainer(cfg.opCoach)) cfg.opCoach = 'raheem';
 const blue = new Fighter(scene, 0, { kit: 'blue', ch: cfg.me }), red = new Fighter(scene, 1, { kit: 'red', ch: cfg.op }); blue.ch = cfg.me; red.ch = cfg.op;
 const ref = new Fighter(scene, 2, { cloth: '#f4f5f7', collar: '#e6e8ec', shoes: '#f4f5f7', official: true }); ref.base = full(POSE.ref);
 const corner = buildCorner(scene, Fighter, [blue, red], full), cast = (a, b) => { corner.cast(0, a); corner.cast(1, b); };
@@ -163,27 +163,30 @@ const refDo = (p, t = 1) => { ref.hold = p; G.refT = t; };
 const refSide = () => { const d = red.pos.clone().sub(blue.pos), face = ref.fwd; return V3(face.z, 0, -face.x).dot(d) > 0; }; // is red on the referee's left?
 const dress = d => { tellFoe('dress', d); wearAll(d); }, wearAll = d => F.forEach(f => f.a.dress(d)), still = on => { F.forEach(f => { f.base = on ? full(POSE.stand) : STANCE; }); ref.a.group.visible = !on; };
 const scene1 = (name, shot) => { tellFoe('cor', name); G.shot = shot === undefined ? name : shot; G.shotT = 0; corner.play(name); };
-const relaxed = on => F.forEach(f => { f.base = on ? full(POSE.stand) : STANCE; f.face = null; }), walk = (f, p, look) => { f.script = null; f.goto = p; f.face = look; }, when = (test, f, max) => { const go = t => after(.08, () => test() || t <= 0 ? f() : go(t - .08)); go(max); };
+const relaxed = on => F.forEach(f => { f.base = on ? full(POSE.stand) : STANCE; f.face = f.way = null; }), walk = (f, way, look) => { f.script = null; f.goto = way[0]; f.way = way.slice(1); f.face = look; }, when = (test, f, max) => { const go = t => after(.08, () => test() || t <= 0 ? f() : go(t - .08)); go(max); };
 const there = () => F.every(f => !f.goto), mark = i => V3(0, 0, i ? RULES.start : -RULES.start), hint = net => net ? '' : 'Tap the screen to skip';
 function versus() { // who fights whom, from which corner
-  const e = $('vs'); F.forEach((f, i) => { const [n, k, c] = e.querySelectorAll('div')[i].children; n.replaceChildren(...who(f.ch).name.split(' ').flatMap((w, j) => j ? [document.createElement('br'), w] : [w])); k.textContent = kilos(f.ch); c.textContent = 'Coach ' + trainer(corner.men[i].ch).name; }); e.hidden = false; clearTimeout(versus.t); versus.t = setTimeout(() => e.hidden = true, 2450);
+  const e = $('vs'); F.forEach((f, i) => { const [n, k, c] = e.querySelectorAll('div')[i].children; n.replaceChildren(...who(f.ch).name.split(' ').flatMap((w, j) => j ? [document.createElement('br'), w] : [w])); k.textContent = kilos(f.ch); c.textContent = trainer(corner.men[i].ch).name; }); e.hidden = false; clearTimeout(versus.t); versus.t = setTimeout(() => e.hidden = true, 2450);
 }
 function confetti() { const p = $('party'), h = p.clientHeight + 40; p.replaceChildren(...Array.from({ length: 46 }, (_, i) => { const e = document.createElement('i'); e.style.cssText = `left:${rnd(100)}%;background:${['#1f56f0', '#dc1f2e', '#fff', '#ffcf3f'][i % 4]};--h:${h}px;--x:${rnd(-60, 60)}px;--t:${rnd(2, 3.6)}s;--d:${rnd(1.2)}s`; return e; })); setTimeout(() => p.replaceChildren(), 5200); }
 function newMatch() {
   versus();
   still(false); dress('bow');
   G.mode = 'fight'; G.match = new Match({ roundSecs: cfg.secs, gap: !cfg.final }); G.kd = [0, 0]; G.queue = []; place(); hud(); show(null); sound.unlock(); G.phase = 'pre';
-  // each athlete stands with the coach, gets the head guard, walks in; then the bow
-  relaxed(true); F.forEach((f, i) => { const p = spot(i, GEAR + .57), q = SEAT[i]; f.reset(p.x, p.z, Math.atan2(q.x - p.x, q.z - p.z)); f.base = full(POSE.stand); f.pose = { ...f.base }; f.plant(); f.face = q.clone(); }); scene1('gear'); say('Corners', hint(net.on));
-  G.skip = () => { place(); relaxed(false); dress('match'); scene1('seat', null); G.queue = []; greet(); }; after(WEAR, () => dress('match')); after(2.5, () => { enter(greet); });
+  // each athlete sits on the chair behind the coach box, gets the head guard and the last advice, then walks in for the bow
+  relaxed(true); F.forEach((f, i) => { f.reset(REST[i].x, REST[i].z, 0); const q = spot(i, 3.4); f.head = Math.atan2(q.x - f.pos.x, q.z - f.pos.z); f.base = full(POSE.stand); f.pose = full(CORNER.sit); f.plant(); f.face = q; f.play([{ p: full(CORNER.sit), d: .01, hold: 1e6 }]); }); scene1('gear'); after(2.4, () => say('Corners', hint(net.on)));
+  G.skip = () => { place(); relaxed(false); dress('match'); scene1('seat', null); G.queue = []; greet(); }; after(WEAR, () => dress('match')); after(6.6, () => enter(greet));
 }
-function enter(then) { scene1('out'); F.forEach((f, i) => walk(f, mark(i), null)); when(there, () => { relaxed(false); G.shot = null; tellFoe('cut'); then(); }, 5); }
+function enter(then) { // up from the chair, round the box and onto the mat
+  scene1('out'); const near = F.map((f, i) => f.pos.distanceTo(REST[i]) < .5); F.forEach((f, i) => { if (near[i]) f.play([{ p: full(POSE.stand), d: .55, hold: 1e6 }]); });
+  after(near.some(x => x) ? .6 : .01, () => { F.forEach((f, i) => walk(f, [...(f.pos.clone().sub(spot(i, 0)).dot(spot(i, 1).sub(spot(i, 0))) < .3 ? fromChair(i) : []), mark(i)], null)); when(() => F.every(f => f.pos.x < 1.6), () => { if (G.shot != 'out') return; G.shot = null; tellFoe('cut'); }, 10); when(there, () => { relaxed(false); G.shot = null; tellFoe('cut'); then(); }, 11); });
+}
 function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), d: .2, hold: .25 }, { p: full(POSE.bow), d: .45, hold: .3 }, { p: full(POSE.stand), d: .4 }, { p: { ...STANCE }, d: .35 }])); say('Charyeot · Kyeong-rye', 'Attention, bow'); after(1.95, startRound); }
-function place() { G.clinch = null; F.forEach(f => { f.goto = null; f.face = null; }); G.grip = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
+function place() { G.clinch = null; F.forEach(f => { f.goto = f.way = f.face = null; }); G.grip = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
 function startRound() { G.phase = 'pre'; dress('match'); say('Joon-bi', `Round ${G.match.round}`); refDo(POSE.refReady, .9); after(1, () => { say('Shi-jak!', 'Start', 'go'); refDo(POSE.refGo, .5); sound.voice('go'); live(); }); }
 function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => f.retreat = 0); }
 function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.breakT = 0; G.refFace = null; refDo(POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
-function resume() { if (!G.match || G.match.ended) return; const go = () => { say('Kye-sok', 'Continue', 'go'); refDo(POSE.refGo, .5); live(); }; F.forEach(f => f.goto = null); go(); }
+function resume() { if (!G.match || G.match.ended) return; const go = () => { say('Kye-sok', 'Continue', 'go'); refDo(POSE.refGo, .5); live(); }; F.forEach(f => f.goto = f.way = null); go(); }
 function toMarks() { const m = blue.pos.clone().add(red.pos).multiplyScalar(.5), d = red.pos.clone().sub(blue.pos).setY(0).normalize(); if (inside(m.x, m.z) < 1.9) m.multiplyScalar(.35); blue.goto = m.clone().addScaledVector(d, -1); red.goto = m.clone().addScaledVector(d, 1); }
 const SIDE = ['Chung', 'Hong'];
 function foul(side, why, quiet) { // Kal-yeo; the referee turns to the athlete, points: "Chung!" or "Hong!", finger up: "Gam-jeom!"; then Kye-sok
@@ -194,19 +197,19 @@ function foul(side, why, quiet) { // Kal-yeo; the referee turns to the athlete, 
 }
 function checkEnd() {
   const m = G.match; if (!m.ended || G.phase == 'over') return m.ended; G.phase = 'over'; hud(); sound.buzz(); refDo(POSE.refStop, 1); const l = m.last; say('Keu-man', `Round ${l.round} to ${NAME[l.winner]}, ${HOW[l.how]}`, l.winner ? 'r' : 'b');
-  F.forEach(f => f.goto = null); if (m.over) { after(2.4, finish); return true; }
+  F.forEach(f => f.goto = f.way = null); if (m.over) { after(2.4, finish); return true; }
   after(1.1, () => { F.forEach(f => { if (!f.down) { f.base = full(POSE.stand); f.play([{ p: full(POSE.stand), d: .4 }]); } }); });
   after(1.7, () => { const w = l.winner; say(w ? 'Hong-seung' : 'Chung-seung', `Round to ${NAME[w]}`, w ? 'r' : 'b'); refDo(!!w === refSide() ? POSE.refWinL : POSE.refWinR, 1.7); sound.cheer(1); }); after(3.5, rest); return true;
 }
 function restUI() { $('skip').disabled = false; $('skip').textContent = net.on ? 'Ready' : 'Next round'; $('restInfo').innerHTML = table(); show('rest'); }
 function rest() { // to the corner: sit down, head guard off, water, advice
-  G.phase = 'rest'; remote.rdy = [0, 0]; G.t = RULES.restSecs; relaxed(true); F.forEach(f => { f.down = false; f.stun = 0; }); scene1('rest'); restUI(); F.forEach((f, i) => walk(f, spot(i, 1.42 + .16), null));
-  when(there, () => { dress('bow'); F.forEach((f, i) => { f.face = spot(i, 3.4); const drink = () => f.play([{ p: full(CORNER.holdW), d: .5, hold: .5 }, { p: full(CORNER.drink), d: .5, hold: rnd(1.2, 1.9) }, { p: full(CORNER.holdW), d: .5, hold: rnd(1.6, 3) }], drink); after(.45, () => { f.face = spot(i, 3.4); f.goto = null; f.pos.copy(REST[i]).setY(0); f.play([{ p: full(CORNER.sit), d: .6, hold: .5 }], drink); }); }); }, 5);
+  G.phase = 'rest'; remote.rdy = [0, 0]; G.t = RULES.restSecs; relaxed(true); F.forEach(f => { f.down = false; f.stun = 0; }); scene1('rest'); restUI(); F.forEach((f, i) => walk(f, toChair(i), null));
+  when(there, () => { dress('bow'); F.forEach((f, i) => { f.face = spot(i, 3.4); const drink = () => f.play([{ p: full(CORNER.holdW), d: .5, hold: .5 }, { p: full(CORNER.drink), d: .5, hold: rnd(1.2, 1.9) }, { p: full(CORNER.holdW), d: .5, hold: rnd(1.6, 3) }], drink); after(.45, () => { f.face = spot(i, 3.4); f.goto = null; f.pos.copy(REST[i]).setY(0); f.play([{ p: full(CORNER.sit), d: .6, hold: .5 }], drink); }); }); }, 11);
 }
 function finish() {
   const w = G.match.winner; dress('bow'); place(); ref.reset(0, 0, -Math.PI / 2); blue.head = red.head = -Math.PI / 2; blue.pos.set(0, 0, -.85); red.pos.set(0, 0, .85); F.forEach(f => f.plant()); G.phase = 'podium'; G.noFace = true; relaxed(false); G.skip = null; scene1('seat', null);
   F.forEach((f, i) => f.play([{ p: full(POSE.stand), d: .01, hold: .3 }, { p: full(POSE.bow), d: .5, hold: .3 }, { p: full(POSE.stand), d: .4, hold: .3 }, { p: full(i == w ? POSE.win : POSE.lose), d: .45, hold: 1e6 }]));
-  ref.hold = null; after(1.7, () => { say(w ? 'Hong-seung' : 'Chung-seung', `${first(F[w].ch)} wins`, w ? 'r' : 'b'); ref.hold = w ? POSE.refWinL : POSE.refWinR; G.refT = 1e6; sound.cheer(2); });
+  ref.hold = null; after(1.7, () => { say(w ? 'Hong-seung' : 'Chung-seung', `${who(F[w].ch).name} wins`, w ? 'r' : 'b'); ref.hold = w ? POSE.refWinL : POSE.refWinR; G.refT = 1e6; sound.cheer(2); });
   after(4.4, () => { tellFoe('end', w); ended(w); });
 }
 const ended = w => { $('endTitle').textContent = w == (net.on ? net.side : 0) ? 'You win!' : `${NAME[w]} wins: ${who(F[w].ch).name}`; $('endInfo').innerHTML = table(); show('end'); if (w == (net.on ? net.side : 0)) confetti(); };
@@ -313,7 +316,7 @@ function step(dt) {
   G.now += dt; G.queue.forEach(q => q.t -= dt); const due = G.queue.filter(q => q.t <= 0); G.queue = G.queue.filter(q => q.t > 0); due.forEach(q => q.f());
   const m = G.match, on = G.phase == 'fight'; if (G.phase == 'break') G.breakT += dt; else G.lateDone = false; if ((G.refT -= dt) <= 0) ref.hold = null;
   if (on) { if (G.auto) think(blue, red, dt); else control(dt); if (net.on) control(dt, red, remote.input); else think(red, blue, dt); } else if (G.phase == 'break' && !blue.goto) { control(dt); if (net.on) control(dt, red, remote.input); else red.wish = { f: 0, s: 0 }; } else F.forEach(f => { f.wish = { f: 0, s: 0 }; f.guard = 0; });
-  for (const f of F) if (f.goto && !f.busy) { const d = f.goto.clone().sub(f.pos), l = d.length(); if (l > (f.base === STANCE ? .05 : .09)) { d.multiplyScalar(Math.min(1, l * 3) / l); const c = f.base === STANCE ? .8 : .82; f.wish = { f: d.dot(f.fwd) * c, s: d.dot(V3(f.fwd.z, 0, -f.fwd.x)) * .9 }; } else f.goto = null; }
+  for (const f of F) if (f.goto && !f.busy) { const d = f.goto.clone().sub(f.pos), l = d.length(); if (l > (f.way?.length ? .3 : f.base === STANCE ? .05 : .09)) { d.multiplyScalar(Math.min(1, l * 3) / l); const c = f.base === STANCE ? .8 : .82; f.wish = { f: d.dot(f.fwd) * c, s: d.dot(V3(f.fwd.z, 0, -f.fwd.x)) * .9 }; } else f.goto = f.way?.shift() || null; }
   if (on) holdClinch(dt); else if (G.clinch) unclinch(.5);
   // keep bodies apart
   const dv = red.pos.clone().sub(blue.pos).setY(0), dl = dv.length() || .01, min = G.clinch ? .40 : .60; if (G.mode == 'fight' && dl < min && G.phase != 'podium' && !blue.down && !red.down) { dv.multiplyScalar((min - dl) / dl / 2); blue.pos.sub(dv); red.pos.add(dv); }
@@ -332,8 +335,8 @@ function step(dt) {
   if (G.phase == 'rest') { G.t -= dt; $('restT').textContent = Math.ceil(Math.max(0, G.t)); if (G.t <= 0 || net.on && remote.rdy[0] && remote.rdy[1]) endRest(); }
 }
 function endRest() { if (G.phase != 'rest') return; show(null); G.phase = 'pre'; G.queue = []; G.match.nextRound(); const w = F.map(f => f.wind), set = () => F.forEach((f, i) => { f.max = 100 - 4 * (G.match.round - 1); f.wind = Math.min(f.max, w[i] + 80); }); set(); hud(); dress('match'); relaxed(true);
-  const sat = F.map((f, i) => f.pos.distanceTo(REST[i]) < .5); F.forEach((f, i) => { if (sat[i]) { f.face = spot(i, 3.4); f.play([{ p: full(POSE.stand), d: .5 }]); } }); G.skip = () => { G.queue = []; place(); relaxed(false); set(); scene1('seat', null); G.skip = null; startRound(); };
-  say(`Round ${G.match.round}`, hint(net.on)); after(sat.some(x => x) ? .55 : .01, () => enter(() => { G.skip = null; set(); G.camA = undefined; startRound(); }));
+  F.forEach((f, i) => { if (f.pos.distanceTo(REST[i]) < .5) f.face = spot(i, 3.4); }); G.skip = () => { G.queue = []; place(); relaxed(false); set(); scene1('seat', null); G.skip = null; startRound(); };
+  say(`Round ${G.match.round}`, hint(net.on)); enter(() => { G.skip = null; set(); G.camA = undefined; startRound(); });
 }
 function moveRef(dt) {
   if (G.phase == 'podium' || G.mode == 'menu') { ref.wish = { f: 0, s: 0 }; ref.update(dt, null); return; }
@@ -350,15 +353,15 @@ function camera(dt) {
     const half = Math.tan(cam.fov / 2 * D), w = Math.max(5.2, (corner.name == 'line' ? 1.75 : 1.2) / (half * wide()) + .3), a = Math.sin(G.now2 = (G.now2 || 0) + dt * .22) * .16; cam.position.set(-w * Math.cos(a), 1.35, w * Math.sin(a)); camAt.set(0, .93, 0); cam.lookAt(camAt); arena.key.target.position.set(0, 0, 0); arena.key.position.set(-4, 7, 2.5); F.forEach(f => f.a.look = cam.position); return;
   }
   if (G.shot && G.phase != 'fight') { // corner scenes: both corners first, then the own one from close by
-    G.shotT = (G.shotT || 0) + dt; const s = net.on && net.side ? 1 : 0, z = s ? 1 : -1, k = Math.tan(cam.fov / 2 * D), far = G.shot == 'out' || G.shot == 'gear' && G.shotT < 1; let to, from;
-    if (far) { const w = Math.min(11.4, Math.max(2.5 / (k * wide()), 5.5)); to = V3(4.2, .85, 0); from = V3(4.4 - w, 1.75, 0); } else if (G.shot == 'gear') { const m = spot(s, GEAR + .3), w = Math.max(3.1, .95 / (k * wide())); to = m.clone().setY(1.12); from = V3(m.x - w * .25, 1.5, m.z + z * w * .95); } else { const m = spot(s, 1.72, .22), w = Math.max(3.3, 1.05 / (k * wide())), low = .82; to = m.clone().setY(low); from = V3(m.x - w * .9, low + .62, m.z - z * w * .45); }
+    G.shotT = (G.shotT || 0) + dt; const s = net.on && net.side ? 1 : 0, z = s ? 1 : -1, k = Math.tan(cam.fov / 2 * D), far = G.shot == 'out' || G.shot == 'rest' && G.shotT < 3.4; let to, from;
+    if (far) { const w = Math.min(11.4, Math.max(2.7 / (k * wide()), 6)); to = V3(4.7, .85, 0); from = V3(4.9 - w, 1.75, 0); } else { const w = Math.max(2.8, 1.0 / (k * wide())); to = spot(s, -1.02).setY(.86); from = spot(s, -.35, w).setY(1.45); } // athlete and coach from the open side
     if (G.shot == 'out') { camAt.lerp(to, Math.min(1, dt * 2)); cam.position.lerp(from, Math.min(1, dt * 2.5)); } else { camAt.copy(to); cam.position.copy(from); } cam.lookAt(camAt); near(.1); ref.a.group.visible = G.shot == 'out' && ref.pos.distanceTo(cam.position) > 3.4; arena.key.target.position.copy(camAt).setY(0); arena.key.position.copy(camAt).setY(0).add(V3(-3.5, 8, 2.5)); G.camA = undefined; G.dist = 0; return;
   }
   const c0 = f => f.down ? f.a.p.chest.clone().setY(0) : f.pos, mid = c0(blue).clone().add(c0(red)).multiplyScalar(.5), d = red.pos.clone().sub(blue.pos), sep = c0(blue).distanceTo(c0(red)) + (blue.down || red.down ? .9 : 0); let a = Math.atan2(d.x, d.z) - Math.PI / 2;
   if (G.phase == 'podium') a = -Math.PI / 2; else a += .20;
-  G.camA = G.camA === undefined ? a : G.camA + wrap((a - G.camA) / D) * D * Math.min(1, dt * 3.2);
+  const snap = G.camA === undefined; G.camA = snap ? a : G.camA + wrap((a - G.camA) / D) * D * Math.min(1, dt * 3.2);
   const half = Math.tan(cam.fov / 2 * D), want = Math.max(sep * .5 + .8, 1.35); const dist = Math.max(want / (half * wide()) * .95, 2.34 / (2 * half)); G.dist = G.dist ? lerp(G.dist, dist, Math.min(1, dt * 3)) : dist;
-  camAt.lerp(mid.setY(1.02), Math.min(1, dt * 7)); cam.position.set(camAt.x + Math.sin(G.camA) * G.dist, 1.42, camAt.z + Math.cos(G.camA) * G.dist);
+  camAt.lerp(mid.setY(1.02), snap ? 1 : Math.min(1, dt * 7)); cam.position.set(camAt.x + Math.sin(G.camA) * G.dist, 1.42, camAt.z + Math.cos(G.camA) * G.dist);
   if (G.shake > 0) { G.shake -= dt * 2; cam.position.y += Math.sin(performance.now() * .07) * .018 * Math.max(0, G.shake); } cam.lookAt(camAt);
   // nothing may stand between the camera and the two athletes: walls and stands are cut away, the referee steps out of view
   near(clamp(G.dist - 1.9, .1, 3)); const vx = Math.sin(G.camA), vz = Math.cos(G.camA); ref.a.group.visible = G.phase == 'podium' || (ref.pos.x - camAt.x) * vx + (ref.pos.z - camAt.z) * vz < .35;
@@ -398,7 +401,10 @@ function frame(now) {
   requestAnimationFrame(frame); let dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; if (document.hidden) return; tickAll(dt); ground(); R.render(scene, cam);
   if (dt > .030) { if (++slowN > 40 && ratio > 1) { ratio = Math.max(1, ratio * .75); slowN = 0; resize(); } } else slowN = Math.max(0, slowN - 1);
 }
+// music in the menus and around the match, softer between rounds; only the crowd while a round is on
+const tune = () => { const m = G.match, p = G.phase; if (G.mode != 'fight' || !m) return 'music'; if (G.paused) return 'soft'; if (['fight', 'break', 'count'].includes(p)) return 'crowd'; return p == 'podium' || m.won.some(w => w > 1) || p == 'pre' && m.round == 1 ? 'music' : 'soft'; };
 function tickAll(dt) {
+  sound.scene(tune());
   if (G.mode == 'lab') labStep(dt); else if (net.on && remote.pick) remote.picking(dt); else if (net.on && net.side) remote.guest(dt); else if (!G.paused) { if (net.on && !remote.host(dt)) dt = 0; let k = 1; if (G.slow > 0) { G.slow -= dt; k = .38; } const s = dt * k, n = s > .02 ? 2 : 1; for (let i = 0; i < n; i++) step(s / n); }
   document.body.classList.toggle('scene', !!G.shot && G.mode == 'fight' && G.phase != 'fight'); camera(dt); glow(dt); const seen = G.mode != 'lab'; corner.show(seen); if (seen) corner.update(G.paused ? 0 : dt, cam, G.match?.score); if (G.match) { const c = G.match.clock; $('clk').textContent = c < 10 && c > 0 ? c.toFixed(1) : fmt(c); $('clk').classList.toggle('late', c <= 10); $('hud').classList.toggle('brk', G.phase == 'break' || G.phase == 'count'); F.forEach((f, i) => { const e = $('e' + i); e.style.width = f.wind + '%'; e.className = f.wind < 25 ? 'lo' : f.wind < 50 ? 'md' : ''; }); $('cancel').classList.toggle('hot', net.on && net.side ? remote.hot : hotFor(blue, red)); }
 }
@@ -412,12 +418,12 @@ const remote = {
     menu.idle(); const p = this.pick = { side, me: cfg.me, coach: cfg.coach, ok: false, foe: who(ch) ? ch : PEOPLE[0].id, foeCoach: cfg.opCoach, foeOk: false, heard: 0, t: 0, acc: 0 }; this.n = 0; this.foeName = nick; this.net(0); sound.unlock(); this.showPick(); show('pick');
     $('ready').disabled = false; return p;
   },
-  choose(id) { const p = this.pick; if (!p || p.ok) return; if (who(id)) { p.me = cfg.me = id; cfg.op = PEOPLE.find(q => q.id != id).id; if (p.solo) p.foe = cfg.op; } else if (trainer(id)) { p.coach = cfg.coach = id; if (cfg.opCoach == id) cfg.opCoach = COACHES.find(c => c.id != id).id; if (p.solo) p.foeCoach = cfg.opCoach; } else return; save(); p.acc = 1; this.showPick(); },
+  choose(id, foe) { const p = this.pick; if (!p || p.ok || foe && !p.solo) return; if (who(id)) { if (foe) p.foe = cfg.op = id; else p.me = cfg.me = id; } else if (trainer(id)) { if (foe) p.foeCoach = cfg.opCoach = id; else p.coach = cfg.coach = id; } else return; save(); p.acc = 1; this.showPick(); },
   solo() { this.pick = { solo: 1, side: 0, me: cfg.me, coach: cfg.coach, foe: cfg.op, foeCoach: cfg.opCoach, ok: false }; sound.unlock(); this.showPick(); show('pick'); },
   ready() { const p = this.pick; if (!p) return; if (p.solo) { this.pick = null; window.SCREEN.full(); return newMatch(); } p.ok = !p.ok; p.acc = 1; this.showPick(); },
   showPick() {
-    const p = this.pick, s = p.side, solo = !!p.solo; blue.wear(s ? p.foe : p.me); red.wear(s ? p.me : p.foe); cast(s ? p.foeCoach : p.coach, s ? p.coach : p.foeCoach); wearAll('dobok'); document.querySelectorAll('#athletes button, #coaches button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.c == p.me || b.dataset.c == p.coach); b.disabled = p.ok; });
-    $('lvlBox').hidden = !solo; $('pickYou').textContent = solo ? '' : s ? 'You are Red' : 'You are Blue'; $('pickYou').className = s ? 'r' : 'b'; $('pickFoe').textContent = solo ? '' : `Opponent: ${first(p.foe)}, coach ${trainer(p.foeCoach).name}${p.foeOk ? ' ✓' : ''}`; $('pickX').textContent = solo ? 'Back' : 'Leave room';
+    const p = this.pick, s = p.side, solo = !!p.solo; blue.wear(s ? p.foe : p.me); red.wear(s ? p.me : p.foe); cast(s ? p.foeCoach : p.coach, s ? p.coach : p.foeCoach); wearAll('dobok'); document.querySelectorAll('#pick [data-c]').forEach(b => { const foe = !!b.closest('#pickB'); b.setAttribute('aria-pressed', (foe ? [p.foe, p.foeCoach] : [p.me, p.coach]).includes(b.dataset.c)); b.disabled = foe ? !solo : p.ok; });
+    $('lvlBox').hidden = !solo; $('pickYou').textContent = 'You: ' + NAME[s]; $('pickFoe').textContent = `Opponent: ${NAME[1 - s]}${p.foeOk ? ', ready ✓' : ''}`; $('pickA').className = s ? 'r' : 'b'; $('pickB').className = s ? 'b' : 'r'; $('pickX').textContent = solo ? 'Back' : 'Leave room';
     $('ready').textContent = solo ? 'Start match' : p.ok ? 'Change' : 'Ready'; $('pickMsg').textContent = solo ? '' : p.ok ? (p.foeOk ? 'Starting…' : 'Waiting for your opponent to press Ready…') : p.foeOk ? 'Your opponent is ready. Choose and press Ready.' : 'Choose your athlete and coach, then press Ready.';
   },
   heardPick(k) { const p = this.pick; if (!p || !Array.isArray(k) || !who(k[0])) return; p.heard = 1; const ok = k[1] === 1, co = trainer(k[2]) ? k[2] : p.foeCoach; if (p.foe != k[0] || p.foeOk != ok || p.foeCoach != co) { p.foe = k[0]; p.foeOk = ok; p.foeCoach = co; this.showPick(); } },
@@ -539,10 +545,12 @@ const pause = p => { if (net.on) { if (G.phase != 'rest' && G.phase != 'podium')
 document.addEventListener('visibilitychange', () => document.hidden && !net.on && pause(true));
 const menu = () => { if (net.on) net.leave(); remote.pick = null; document.body.classList.remove('net'); $('vs').hidden = true; blue.wear(cfg.me); red.wear(cfg.op); cast(cfg.coach, cfg.opCoach); menu.idle(); dress('dobok'); names(); show('menu'); };
 menu.idle = () => { G.mode = 'menu'; G.match = null; G.phase = 'idle'; G.queue = []; G.shot = null; G.skip = null; G.paused = false; G.dist = 0; still(true); blue.reset(0, -.55, -Math.PI / 2); red.reset(0, .55, -Math.PI / 2); F.forEach(f => f.plant()); corner.play('line'); };
-const names = () => F.forEach((f, i) => $('n' + i).textContent = first(f.ch));
+const names = () => F.forEach((f, i) => $('n' + i).textContent = who(f.ch).name);
 const click = (id, f) => $(id).addEventListener('click', f);
 click('go', () => remote.solo()); click('again', newMatch); click('pauseB', () => pause(true)); click('resume', () => pause(false)); click('quit', () => net.on ? remote.quit() : menu()); click('home', () => document.body.classList.contains('net') ? remote.quit() : menu()); click('skip', () => { if (!net.on) return endRest(); remote.rdy[net.side] = 1; $('skip').disabled = true; $('skip').textContent = 'Waiting for opponent…'; }); click('rulesB', () => show('rules')); click('rulesX', () => show('menu')); click('howB', () => show('how')); click('howX', () => show('menu')); click('netB', () => online()); click('netX', () => { net.exit(); show('menu'); });
-$('athletes').innerHTML = PEOPLE.map(p => `<button data-c="${p.id}"><b>${first(p.id)}</b><small>${kilos(p.id)}</small></button>`).join(''); $('coaches').innerHTML = COACHES.map(c => `<button data-c="${c.id}"><b>${c.name}</b></button>`).join(''); for (const id of ['athletes', 'coaches']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.choose(b.dataset.c); }); click('ready', () => remote.ready()); click('pickX', () => net.on ? remote.quit() : menu());
+const two = n => { const i = n.lastIndexOf(' '); return n.slice(0, i) + '<br>' + n.slice(i + 1); };
+for (const [k, foe] of [['', 0], ['2', 1]]) { $('athletes' + k).innerHTML = PEOPLE.map(p => `<button data-c="${p.id}"><b>${two(p.name)}</b><small>${kilos(p.id)}</small></button>`).join(''); $('coaches' + k).innerHTML = COACHES.map(c => `<button data-c="${c.id}"><b>${two(c.name)}</b></button>`).join(''); for (const id of ['athletes', 'coaches']) $(id + k).addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.choose(b.dataset.c, foe); }); }
+click('ready', () => remote.ready()); click('pickX', () => net.on ? remote.quit() : menu());
 click('setB', () => show('set')); click('setX', () => show('menu'));
 click('labB', () => { G.mode = 'lab'; still(false); ref.a.group.visible = false; dress('match'); sound.unlock(); show('lab'); labSet(lab.id); }); click('labX', menu);
 const SHORT = { dollyoHead: 'Dollyo head', hook: 'Ap Huryeo', naeryo: 'Naeryo', huryeo: 'Hoechuk', dollyo: 'Dollyo back', dollyoF: 'Dollyo front', cut: 'Push', dwichagi: 'Dwi Chagi', jireugi: 'Punch', cancel: 'Cancel', c4: COMBO.c4[3], c1: COMBO.c1[3], c2: COMBO.c2[3], c3: COMBO.c3[3] };
@@ -552,6 +560,8 @@ $('labScrub').addEventListener('input', e => { lab.play = false; lab.wait = 0; l
 canvas.addEventListener('pointerdown', e => { if (G.mode == 'lab') { lab.drag = [window.SCREEN.at(e)[0], lab.yaw]; canvas.setPointerCapture(e.pointerId); } }); canvas.addEventListener('pointermove', e => { if (lab.drag) lab.yaw = lab.drag[1] - (window.SCREEN.at(e)[0] - lab.drag[0]) * .5; }); canvas.addEventListener('pointerup', () => lab.drag = null); canvas.addEventListener('pointercancel', () => lab.drag = null);
 const val = b => { try { return JSON.parse(b.dataset.v); } catch { return b.dataset.v; } }; arena.set(cfg.venue);
 for (const [id, key] of [['lvl', 'level'], ['len', 'secs'], ['fin', 'final'], ['ven', 'venue']]) { const g = $(id), up = () => [...g.children].forEach(b => b.setAttribute('aria-pressed', val(b) === cfg[key])); g.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cfg[key] = val(b); up(); save(); arena.set(cfg.venue); } }); up(); }
-click('mute', () => { const m = sound.toggle(); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'Sound off' : 'Sound on'; });
-menu(); if (linkCode.length == 5) online(); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 600); window.game = { cast, resize, versus, menuShow: show, corner, R, cam, arenaSet: v => arena.set(v), net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
+const mutes = () => { sound.mute(!!cfg.mute); for (const id of ['mute', 'mute2']) { $(id).setAttribute('aria-pressed', !!cfg.mute); $(id).textContent = cfg.mute ? 'Sound off' : 'Sound on'; } }; for (const id of ['mute', 'mute2']) click(id, () => { cfg.mute = !cfg.mute; save(); mutes(); }); mutes();
+for (const t of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => sound.unlock(), true); // phones allow sound only after the first touch
+document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
+menu(); if (linkCode.length == 5) online(); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 600); window.game = { tune, sound, cast, resize, versus, menuShow: show, corner, R, cam, arenaSet: v => arena.set(v), net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(frame); else { resize(); }

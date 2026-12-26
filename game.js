@@ -55,7 +55,7 @@ class Fighter {
     if (this.ch == id) return; this.w = build(who(id)?.kg || 70); const o = this.a, { sgn, heading } = o; this.ch = id; this.a = new Athlete(o.scene, { kit: this.side ? 'red' : 'blue', ch: id }); Object.assign(this.a, { sgn, heading }); o.dispose();
   }
   reset(x, z, head) { this.goto = this.way = this.face = this.steer = this.gait = null; this.turn = 0;
-    this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.punched = -9; this.next = null; this.more = []; this.sw = 0; this.cool = 0; this.lowAt = this.shoved = this.booted = -99; this.arm = { F: { w: 0 }, B: { w: 0 } }; this.steps = this.bk = this.fw = this.bkT = this.cling = this.raw = 0; this.bare = this.caught = this.safe = this.opens = this.moved = -9; this.up = 0; this.upz = null; this.gasp = false; this.blend = 0; this.down = false; this.feet = null; this.plant();
+    this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.punched = -9; this.next = null; this.more = []; this.sw = 0; this.cool = 0; this.lowAt = this.fell = this.fooled = this.shoved = this.booted = -99; this.arm = { F: { w: 0 }, B: { w: 0 } }; this.steps = this.bk = this.fw = this.bkT = this.cling = this.raw = 0; this.bare = this.caught = this.safe = this.opens = this.moved = -9; this.up = 0; this.upz = null; this.gasp = false; this.blend = 0; this.down = false; this.feet = null; this.plant();
   }
   plant() { const P = this.base; this.feet = {}; for (const c of ['F', 'B']) { const q = this.toWorld(P[c + 'x'], P[c + 'z']); this.feet[c] = { x: q.x, z: q.z, yaw: P[c + 'yaw'] * this.a.sgn * D + this.head, t: 1, heel: P[c + 'heel'], y: 0 }; } }
   toWorld(x, z) { x *= this.a.sgn * this.a.S; z *= this.a.S; const s = Math.sin(this.head), c = Math.cos(this.head); return V3(this.pos.x + x * c + z * s, 0, this.pos.z - x * s + z * c); }
@@ -68,8 +68,8 @@ class Fighter {
   }
   start(id, foe) {
     // from far away only the push kick covers the distance; the others need a push first, an opponent who comes in, or a step closer
-    const mv = this.drop(MOVES[id]), c = foe.move, counter = !!(mv.turn && c?.mv.k && !c.mv.turn && c.id != 'cancel'), free = id == 'cut' || counter || this.opens > G.now || !!c, still = G.now - foe.moved > 1, low = this.gasp && !!mv.k && id != 'cancel', el = this.elev(mv, foe, low), need = (this.gapTo(mv, foe) - mv.reach[1] * this.a.R) / this.a.S, adv = clamp(need / .72, mv.adv * .12, id == 'cut' ? .92 : mv.adv * (counter || still && !mv.turn ? 1.5 : free ? 1.15 : mv.turn ? .4 : .8)); if (counter && c.mv.k == 'B' && c.t < c.mv.impact + .04) foe.caught = G.now + .6;
-    this.settle(); const from = { ...STANCE, ...this.pose, ...NOKICK }; this.combo = 0; const anim = compile({ ...mv, adv }, from, el); this.move = { id, mv, anim, t: 0, done: 0, low, counter, aim: 0, last: 0 }; this.script = null;
+    const mv = this.drop(MOVES[id]), c = foe.move, counter = !!(mv.turn && c?.mv.k == 'B' && !c.mv.turn && c.t < c.mv.impact + .04 && legOf(this, mv) != legOf(foe, c.mv)), run = this.vel.dot(this.fwd) > .9 && !this.fromGrip, gap0 = this.pos.distanceTo(foe.pos) / this.a.R, free = id == 'cut' || counter || this.opens > G.now || !!c && !mv.turn || run && id == 'dollyoF', still = G.now - foe.moved > 1, low = this.gasp && !!mv.k && id != 'cancel', el = this.elev(mv, foe, low), need = (this.gapTo(mv, foe) - mv.reach[1] * this.a.R) / this.a.S, adv = clamp(need / .72, mv.adv * .12, id == 'cut' ? 1.06 : mv.adv * (run && !mv.k ? 2 : run && id == 'dollyoF' ? 1.7 : counter || still && !mv.turn ? 1.5 : free ? 1.15 : mv.turn ? .4 : .8)); if (counter) foe.caught = G.now + .6;
+    this.settle(); const from = { ...STANCE, ...this.pose, ...NOKICK }; this.combo = 0; const anim = compile({ ...mv, adv }, from, el); this.move = { id, mv, anim, t: 0, done: 0, low, counter, aim: 0, last: 0, run, gap0, close: !!this.fromGrip }; this.fromGrip = 0; if (G.now - (this.seqT ?? -9) > 1.3 || this.seq > 2) { this.seq = 0; this.led = id == 'cut'; } this.seq++; this.seqT = G.now; this.script = null;
     this.spend(mv.turn ? 12 : id == 'cancel' ? 5 : mv.k ? 8 : 4); this.steps = this.bk = 0;
   }
   drop(mv) { return mv.zone == 'head' && this.wind < 32 ? { ...mv, zone: 'trunk', pts: mv.turn ? 4 : 2 } : mv; } // tired legs no longer reach the head
@@ -78,7 +78,7 @@ class Fighter {
   canChain() { const m = this.move; return m && m.done && m.mv.k && !m.mv.turn && m.id != 'naeryo' && m.id != 'cancel' && this.combo < 2 && this.stun <= 0 && m.t > m.mv.impact + .07 && m.t < m.mv.t.kw.at(-2)[0] - .01; }
   chain(h, foe) { // next kick with the same leg, foot never touches the mat
     const o = this.move, P0 = this.pose.aim || 0, mv = this.drop(airKick(o.mv.k, h, ++this.combo)), low = this.gasp, adv = clamp((this.gapTo(mv, foe) - mv.reach[1] * this.a.R) / this.a.S / .72, .03, mv.adv);
-    this.move = { id: 'air', carry: [P0, o.contact], mv, anim: compile({ ...mv, adv }, { ...STANCE, ...this.pose }, this.elev(mv, foe, low)), t: 0, done: 0, low, last: 0 }; this.spend(9);
+    this.move = { id: 'air', carry: [P0, o.contact], mv, anim: compile({ ...mv, adv }, { ...STANCE, ...this.pose }, this.elev(mv, foe, low)), t: 0, done: 0, low, last: 0 }; this.seq = (this.seq || 0) + 1; this.seqT = G.now; this.spend(9);
   }
   elev(mv, foe, low) { const T = low ? foe.a.p.pelvis.y * .62 : mv.zone == 'head' ? foe.a.headPoint().y - (mv.t.kaz && mv.land == 'full' ? .02 : 0) : foe.a.trunkPoint(.35).y, hip = (mv.zone == 'head' ? 1.06 : 1) * .97 * this.a.K.hr * this.a.S; return Math.asin(clamp((T - hip) / (this.a.leg * .97), -.4, .9)) / D; }
   update(dt, foe, live) {
@@ -166,7 +166,7 @@ class Fighter {
     this.flip(); this.spend(1.5); const up = { ...STANCE, py: STANCE.py + .045, Fy: .07, By: .07, Fheel: STANCE.Fheel + 16, Bheel: STANCE.Bheel + 10, Fz: STANCE.Fz * .45, Bz: STANCE.Bz * .45 }; this.play([{ p: up, d: .10 }, { p: { ...STANCE }, d: .11 }]); this.script.hop = 1; this.guard = 0;
   }
   interrupt() { if (!this.move) return; const wasLate = this.move.mv.land == 'switch' && this.move.t > this.move.anim.dur * .72; if (wasLate) { this.flip(); } this.play([{ p: { ...STANCE }, d: .30 }]); this.a.aimAt = null; }
-  fallDown(dir, then) { this.interrupt(); this.vel.copy(dir).multiplyScalar(.9); this.down = true; this.play([{ p: full(POSE.sag), d: .20 }, { p: full(POSE.lie), d: .30, fall: 1 }], then); }
+  fallDown(dir, then) { this.fell = G.now; this.interrupt(); this.vel.copy(dir).multiplyScalar(.9); this.down = true; this.play([{ p: full(POSE.sag), d: .20 }, { p: full(POSE.lie), d: .30, fall: 1 }], then); }
   getUp(then) { this.play([{ p: full(POSE.sit), d: .55 }, { p: full(POSE.crouch), d: .5 }, { p: { ...STANCE }, d: .45 }], () => { this.down = false; then?.(); }); }
 }
 
@@ -227,7 +227,7 @@ function enter(then) { // up from the chair, round the box and onto the mat
   after(near.some(x => x) ? 1.65 : .01, () => { F.forEach((f, i) => walk(f, [...(f.pos.clone().sub(spot(i, 0)).dot(spot(i, 1).sub(spot(i, 0))) < .3 ? fromChair(i) : []), mark(i)], null)); when(() => F.every(f => f.pos.x < 1.6), () => { if (G.shot != 'out') return; G.shot = null; tellFoe('cut'); }, 11); when(there, () => { relaxed(false); G.shot = null; tellFoe('cut'); then(); }, 13); });
 }
 function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), d: .2, hold: .25 }, { p: full(POSE.bow), d: .45, hold: .3 }, { p: full(POSE.stand), d: .4 }, { p: { ...STANCE }, d: .35 }])); say('Charyeot · Kyeong-rye', 'Attention, bow'); after(1.95, startRound); }
-function place() { G.clinch = null; F.forEach(f => { f.goto = f.way = f.face = null; }); G.grip = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
+function place() { G.clinch = null; F.forEach(f => { f.goto = f.way = f.face = null; }); G.grip = G.part = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
 function startRound() { G.phase = 'pre'; dress('match'); say('Joon-bi', `Round ${G.match.round}`); refDo(POSE.refReady, .9); after(1, () => { say('Shi-jak!', 'Start', 'go'); refDo(POSE.refGo, .5); sound.voice('go'); live(); }); }
 function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => { f.steps = f.bk = f.cling = 0; f.moved = G.now; }); }
 function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.refOut = false; F.forEach(f => { f.next = null; f.more = []; f.sw = f.dash = 0; f.tell = f.cover = null; f.wish = { f: 0, s: 0 }; }); G.refFace = null; refDo(POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
@@ -270,23 +270,26 @@ const table = () => { const m = G.match; return `<table><thead><tr><th>Round</th
 /* ---------- contact ---------- */
 function resolve(att, def) {
   const m = att.move, mv = m.mv, M = G.match; m.done = 1; const f = att.fwd, target = mv.zone == 'head' ? def.a.headPoint() : def.a.trunkPoint(.35), rel = target.clone().sub(att.pos).setY(0), d = rel.dot(f), lat = Math.abs(rel.dot(V3(f.z, 0, -f.x)));
-  const [lo, best, hi] = mv.reach.map(x => x * att.a.R), ok = d > lo - (mv.push ? .42 : .12) && d < hi && lat < (mv.side ? .5 : .34); sound.whoosh(att.side); if (G.mode == 'fight' && m.id != 'cancel' && rnd() < (ok ? .85 : .3)) sound.shout(0, ok ? 1 : .6);
+  const [lo, best, hi] = mv.reach.map(x => x * att.a.R), ok = d > lo - (mv.push || m.close ? .42 : .12) && d < hi && lat < (mv.side ? .5 : .34); sound.whoosh(att.side); if (G.mode == 'fight' && m.id != 'cancel' && rnd() < (ok ? .85 : .3)) sound.shout(0, ok ? 1 : .6);
   if (G.mode != 'fight' || m.id == 'cancel' || G.phase != 'fight') return; const s = att.side, o = def.side;
   M.attempts[s]++; G.idle = 0; G.warned = false;
   // cancel: a push kick sent upward meets the kick on its way and spoils it (spinning kicks go through)
   const c = def.move; if (G.phase == 'fight' && mv.k && !mv.turn && d < hi + .3 && c?.id == 'cancel' && c.t > c.mv.from && c.t < c.mv.to + .1) { c.used = 1; att.vel.addScaledVector(f, mv.push ? -2.6 : -1.9); att.spr.vz -= 190; sound.hit(.7, true); def.lifts.pop(); M.touch(o);
     const clean = (c.t < .24 ? .16 : .08) * (mv.push ? 1 : .6); pop(o, 'Cancel!', 'Kick spoiled'); if (rnd() < clean + .12 * att.tired) { att.fallDown(f.clone().multiplyScalar(-1), () => att.getUp()); foul(s, 'fall'); } else { att.interrupt(); att.stun = .6; } return; }
+  if (ok && mv.turn && c?.mv.k == 'B' && !c.mv.turn && legOf(att, mv) == legOf(def, c.mv)) { pop(s, 'Same leg', 'Too far: switch feet'); return; } // both kick with the same leg: the turn goes past
   if (!ok || def.down) { if (mv.turn && att.wind < 18 && rnd() < .1) { att.fallDown(f.clone().multiplyScalar(-.3), () => att.getUp()); foul(s, 'fall'); } return; }
   const side = V3(f.z, 0, -f.x).multiplyScalar(-mv.side * att.a.sgn), z = mv.zone; m.contact = () => m.low ? def.a.p.pelvis.clone().multiply(V3(1, .62, 1)).addScaledVector(side, .08) : (z == 'head' ? def.a.headPoint() : def.a.trunkPoint(.35)).addScaledVector(side, z == 'head' ? .10 : .13).addScaledVector(f, z == 'head' ? (mv.side ? 0 : -.09) : mv.side ? -.05 : -.15).add(V3(0, m.id == 'naeryo' ? .08 : 0, 0));
-  m.seen = { side, d, q: 1 - clamp(Math.abs(d - best) / (d > best ? hi - best : best - lo + .12)) };
+  m.seen = { side, d, q: m.close && mv.k ? .6 : 1 - clamp(Math.abs(d - best) / (d > best ? hi - best : best - lo + .12)) };
 }
 // how far the kicking foot (or the fist) really is from the spot it aims at, in the picture on the screen
 function gapNow(att) { const m = att.move, p = att.a.p, k = (m.mv.k == 'F' || !m.mv.k && false) === att.a.sgn > 0 ? 'L' : 'R', c = m.contact(); if (!m.mv.k) return att.a.p['hand' + k].distanceTo(c); const a = p['foot' + k], b = p['toe' + k], ab = b.clone().sub(a), t = clamp(c.clone().sub(a).dot(ab) / ab.lengthSq()); return a.clone().addScaledVector(ab, t).distanceTo(c); }
 // the eye decides, there is no luck in it: the foot arrives on an open body or head, or it does not count
 function judge(att, def) {
   const m = att.move, mv = m.mv, M = G.match, { side, q } = m.seen, s = att.side, o = def.side, f = att.fwd, z = mv.zone; m.seen = null; if (G.phase != 'fight') return; const gap = gapNow(att); if (gap > (mv.k ? .17 : .42) || !mv.k && q < .15) return;
+  if (mv.turn && def.move?.mv.push && !def.move.low && (!def.move.done || def.move.seen)) { pop(o, 'Stopped', 'Push against the turn'); return; } // the straight leg is there first
   if (m.low) { sound.hit(.5); if (G.now - (att.lowAt ?? -99) < 40) return pop(s, 'Too low', 'No points: breathe'); att.lowAt = G.now; att.wind = Math.max(att.wind, 50); att.gasp = false; return foul(s, 'low'); } // a penalty, a moment to breathe, and no second one straight away
-  const pow = mv.pow * (.62 + .45 * q) * lerp(1, .74, att.tired) * att.w.power ** .35, heft = att.w.power / def.w.m ** .5, clash = !!(mv.push && def.move?.mv.push && !m.low), guarded = clash || def.covers(z), weak = !!mv.k && q < .25, away = !!(z == 'trunk' && def.move?.counter && def.move.t > .05 && def.move.t < def.move.mv.impact), hard = pow * heft * (guarded ? .35 : 1), kick = mv.push ? 2.5 : mv.turn ? 2 : 1.1;
+  if (mv.push && def.move?.mv.turn && def.move.t < def.move.anim.dur * .8) { sound.hit(.8, true); M.touch(s); def.booted = G.now; pop(s, 'Push!', 'Stopped the turn'); def.fallDown(f, () => def.getUp()); foul(o, 'fall'); return; }
+  const pow = mv.pow * (.62 + .45 * q) * lerp(1, .74, att.tired) * att.w.power ** .35, heft = att.w.power / def.w.m ** .5, clash = !!(mv.push && def.move?.mv.push && !m.low), guarded = clash || def.covers(z), weak = !!mv.k && q < .25, away = !!(z == 'trunk' && !mv.push && def.move?.counter && def.move.t > .05 && def.move.t < def.move.mv.impact), hard = pow * heft * (guarded ? .35 : 1), kick = mv.push ? 2.5 : mv.turn ? 2 : 1.1;
   if (!away) def.vel.addScaledVector(f, kick * (guarded ? .6 : 1) * pow * heft); if (!mv.push && !away) def.vel.addScaledVector(side, -.4 * pow);
   if (mv.k) { def.booted = G.now; if (mv.push && inside(def.pos.x, def.pos.z) < .8) def.stun = Math.max(def.stun, .3); }
   const sgn = V3(def.fwd.z, 0, -def.fwd.x).dot(side) > 0 ? -1 : 1;
@@ -294,12 +297,12 @@ function judge(att, def) {
   const onOneLeg = def.move && def.move.mv.k && def.move.t < def.move.anim.dur * .8;
   // pushed off balance without a valid point: falling is a penalty for the one who falls
   const slip = () => { if (onOneLeg && mv.push && rnd() < .07) { def.fallDown(f, () => def.getUp()); foul(o, 'fall'); } };
-  if (mv.push) { att.opens = G.now + 1.3; def.bare = G.now + .8; } // the push opens the fight: the arms are busy, the head is open unless it is being covered
+  if (mv.push) { att.opens = G.now + 1.3; } // the push opens the fight: the arms are busy, the head is open unless it is being covered
   if (guarded || away) { sound.hit(.35, true); M.touch(s); pop(o, clash ? 'Both pushed' : away ? 'Turned away' : z == 'head' ? 'Head blocked' : 'Body blocked', ''); slip(); return; }
   const force = ok => Math.round(ok ? 24 + 62 * clamp((pow * att.w.power ** .5 / 1.35 - .5) / .6) + rnd(12) : 5 + rnd(16));
-  // a punch rarely counts: straight and strong, into an opponent who is open because of a kick, and not one of a flurry
+  // a punch rarely counts: a step or two in, then straight and strong; never from chest to chest, and not one of a flurry
   const flurry = !mv.k && G.now - (att.punched ?? -9) < 2.5; if (!mv.k) att.punched = G.now;
-  if (!mv.k && (flurry || q < .6 || att.tired > .5 || !(def.move || def.stun > 0))) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'Touch', 'Not enough power'); return; }
+  if (!mv.k && (flurry || q < .5 || att.tired > .5 || m.gap0 < 1.05 || !m.run)) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'Touch', 'Not enough power'); return; }
   if (weak) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'Touch', 'Not enough power'); return; } // only the edge of the foot
   sound.hit(Math.min(1, .55 + pow * .4), false, z == 'head'); sound.beep(); sound.cheer(z == 'head' || mv.turn ? 1 : 0); if (z == 'head' || mv.turn) { G.slow = .42; G.shake = .5; }
   def.stun = z == 'head' ? .4 : .2; if (def.move) def.interrupt(); def.cover = { z, t: .8 }; if (!mv.push) { def.bare = -9; def.safe = G.now + 8; } else def.safe = Math.max(def.safe, G.now + 1.2); // the arms go up to where it hurt, and the defence closes
@@ -318,7 +321,7 @@ function knockDown(def, dir) { // Art. 17-18: the count always reaches eight
 /* ---------- clinch: chest to chest until one of them kicks out, pushes off, or the referee parts them ---------- */
 function clinch() { G.clinches = (G.clinches || 0) + 1; G.clinch = { t: 0, max: rnd(.9, 1.7), ph: rnd(6), pull: 0 }; F.forEach(f => { f.tell = null; f.cover = null; f.play([{ p: full({ ...POSE.clinch, clx: 9 * f.a.sgn, plx: 3 * f.a.sgn }), d: .17, hold: 1e6 }]); }); }
 function unclinch(push = 0, kicker = null) {
-  G.clinch = null; G.grip = -rnd(2.5, 5); for (const f of F) { if (f.down || f.stun > 0) continue; if (f === kicker) { f.script = null; f.fromPose(); } else f.play([{ p: { ...STANCE }, d: .2 }]); if (push && inside(f.pos.x, f.pos.z) > .9) f.vel.copy(f.fwd).multiplyScalar(-push); }
+  G.clinch = null; G.grip = -rnd(2.5, 5); for (const f of F) { if (f.down || f.stun > 0) continue; if (f === kicker) { f.script = null; f.fromPose(); f.fromGrip = 1; G.part = G.now + 1.1; } else f.play([{ p: { ...STANCE }, d: .2 }]); if (push && inside(f.pos.x, f.pos.z) > .9) f.vel.copy(f.fwd).multiplyScalar(-push); }
 }
 function holdClinch(dt) {
   const c = G.clinch, d = red.pos.clone().sub(blue.pos).setY(0), l = d.length() || .01, near = !blue.busy && !red.busy && l < .74; if (!c) { G.grip = near ? (G.grip || 0) + dt : Math.min(0, (G.grip || 0) + dt); if (G.grip > .1) clinch(); return; }
@@ -326,14 +329,14 @@ function holdClinch(dt) {
   for (const f of F) if (f === red ? !net.on : G.auto) { const h = (c.ai ??= {})[f.side] ??= inside(F[1 - f.side].pos.x, F[1 - f.side].pos.z) > .9 && rnd() < [.3, .16, .06][level()] ? 1 : rnd() < .4 ? -1 : 0; f.raw = c.t > .3 ? h : 0; }
   for (const f of F) if (f.raw < -.5 && F[1 - f.side].raw > .3 && c.t > .2) { const o = F[1 - f.side]; if ((o.cling += dt) > RULES.cling) { unclinch(.6); foul(o.side, 'cling'); } return; } // one lets go, the other hangs on
   for (const f of F) {
-    const cpu = f === red ? !net.on : G.auto; if (cpu ? c.t > .35 && f.wind > 20 && rnd() < dt * .4 : f.next) { unclinch(.5, f); if (cpu) fire(f, F[1 - f.side], rnd() < .5 ? 'naeryo' : rnd() < .5 ? 'jireugi' : 'dollyoHead'); return; }
+    const cpu = f === red ? !net.on : G.auto; if (cpu ? c.t > .35 && f.wind > 20 && rnd() < dt * .4 : f.next) { unclinch(.5, f); if (cpu) fire(f, F[1 - f.side], rnd() < .5 ? 'dollyo' : rnd() < .5 ? 'naeryo' : 'dollyoHead'); return; }
     if (f.raw < -.6 && c.t > .3 && (c.pull += dt) > .12) return unclinch(1.5);
   }
   if (c.t < c.max) return; if (rnd() < .5) return unclinch(1.7); unclinch(.6); stop('Break', .55, () => { refDo(POSE.refReady, .8); toMarks(); after(.6, goOn); });
 }
 
 /* ---------- computer opponent ---------- */
-const LV = [{ think: [1.6, 3.2], see: .30, dodge: .30, block: .3, zone: .62, counter: .06, cancel: .10, acc: .45, rush: .45, combo: .10, trade: .10, cover: .55, spin: .08 }, { think: [1.5, 3.1], see: .15, dodge: .36, block: .42, zone: .8, counter: .10, cancel: .2, acc: .75, rush: .52, combo: .20, trade: .16, cover: .78, spin: .2 }, { think: [1.35, 2.8], see: .10, dodge: .38, block: .44, zone: .9, counter: .2, cancel: .42, acc: 1, rush: .6, combo: .30, trade: .24, cover: .9, spin: .42 }];
+const LV = [{ think: [1.6, 3.2], see: .30, dodge: .30, block: .3, zone: .62, counter: .06, cancel: .10, acc: .45, rush: .45, combo: .10, trade: .10, cover: .55, spin: .12, stop: .12 }, { think: [1.5, 3.1], see: .15, dodge: .36, block: .42, zone: .8, counter: .10, cancel: .2, acc: .75, rush: .52, combo: .20, trade: .16, cover: .78, spin: .3, stop: .32 }, { think: [1.35, 2.8], see: .10, dodge: .38, block: .44, zone: .9, counter: .2, cancel: .42, acc: 1, rush: .6, combo: .30, trade: .24, cover: .9, spin: .55, stop: .6 }];
 function think(me, foe, dt) {
   const ai = me.ai ??= { t: 0, plan: 'range', seen: null, react: 0, side: 1, gT: 0 }, L = LV[level()], d = me.pos.distanceTo(foe.pos) / me.a.R, W = me.wish; ai.t -= dt; ai.gT -= dt; if (me.move && me.canChain() && !ai.ch) { ai.ch = 1; if (rnd() < L.combo * (me.wind > 40 ? 1 : .2) && d < 1.7) { me.chain(me.move.mv.k == 'F' && foe.gz != 'head' && rnd() < (me.move.mv.push ? .9 : .6), foe); reactCover(me, foe); ai.ch = 0; } return; } if (!me.move) ai.ch = 0;
   if (me.tell) { if (me.busy) me.tell = null; else { me.wish = { f: 0, s: 0 }; if ((me.tell.t -= dt) <= 0) { if (me.tell.id) fire(me, foe, me.tell.id); else me.tell = null; } return; } }
@@ -341,7 +344,7 @@ function think(me, foe, dt) {
   if (!me.busy && ai.plan != 'attack' && d > 1.7 && !foe.move && rnd() < dt * .14) { me.switchLegs(); return; }
   if (me.busy) { me.guard = 0; return; } if (me.wasBusy) { me.wasBusy = 0; if (d < 1.55 && (G.grip || 0) >= 0 && rnd() < [.12, .2, .24][level()]) { ai.plan = 'jam'; ai.t = 1; } else if (rnd() < .6) { ai.plan = 'back'; ai.t = rnd(.4, .9); } else { ai.plan = 'range'; ai.t = rnd(.3, .8); } }
   if (foe.move && foe.move !== ai.seen) { ai.seen = foe.move; ai.react = L.see * rnd(.8, 1.3); ai.choice = rnd(); }
-  if (foe.move && ai.react > 0) { ai.react -= dt; if (ai.react <= 0 && foe.move.t < foe.move.mv.impact + .05 && d < 2.3) { const c = ai.choice, fm = foe.move.mv; if (fm.k && !fm.turn && c < L.cancel * (fm.push ? 1 : .3) && me.wind > 15) return fire(me, foe, 'cancel'); if (foe.move.id == 'dollyo' && !me.gasp && rnd() < L.spin) return fire(me, foe, rnd() < .7 ? 'dwichagi' : 'huryeo'); if (c < L.counter * .5) return fire(me, foe, 'cut'); if (c < L.counter * .5 + L.dodge && me.steps < 1) { ai.plan = 'back'; ai.t = .45; me.dash = .22; } else if (c < L.counter * .5 + L.dodge + L.block) { ai.gT = .42; me.gz = rnd() < L.zone ? fm.zone : fm.zone == 'head' ? 'trunk' : 'head'; } } }
+  if (foe.move && ai.react > 0) { ai.react -= dt; if (ai.react <= 0 && foe.move.t < foe.move.mv.impact + .05 && d < 2.3) { const c = ai.choice, fm = foe.move.mv; if (fm.k && !fm.turn && c < L.cancel * (fm.push ? 1 : .3) && me.wind > 15) return fire(me, foe, 'cancel'); if (fm.turn && !me.gasp && me.wind > 12 && rnd() < L.stop * (G.now - foe.fell < 14 ? .15 : 1)) return fire(me, foe, 'cut'); if (foe.move.id == 'dollyo' && openTo(me, foe) && !me.gasp && rnd() < L.spin) return fire(me, foe, rnd() < .7 ? 'dwichagi' : 'huryeo'); if (c < L.counter * .5) return fire(me, foe, 'cut'); if (c < L.counter * .5 + L.dodge && me.steps < 1) { ai.plan = 'back'; ai.t = .45; me.dash = .22; } else if (c < L.counter * .5 + L.dodge + L.block) { ai.gT = .42; me.gz = rnd() < L.zone ? fm.zone : fm.zone == 'head' ? 'trunk' : 'head'; } } }
   if (foe.move && foe.move.done && foe.move !== ai.trade && foe.move.t > foe.move.mv.impact + .10) { ai.trade = foe.move; if (d < 1.7 && me.wind > 25 && rnd() < L.trade * (foe.move.mv.turn ? 1.2 : 1)) return fire(me, foe, d < 1.1 ? (rnd() < .5 ? 'naeryo' : 'dollyoF') : rnd() < .6 ? 'dollyoF' : pick(d)); } // answer at once: both sides trade
   // hit the moment the other side lands
   if (foe.move && foe.move.done && foe.move.t > foe.move.anim.dur * .62 && d < 1.7 && rnd() < L.counter * dt * 7 * (G.match.score[me.side] - G.match.score[foe.side] > 4 ? .3 : 1)) return fire(me, foe, pick(d));
@@ -353,14 +356,18 @@ function think(me, foe, dt) {
   me.guard = ai.gT > 0 ? me.guard + dt : 0; me.raw = W.f;
   if (ai.plan == 'attack' && me.cool <= 0 && d < (rnd() < L.acc ? 1.66 : 2.1)) { const open = foe.guard > .15 ? foe.gz == 'head' ? 'dollyoF' : 'dollyoHead' : G.now - foe.moved > 1.1 ? 'dollyoHead' : null, id = d > 1.42 ? rnd() < .85 ? 'cut' : pick(d) : open && rnd() < L.acc ? open : pick(d); ai.t = rnd(...L.think) * (1 + me.tired); ai.plan = 'range'; if (id == 'cut' || id == 'dollyo') me.tell = { id, t: [.34, .26, .2][level()] }; else fire(me, foe, id); }
 }
-function pick(d) { const r = rnd(), l = level(); if (d < .95) return r < .45 ? 'jireugi' : r < .8 ? 'naeryo' : 'dwichagi'; for (const [k, w] of [['dollyoF', .25], ['dollyo', .20], ['cut', .21], ['dollyoHead', .10], ['hook', .07], ['naeryo', .06], ['dwichagi', .04 + .02 * l], ['huryeo', .015 + .015 * l]]) if ((pick.a = (pick.a ?? r) - w) < 0) { pick.a = undefined; return k; } pick.a = undefined; return 'dollyoF'; }
+function pick(d) { const r = rnd(), l = level(); if (d < .95) return r < .45 ? 'dollyoF' : r < .85 ? 'naeryo' : 'dollyo'; for (const [k, w] of [['dollyoF', .27], ['dollyo', .17], ['cut', .29], ['dollyoHead', .10], ['hook', .07], ['naeryo', .06], ['dwichagi', .02], ['huryeo', .01]]) if ((pick.a = (pick.a ?? r) - w) < 0) { pick.a = undefined; return k; } pick.a = undefined; return 'dollyoF'; }
 const COVER = [.80, .92, .97], OWN = .97; // how often the arms are there in time: the computer by level, and the players' own athletes
 // The athletes defend by themselves: the arms come up against every kick, also in the middle of their own kick, and you can see them.
-// Openings: a turning kick that catches a back leg dollyo, the head right after a push, the head of someone who stands still or only blocks the body, and often someone out of breath.
-// After a point the defence is closed for a while, so the same trick does not work again and again.
+// Openings: a turning kick that catches a back leg dollyo, the second or third kick after a push, one from the clinch when the arms are busy, the head of someone who stands still, and often someone out of breath.
+// After a point the defence is closed for a while, and the same trick needs time before it works again.
 function reactCover(me, foe) {
   const mv = me.move.mv, z = mv.zone, cpu = foe === red ? !net.on : G.auto, shut = foe.safe > G.now; if (!mv.pts || me.move.low || foe.guard > 0 && foe.gz == z || foe.down || foe.caught > G.now || me.pos.distanceTo(foe.pos) > 2.4) return;
-  if (!shut) { if (z == 'head' && (foe.bare > G.now || G.now - foe.moved > 1)) return; if (rnd() > (cpu ? COVER[level()] : OWN) * (foe.gasp ? .7 : 1)) return; }
+  if (!shut) {
+    if (z == 'head' && G.now - foe.moved > 1) return; const m = me.move, n = me.seq || 1, fresh = G.now - foe.fooled > 6; let p = cpu ? COVER[level()] : OWN;
+    if (m.close) { p *= .7; } else if (me.led && n > 1 && fresh && G.now - foe.booted < 1.6) p *= n == 2 ? .7 : .62; else if (n > 2) p *= .93; else if (m.run && (me.move.id == 'dollyoF' || !mv.k)) p *= mv.k ? .9 : .7;
+    if (rnd() > p * (foe.gasp ? .7 : 1)) { foe.fooled = G.now; return; }
+  }
   foe.cover = { z, t: mv.impact + .2 };
 }
 // Over the line: whoever pressed with the body or the hands is at fault; after a kick, or on his own, the one who went out
@@ -392,6 +399,7 @@ function step(dt) {
   if (on) { if (G.auto) think(blue, red, dt); else control(dt); if (net.on) control(dt, red, remote.input); else think(red, blue, dt); } else F.forEach(f => { f.wish = { f: 0, s: 0 }; f.guard = 0; });
   for (const f of F) { f.steer = f.goto && f.base !== STANCE ? f.goto : null; f.last = !f.way?.length; if (f.steer && !f.busy && f.goto.distanceTo(f.pos) < (f.last ? .06 : .32)) { f.goto = f.way?.shift() || null; f.steer = f.goto; f.last = !f.way?.length; } }
   for (const f of F) if (f.goto && !f.busy && f.base === STANCE) { const d = f.goto.clone().sub(f.pos), l = d.length(); if (l > (f.way?.length ? .3 : .05)) { d.multiplyScalar(Math.min(1, l * 3) / l); const c = .8; f.wish = { f: d.dot(f.fwd) * c, s: d.dot(V3(f.fwd.z, 0, -f.fwd.x)) * .9 }; } else f.goto = f.way?.shift() || null; }
+  if (on && G.part && G.now > G.part && !F.some(f => f.move && !f.move.done)) { G.part = 0; if (red.pos.distanceTo(blue.pos) < 1.5) { stop('Break', .55, () => { refDo(POSE.refReady, .8); toMarks(); after(.6, goOn); }); return; } }
   if (on) holdClinch(dt); else if (G.clinch) unclinch(.5);
   if (on && red.pos.distanceTo(blue.pos) < .66) for (const f of F) if (F[1 - f.side].raw > .2 && !F[1 - f.side].move) f.shoved = G.now; // body against body, and the other one presses
   // keep bodies apart
@@ -502,6 +510,10 @@ function hud() {
 }
 function pop(side, a, b) { tellFoe('pop', side, a, b); const e = $('pop' + side); e.innerHTML = ''; const x = document.createElement('b'), y = document.createElement('span'); x.textContent = a; y.textContent = b; e.append(x, y); e.classList.toggle('txt', a.length > 4); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function show(id) { for (const p of document.querySelectorAll('.panel')) p.hidden = p.id != id; document.body.dataset.mode = G.mode; document.body.dataset.panel = id || ''; $('pad').inert = G.mode != 'fight'; }
+const legOf = (f, mv) => (mv.k == 'F') === f.a.sgn > 0 ? 'L' : 'R';
+const openTo = (me, foe) => me.a.sgn !== foe.a.sgn; // one stands with the left foot in front, the other with the right
+const spinFor = (me, foe) => G.phase == 'fight' && !me.busy && openTo(me, foe) && (foe.tell?.id == 'dollyo' || foe.move?.id == 'dollyo' && !foe.move.done), stopFor = (me, foe) => G.phase == 'fight' && !me.busy && !!foe.move?.mv.turn && !foe.move.done;
+const LIT = [['cancel', 1], ['dwichagi', 2], ['huryeo', 2], ['cut', 4]].map(([k, b]) => [document.querySelector(`[data-k=${k}]`), b]); // buttons that light up at the right moment
 const hotFor = (me, foe) => G.phase == 'fight' && !me.busy && !!(foe.tell?.id || foe.move?.mv.k && !foe.move.mv.turn && !foe.move.done);
 let prev = 0;
 // every 50 frames: too slow means fewer pixels; if that brings nothing, the limit is elsewhere and the picture stays sharp
@@ -519,7 +531,7 @@ const tune = () => { const m = G.match, p = G.phase; if (G.mode != 'fight' || !m
 function tickAll(dt) {
   sound.scene(tune());
   venues.tick(G.paused ? 0 : dt); if (G.mode == 'lab') labStep(dt); else if (net.on && remote.pick) remote.picking(dt); else if (net.on && net.side) remote.guest(dt); else if (!G.paused) { if (net.on && !remote.host(dt)) dt = 0; let k = 1; if (G.slow > 0) { G.slow -= dt; k = .38; } const s = dt * k, n = s > .02 ? 2 : 1; for (let i = 0; i < n; i++) step(s / n); }
-  document.body.classList.toggle('scene', !!G.shot && G.mode == 'fight' && G.phase != 'fight'); camera(dt); glow(dt); const seen = G.mode != 'lab'; corner.show(seen); if (seen) corner.update(G.paused ? 0 : dt, cam, G.match?.score); if (G.mode == 'menu' && (cups.stage || remote.pick)) corner.men.forEach((f, i) => { if (cups.stage || /me|op/.test(remote.pick.step) || remote.pick.cup && i) f.a.group.visible = false; }); cups.tick(dt); cups.share(dt); if (G.match) { const c = G.match.clock; $('clk').textContent = c < 10 && c > 0 ? c.toFixed(1) : fmt(c); $('clk').classList.toggle('late', c <= 10); $('hud').classList.toggle('brk', G.phase == 'break' || G.phase == 'count'); F.forEach((f, i) => { const e = $('e' + i); e.style.width = f.wind + '%'; e.className = f.wind < 25 ? 'lo' : f.wind < 50 ? 'md' : ''; }); $('cancel').classList.toggle('hot', net.on && net.side ? remote.hot : hotFor(blue, red)); }
+  document.body.classList.toggle('scene', !!G.shot && G.mode == 'fight' && G.phase != 'fight'); camera(dt); glow(dt); const seen = G.mode != 'lab'; corner.show(seen); if (seen) corner.update(G.paused ? 0 : dt, cam, G.match?.score); if (G.mode == 'menu' && (cups.stage || remote.pick)) corner.men.forEach((f, i) => { if (cups.stage || /me|op/.test(remote.pick.step) || remote.pick.cup && i) f.a.group.visible = false; }); cups.tick(dt); cups.share(dt); if (G.match) { const c = G.match.clock; $('clk').textContent = c < 10 && c > 0 ? c.toFixed(1) : fmt(c); $('clk').classList.toggle('late', c <= 10); $('hud').classList.toggle('brk', G.phase == 'break' || G.phase == 'count'); F.forEach((f, i) => { const e = $('e' + i); e.style.width = f.wind + '%'; e.className = f.wind < 25 ? 'lo' : f.wind < 50 ? 'md' : ''; }); const hot = net.on && net.side ? remote.hot : hotFor(blue, red) + 2 * spinFor(blue, red) + 4 * stopFor(blue, red); for (const [k, bit] of LIT) k.classList.toggle('hot', !!(hot & bit)); }
 }
 
 /* ---------- online: the phone that sent the challenge runs the match, the other one sends its buttons and draws what it gets ---------- */
@@ -589,7 +601,7 @@ const remote = {
   },
   pack() {
     const m = G.match, one = f => { const P = f.out || STANCE, A = f.a.aimAt; return [round(f.pos.x, 3), round(f.pos.z, 3), round(f.head, 3), f.a.sgn, f.down ? 1 : 0, P.floor ? 1 : 0, Math.round(f.wind), ...(P.aim > 0 && A ? [A.x, A.y, A.z].map(v => round(v, 3)) : [0, 0, 0]), ...PK.map(k => round(P[k] || 0, ANG.test(k) ? 1 : 3))]; };
-    return { n: ++this.n, ch: [blue.ch, red.ch], t: round(performance.now() / 1000, 3), f: [one(blue), one(red), one(ref)], p: G.phase, r: Math.ceil(G.t), c: round(m.clock, 1), v: red.cover ? red.cover.z == 'head' ? 2 : 1 : 0, m: [m.score, m.gj, m.won, m.round], h: m.history.map(h => [h.score[0], h.score[1], h.winner, h.how]), e: evs, x: hotFor(red, blue) ? 1 : 0, q: [this.ack, red.move ? red.kn || 0 : 0, red.down || red.stun > 0 || red.goto || red.script && !red.script.hop ? 1 : 0] };
+    return { n: ++this.n, ch: [blue.ch, red.ch], t: round(performance.now() / 1000, 3), f: [one(blue), one(red), one(ref)], p: G.phase, r: Math.ceil(G.t), c: round(m.clock, 1), v: red.cover ? red.cover.z == 'head' ? 2 : 1 : 0, m: [m.score, m.gj, m.won, m.round], h: m.history.map(h => [h.score[0], h.score[1], h.winner, h.how]), e: evs, x: hotFor(red, blue) + 2 * spinFor(red, blue) + 4 * stopFor(red, blue), q: [this.ack, red.move ? red.kn || 0 : 0, red.down || red.stun > 0 || red.goto || red.script && !red.script.hop ? 1 : 0] };
   },
   fromGuest(d) {
     if (d.pk) return this.heardPick(d.pk); if (this.pick) return;
@@ -603,7 +615,7 @@ const remote = {
     if (d.pk) return this.heardPick(d.pk); if (this.pick) { if (!this.pick.heard || !this.pick.ok || !Array.isArray(d.f) || !Array.isArray(d.ch)) return; this.start(1, this.foeName, d.ch[0]); }
     if (!Array.isArray(d.f) || d.f.length != 3 || !d.f.every(q => Array.isArray(q) && q.length == 10 + PK.length)) return; const now = performance.now() / 1000, t = num(d.t, 0, 1e9), o = t - now; this.echo = t; this.off = this.off === null || Math.abs(o - this.off) > 1 ? o : Math.max(o, this.off - .002); this.jit = Math.max(Math.min(.25, this.off - o), this.jit * .985); const gap = this.buf.length ? t - this.buf.at(-1).t : 0; if (gap > 0 && gap < .3) this.iv = lerp(this.iv, gap, .08);
     if (!this.buf.length || t > this.buf.at(-1).t) this.buf.push({ t, f: d.f.map(q => q.map(v => num(v))) }); if (this.buf.length > 30) this.buf.shift();
-    const M = G.match, two = a => [0, 1].map(i => Math.round(num(a?.[i], 0, 999))); if (Array.isArray(d.m)) { const key = JSON.stringify(d.m); Object.assign(M, { score: two(d.m[0]), gj: two(d.m[1]), won: two(d.m[2]), round: Math.round(num(d.m[3], 1, 3)) }); if (key != this.mk) { this.mk = key; hud(); } } M.clock = num(d.c, 0, 600); this.hot = d.x === 1; if (this.own.on && (d.v === 1 || d.v === 2)) red.cover = { z: d.v == 2 ? 'head' : 'trunk', t: .12 };
+    const M = G.match, two = a => [0, 1].map(i => Math.round(num(a?.[i], 0, 999))); if (Array.isArray(d.m)) { const key = JSON.stringify(d.m); Object.assign(M, { score: two(d.m[0]), gj: two(d.m[1]), won: two(d.m[2]), round: Math.round(num(d.m[3], 1, 3)) }); if (key != this.mk) { this.mk = key; hud(); } } M.clock = num(d.c, 0, 600); this.hot = num(d.x, 0, 7) | 0; if (this.own.on && (d.v === 1 || d.v === 2)) red.cover = { z: d.v == 2 ? 'head' : 'trunk', t: .12 };
     if (Array.isArray(d.h)) M.history = d.h.slice(0, 3).map((h, i) => ({ round: i + 1, score: two(h), winner: h?.[2] ? 1 : 0, how: Object.hasOwn(HOW, h?.[3]) ? h[3] : 'pts' }));
     if (['pre', 'fight', 'break', 'count', 'over', 'rest', 'podium'].includes(d.p) && d.p != G.phase) { G.phase = d.p; if (d.p == 'rest') { this.rdy[1] = 0; restUI(); } else if (!$('rest').hidden) show(null); } if (d.p == 'rest') $('restT').textContent = Math.round(num(d.r, 0, 60));
     this.heard(d, now);

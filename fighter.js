@@ -9,7 +9,7 @@ const BI = Object.fromEntries(A.bones.map((n, i) => [n, i]));
 
 /* ---------- one rig and one set of meshes per person ---------- */
 // what the selection screen shows about each athlete; `ar` is the name embroidered on the belt
-const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3, ar: 'أحمد موسى' }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5, ar: 'محمد عبدالحميد' } };
+const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 } };
 export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }));
 // the two hanging ends of the belt: across (0..1), along (0 at the knot, 1 at the tip) and which end (0 waist and knot, 1 and 2 the ends)
 function tails(g) {
@@ -180,10 +180,10 @@ export function mirrorPose(p) { // same physical body seen from the other stance
 
 const FLAP = [['pelvis', 'pelvis', .7, 0], ...['L', 'R'].flatMap(s => [['thigh' + s, 'shin' + s, .55, .02], ['shin' + s, 'foot' + s, .55, .035], ['farm' + s, 'hand' + s, .5, .012]])];
 // gold embroidery on the ends of a black belt: club name on one, the owner's name and one stripe for each dan on the other
-const beltTex = once(id => { const b = BIO[id]; return canvasTex(1024, 256, (x, w, h) => {
-  x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; const from = b.dan * 30 + 44; // the tip is on the left, the knot on the right
-  const line = (t, y, l, r, px) => { x.font = `700 ${px}px "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Tahoma, Arial, sans-serif`; const k = Math.min(1, (r - l) / x.measureText(t).width); x.save(); x.translate((l + r) / 2, y); x.scale(k, 1); x.fillText(t, 0, 0); x.restore(); };
-  line('المحترف تايكواندو', h * .25, 60, w - 200, 78); line(b.ar, h * .75, from + 20, w - 200, 78); for (let i = 0; i < b.dan; i++) x.fillRect(40 + i * 30, h / 2 + 4, 15, h / 2 - 8);
+const beltTex = once(id => { const b = PEOPLE.find(p => p.id == id); return canvasTex(2048, 512, (x, w, h) => {
+  x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; const from = b.dan * 60 + 88; // the tip is on the left, the knot on the right
+  const line = (t, y, l, r) => { x.font = '700 200px "Helvetica Neue", Arial, sans-serif'; const k = Math.min(1, (r - l) / x.measureText(t).width); x.save(); x.translate((l + r) / 2, y); x.rotate(Math.PI); x.scale(k, 1); x.fillText(t, 0, 10); x.restore(); }; // turned round: it reads from the knot down to the tip
+  line('ALMUHTARIF TAEKWONDO', h * .25, 90, w - 330); line(b.name.toUpperCase(), h * .75, from + 30, w - 330); for (let i = 0; i < b.dan; i++) x.fillRect(80 + i * 60, h / 2 + 8, 30, h / 2 - 16);
 }, 0, false); });
 const embroidered = (m, id, worn) => { const was = m.onBeforeCompile, k0 = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.worn = worn; s.uniforms.gold = { value: beltTex(id) };
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 tail; varying vec3 vTail; varying float vHigh; uniform float worn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTail = tail; vHigh = position.y; transformed.z -= worn * .024 * smoothstep(.90, .965, position.y);');

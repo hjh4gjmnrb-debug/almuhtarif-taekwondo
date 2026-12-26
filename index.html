@@ -17,7 +17,7 @@
 
 <section id="pad" aria-label="Controls"><div class="lft"><div id="stick"><div id="nub"></div></div><button id="swap"><b>Switch</b><span>feet</span><kbd>Q</kbd></button></div>
 <div class="btns">
-<button data-k="dollyoHead" class="h"><b>Dollyo</b><span>Head 3</span><kbd>U</kbd></button><button data-k="hook" class="h"><b>Ap Huryeo</b><span>Head 3</span><kbd>Y</kbd></button>
+<button data-k="dollyoHead" class="h"><b>Dollyo</b><span>Head 3</span><kbd>U</kbd></button><button data-k="bakkeso" class="h"><b>Bakkeso</b><span>Head 3</span><kbd>Y</kbd></button>
 <button data-k="naeryo" class="h"><b>Naeryo</b><span>Head 3</span><kbd>I</kbd></button><button data-k="huryeo" class="h t"><b>Hoechuk</b><span>Head 6</span><kbd>O</kbd></button>
 <button data-k="dollyo" class="u"><b>Dollyo</b><span>Back leg 2</span><kbd>J</kbd></button><button data-k="dollyoF" class="u"><b>Dollyo</b><span>Front leg 2</span><kbd>N</kbd></button>
 <button data-k="cut" class="u"><b>Push</b><span>Body 2</span><kbd>K</kbd></button><button data-k="dwichagi" class="u t"><b>Dwi Chagi</b><span>Body 4</span><kbd>L</kbd></button>
@@ -29,7 +29,8 @@
 
 <div id="wait" role="status" hidden>Loading arena…</div>
 <section id="pick" class="panel" hidden><div id="pickL"><div id="tabs" role="tablist"></div>
-<div data-step="me"><label id="nameBox" hidden><span>Your name</span><input type="text" id="name" maxlength="14" autocomplete="given-name" spellcheck="false" placeholder="First name"></label><h2>Choose your athlete</h2><div class="faces" id="athletes"></div></div>
+<div data-step="nm"><h2><label for="name">Who is playing?</label></h2><input type="text" id="name" maxlength="18" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" placeholder="Write your name"><p>This is the player’s own name, not the athlete’s. Everyone sees it in the draw, on the scoreboard and on the podium.</p></div>
+<div data-step="me"><h2>Choose your athlete</h2><div class="faces" id="athletes"></div></div>
 <div data-step="op"><h2>Choose the opponent</h2><div class="faces" id="athletes2" data-foe></div></div>
 <div data-step="co"><h3 id="coYou" class="bar2">Your coach</h3><div class="faces" id="coaches"></div><div id="coFoe"><h3 class="bar2">Opponent’s coach</h3><div class="faces" id="coaches2" data-foe></div></div></div>
 <div data-step="ar"><h2>Choose the arena</h2><div id="ven"></div><small id="venBy"></small><div id="lvlBox"><h3>Computer level</h3><div class="seg" id="lvl"><button data-v="0">Beginner</button><button data-v="1">Medium</button><button data-v="2">Strong</button></div></div></div></div>
@@ -52,7 +53,7 @@
 
 <section id="how" class="panel" hidden><h2>How to play</h2><ul>
 <li><b>Move:</b> push the stick a little to walk, all the way to go faster, or flick it once for a quick hop.</li>
-<li><b>Distance:</b> from far away only the push kick reaches. It opens the fight, then the other kicks can land.</li><li><b>Push first:</b> press Push and then a Dollyo, or two. Sometimes the second kick gets through, sometimes the third, often none.</li><li><b>Counter:</b> when the opponent starts a back leg Dollyo, answer at once with Dwi Chagi or Hoechuk. It works only when you stand with opposite feet in front. With the same foot in front it does not reach, so use Switch feet. The buttons light up at the right moment.</li><li><b>Stop a turn:</b> when the opponent turns for Dwi Chagi or Hoechuk, press Push. They fall and get a penalty.</li><li><b>Punch:</b> start from a distance, step in and punch. It does not count when you stand still or when you are chest to chest.</li><li><b>Chest to chest:</b> a Dollyo can still score under the arms or to the head. After it the referee stops the fight.</li><li><b>Do not run:</b> after two steps back, kick or step in. The third step is a penalty.</li>
+<li><b>Distance:</b> from far away only the push kick reaches. It opens the fight, then the other kicks can land.</li><li><b>Push first:</b> press Push and then a Dollyo, or two. Sometimes the second kick gets through, sometimes the third, often none.</li><li><b>Counter:</b> when the opponent starts a back leg Dollyo, answer at once with Dwi Chagi or Hoechuk. It works only when you stand with opposite feet in front. With the same foot in front it does not reach, so use Switch feet. The buttons light up at the right moment.</li><li><b>Stop a turn:</b> when the opponent turns for Dwi Chagi or Hoechuk, press Push. They fall and get a penalty.</li><li><b>Punch:</b> start from a distance, step in and punch. It does not count when you stand still or when you are chest to chest.</li><li><b>Chest to chest:</b> press Bakkeso when it lights up. The back leg swings from outside to inside onto the head, 3 points. A Dollyo can also score under the arms or to the head. After the kick the referee stops the fight.</li><li><b>Do not run:</b> after two steps back, kick or step in. The third step is a penalty.</li>
 <li><b>Switch feet:</b> puts your back leg in front.</li>
 <li><b>Combos:</b> press head Dollyo three times in a row to kick three times without putting the foot down. After any front-leg kick, press front or head Dollyo to continue.</li>
 <li><b>Block:</b> hold Block Body or Block Head. While you hold it, that place cannot be scored on.</li>

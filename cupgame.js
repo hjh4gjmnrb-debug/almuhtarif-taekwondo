@@ -2,7 +2,7 @@
 import * as THREE from './three.module.min.js';
 import { cup, plan, places } from './cup.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = id => document.getElementById(id), clock = () => performance.now() / 1000, D = Math.PI / 180;
-const STAGE = { q: 'Quarter-final', s: 'Semi-final', f: 'Final' }, stage = m => STAGE[m.id[0]] + (m.id[1] ? ' ' + m.id[1] : ''), WAIT = 8, LATE = 12;
+const STAGE = { r: 'Round of 16, match', q: 'Quarter-final', s: 'Semi-final', f: 'Final' }, stage = m => STAGE[m.id[0]] + (m.id[1] ? ' ' + m.id[1] : ''), WAIT = 8, LATE = 12;
 export function cupGame(g) {
   const { G, F, T, net, remote, corner, el } = g; let note = '', key = '', due = null, last = clock(), saved = 0, home = 0, pod = null;
   const C = {
@@ -18,7 +18,7 @@ export function cupGame(g) {
     /* matches */
     enter(m) {
       const S = cup.S, side = m.a === cup.id ? 0 : 1, P = [cup.who(m.a), cup.who(m.b)], foe = P[1 - side]; if (T.bout?.watch) C.unwatch(); due = null; note = '';
-      T.bout = { id: m.id, side, foe: foe.id, bot: !!foe.x, names: P.map(p => p.n), secs: S.secs, gap: m.id[0] == 'q', since: clock() }; cup.at = m.id; if (cup.live?.id !== m.id) cup.keep({ id: m.id }); T.lvl = foe.x ? 0 : null; g.setVenue(S.hall); remote.pick = null;
+      T.bout = { id: m.id, side, foe: foe.id, bot: !!foe.x, names: P.map(p => p.n), secs: S.secs, gap: /[rq]/.test(m.id[0]), since: clock() }; cup.at = m.id; if (cup.live?.id !== m.id) cup.keep({ id: m.id }); T.lvl = foe.x ? 0 : null; g.setVenue(S.hall); remote.pick = null;
       const old = cup.live?.id === m.id ? cup.live.match : null, go = () => { g.newMatch(); if (old) C.restore(old); };
       if (foe.x) { F.forEach((f, i) => f.wear(P[i].c)); g.cast(P[0].k, P[1].k); g.names(); g.fresh(); document.body.classList.add('net'); F.forEach((f, i) => $('n' + i).parentNode.classList.toggle('own', i == side)); return go(); }
       const began = (s, n, ch) => { remote.pick = { me: P[side].c, coach: P[side].k, foeCoach: foe.k }; remote.start(s, foe.n, foe.c); if (!s && old) C.restore(old); };
@@ -66,17 +66,17 @@ export function cupGame(g) {
       if (!S) return box.replaceChildren(); if (S.st == 'lobby') box.replaceChildren(...C.room(S)); else if (S.st == 'play') box.replaceChildren(C.tree(S)); else box.replaceChildren();
     },
     room(S) {
-      const list = el('div', { id: 'cupList' }, ...Array.from({ length: S.size }, (_, i) => { const p = S.P[i]; if (!p) return el('div', { className: 'none' }, el('b', { textContent: 'Empty' })); const f = el('img', { src: `face_${g.who(p.c) ? p.c : 'ahmed'}.jpg`, alt: '' }); return el('div', { className: p.id === cup.id ? 'me' : '' }, f, el('b', { textContent: p.n }), el('small', { textContent: p.id === cup.id ? 'You' : cup.alive(p.id, 9) ? 'Ready' : 'Away' })); }));
-      const n = S.P.length, p = plan(n), info = n < 3 ? 'At least 3 players are needed.' : `${n} players${p.bot ? ', and 1 beginner computer athlete joins' : ''}${p.byes ? '. 2 online players get a bye' : ''}.`, size = el('div', { className: 'seg' }, ...[4, 8].map(v => { const b = el('button', { textContent: v + ' players', disabled: !cup.boss || n > v }); b.setAttribute('aria-pressed', S.size == v); b.addEventListener('click', () => cup.resize(v)); return b; }));
+      const list = el('div', { id: 'cupList', className: S.size > 8 ? 'many' : '' }, ...Array.from({ length: S.size }, (_, i) => { const p = S.P[i]; if (!p) return el('div', { className: 'none' }, el('b', { textContent: 'Empty' })); const f = el('img', { src: `face_${g.who(p.c) ? p.c : 'ahmed'}.jpg`, alt: '' }); return el('div', { className: p.id === cup.id ? 'me' : '' }, f, el('b', { textContent: p.n }), el('small', { textContent: p.id === cup.id ? 'You' : cup.alive(p.id, 9) ? 'Ready' : 'Away' })); }));
+      const n = S.P.length, p = plan(n), info = n < 3 ? 'At least 3 players are needed.' : `${n} players${p.bot ? ', and 1 beginner computer athlete joins' : ''}${p.byes ? `. ${p.byes} online players get a bye` : ''}.`, size = el('div', { className: 'seg' }, ...[4, 8, 16].map(v => { const b = el('button', { textContent: v + ' players', disabled: !cup.boss || n > v }); b.setAttribute('aria-pressed', S.size == v); b.addEventListener('click', () => cup.resize(v)); return b; }));
       const url = location.origin + location.pathname + '?room=' + cup.code, sh = el('button', { className: 'yes', textContent: 'Share link' }); sh.addEventListener('click', () => g.share(sh, 'Join my taekwondo tournament. Number ' + cup.code, url)); const go = el('button', { id: 'cupGo', className: 'main', textContent: 'Make the draw', disabled: n < 3 }); go.addEventListener('click', () => cup.start());
       return [el('div', { id: 'cupLeft' }, list, el('p', { textContent: info })), el('div', { id: 'cupSide' }, size, el('small', { textContent: 'Tournament number' }), el('b', { className: 'code', textContent: cup.code }), sh, cup.boss ? go : el('p', { textContent: `${cup.who(S.d)?.n || 'The creator'} makes the draw when everyone is here.` }))];
     },
     running: m => m.a && m.b && !m.w && (m.b == 'bot' ? cup.seen.get(m.a)?.m === m.id : [m.a, m.b].every(i => cup.seen.get(i)?.m === m.id)),
     tree(S) {
-      const col = (t, l) => el('div', { className: 'col' }, el('h3', { textContent: t }), el('div', {}, ...l.map(m => {
+      const col = (t, l) => el('div', { className: 'col' + (l[0]?.id[0] == 'r' ? l.length > 4 ? ' r16 wide' : ' r16' : '') }, el('h3', { textContent: t }), el('div', {}, ...l.map(m => {
         const row = i => { const p = cup.who(i), r = el('div', { className: (m.w ? m.w === i ? 'win' : 'out' : '') + (i && i === cup.id ? ' me' : '') }, el('span', { textContent: p ? p.n : '…' })); if (p && !p.x && !p.o && !cup.alive(i, 9)) r.append(el('small', { textContent: 'away' })); if (m.w === i && i) r.append(el('small', { textContent: '✓' })); return r; };
-        const card = el('div', { className: 'bout' }, row(m.a), row(m.b)); if (C.running(m) && m.a !== cup.id && m.b !== cup.id) { const w = el('button', { textContent: 'Watch', className: 'yes' }); w.addEventListener('click', () => { if (!T.bout) C.watch(m); }); card.append(w); } return card; }))), by = c => S.M.filter(m => m.id[0] == c), q = by('q');
-      return el('div', { id: 'tree' }, ...(q.length ? [col('Quarter-finals', q)] : []), col('Semi-finals', by('s')), col('Final', by('f')));
+        const card = el('div', { className: 'bout' }, row(m.a), row(m.b)); if (C.running(m) && m.a !== cup.id && m.b !== cup.id) { const w = el('button', { textContent: 'Watch', className: 'yes' }); w.addEventListener('click', () => { if (!T.bout) C.watch(m); }); card.append(w); } if (m.id[0] == 'r') { const i = q.findIndex(x => x.fa === m.id || x.fb === m.id); card.style.gridArea = `${i + 1} / ${l.length > 4 && q[i]?.fb === m.id ? 2 : 1}`; } return card; }))), by = c => S.M.filter(m => m.id[0] == c), q = by('q'), r = by('r');
+      return el('div', { id: 'tree', className: r.length ? 'four' : '' }, ...(r.length ? [col('Round of 16', r)] : []), ...(q.length ? [col('Quarter-finals', q)] : []), col('Semi-finals', by('s')), col('Final', by('f')));
     },
 
     /* the podium: first in the middle, second beside, and both third places */

@@ -39,6 +39,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - From far only the push kick reaches, and it opens the fight. Dwi chagi and hook shot land as counters to a back leg dollyo, not from far on their own. Spinning head kick is 6 points.
 - Penalties give the opponent 1 point, or 2 in the last 10 seconds: three steps back without a kick, holding on while the other backs away, a low kick (tired athletes kick slow and low), going out, falling. Both holding is no penalty.
 - After kal-yeo nobody controls the athletes: the referee sends them to their places, one metre inside if someone went out, and control returns at kye-sok.
+- During the fight the referee stays at the side and goes round the end of the athletes, never between them (`moveRef` in `game.js`). At kal-yeo he may step in between to stop them, and at kye-sok he steps back facing them before the fight goes on.
 - The water bottle must reach the mouth at every height (`K.lip` in `fighter.js`). The coach claps for points and stands with a raised fist for 3 or more (`joy()` in `corner.js`).
 - The host's phone decides positions, hits and score. The guest only predicts its own athlete. Keep new scenes and messages working on both.
 - Keep it light enough for an iPhone. The picture is drawn as sharp as the screen allows, up to 4K, and `pace()` in `game.js` lowers that when a device is slow.

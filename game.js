@@ -220,8 +220,9 @@ function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), 
 function place() { G.clinch = null; F.forEach(f => { f.goto = f.way = f.face = null; }); G.grip = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
 function startRound() { G.phase = 'pre'; dress('match'); say('Joon-bi', `Round ${G.match.round}`); refDo(POSE.refReady, .9); after(1, () => { say('Shi-jak!', 'Start', 'go'); refDo(POSE.refGo, .5); sound.voice('go'); live(); }); }
 function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => { f.steps = f.bk = f.cling = 0; f.moved = G.now; }); }
-function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; F.forEach(f => { f.next = null; f.more = []; f.sw = f.dash = 0; f.tell = f.cover = null; f.wish = { f: 0, s: 0 }; }); G.refFace = null; refDo(POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
-function resume() { if (!G.match || G.match.ended) return; const go = () => { say('Kye-sok', 'Continue', 'go'); refDo(POSE.refGo, .5); live(); }; F.forEach(f => f.goto = f.way = null); go(); }
+function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.refOut = false; F.forEach(f => { f.next = null; f.more = []; f.sw = f.dash = 0; f.tell = f.cover = null; f.wish = { f: 0, s: 0 }; }); G.refFace = null; refDo(POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
+// Kye-sok: the referee steps back out first, then the fight goes on
+function resume() { if (!G.match || G.match.ended) return; const go = () => { G.refOut = true; say('Kye-sok', 'Continue', 'go'); refDo(POSE.refGo, .7); when(() => refOff() > 1.05, live, 1.2); }; F.forEach(f => f.goto = f.way = null); go(); }
 // after Kal-yeo nobody steers: the referee shows each athlete a place and they walk there; whoever went out comes back one metre inside
 function toMarks(out = null) {
   const into = (p, k) => { for (let i = 0; i < 80 && inside(p.x, p.z) < k; i++) p.multiplyScalar(.97); return p; }, d = red.pos.clone().sub(blue.pos).setY(0); if (d.length() < .05) d.set(0, 0, 1); d.normalize();
@@ -248,7 +249,7 @@ function rest() { // to the corner: sit down, head guard off, water, advice
   when(there, () => { dress('bow'); F.forEach((f, i) => { f.face = spot(i, 3.4, BESIDE); const drink = () => f.play([{ p: full(CORNER.holdW), d: .5, hold: .5 }, { p: full(CORNER.drink), d: .5, hold: rnd(1.2, 1.9) }, { p: full(CORNER.holdW), d: .5, hold: rnd(1.6, 3) }], drink); f.goto = null; f.play([{ p: full(CORNER.rise), d: .45, move: spot(i, .10, BESIDE) }, { p: full(CORNER.sit), d: .45, move: REST[i], hold: .4 }], drink); }); }, 13);
 }
 function finish() {
-  const w = G.match.winner; dress('bow'); place(); ref.reset(0, 0, -Math.PI / 2); blue.head = red.head = -Math.PI / 2; blue.pos.set(0, 0, -.85); red.pos.set(0, 0, .85); F.forEach(f => f.plant()); G.phase = 'podium'; G.noFace = true; relaxed(false); G.skip = null; scene1('seat', null);
+  const w = G.match.winner; dress('bow'); place(); ref.reset(1, 0, -Math.PI / 2); blue.head = red.head = -Math.PI / 2; blue.pos.set(0, 0, -.85); red.pos.set(0, 0, .85); F.forEach(f => f.plant()); G.phase = 'podium'; G.noFace = true; relaxed(false); G.skip = null; scene1('seat', null);
   F.forEach((f, i) => f.play([{ p: full(POSE.stand), d: .01, hold: .3 }, { p: full(POSE.bow), d: .5, hold: .3 }, { p: full(POSE.stand), d: .4, hold: .3 }, { p: full(i == w ? POSE.win : POSE.lose), d: .45, hold: 1e6 }]));
   ref.hold = null; after(1.7, () => { say(w ? 'Hong-seung' : 'Chung-seung', `${title(w)} wins`, w ? 'r' : 'b'); ref.hold = w ? POSE.refWinL : POSE.refWinR; G.refT = 1e6; sound.cheer(2); });
   after(4.4, () => { tellFoe('end', w); ended(w); });
@@ -389,14 +390,30 @@ function step(dt) {
   }
   if (G.phase == 'rest') { G.t -= dt; $('restT').textContent = Math.ceil(Math.max(0, G.t)); if (G.t <= 0 || net.on && remote.rdy[0] && remote.rdy[1]) endRest(); }
 }
-function endRest() { if (G.phase != 'rest') return; show(null); G.phase = 'pre'; G.queue = []; G.match.nextRound(); const w = F.map(f => f.wind), set = () => F.forEach((f, i) => { f.max = 100 - 4 * (G.match.round - 1); f.wind = Math.min(f.max, w[i] + 80); }); set(); hud(); dress('match'); relaxed(true);
+function endRest() { if (G.phase != 'rest') return; show(null); G.phase = 'pre'; G.queue = []; G.match.nextRound(); const w = F.map(f => f.wind), set = () => F.forEach((f, i) => { f.max = 100 - 4 * (G.match.round - 1); f.wind = Math.min(f.max, w[i] + 80); }); set(); hud(); dress('match'); relaxed(true); if (ref.pos.x < 1.4) ref.reset(2, 0, -Math.PI / 2);
   F.forEach((f, i) => { if (f.pos.distanceTo(REST[i]) < .5) f.face = spot(i, 3.4, BESIDE); }); G.skip = () => { G.queue = []; place(); relaxed(false); set(); scene1('seat', null); G.skip = null; startRound(); };
   say(`Round ${G.match.round}`, hint(net.on)); enter(() => { G.skip = null; set(); G.camA = undefined; startRound(); });
 }
+// The referee works from the side, never through the middle: when the athletes have turned, the way back to that side leads round the end of them.
+// Changes `t`, the place to walk to, and says whether it is a way round.
+function refRound(mid, d, side, h, t) {
+  const p = ref.pos.clone().sub(mid).setY(0), a = p.dot(side), b = p.dot(d); if (a > .75 || a > .2 && Math.abs(b) < h * .5) { G.refEnd = 0; return false; }
+  G.refEnd ||= Math.abs(b) > .35 ? Math.sign(b) : mid.dot(d) > 0 ? -1 : 1; const e = G.refEnd;
+  if (b * e > h + .95) t.copy(mid).addScaledVector(d, e * (h + 1.25)).addScaledVector(side, Math.min(1.6, a + 1.2)); // beside the end: on to the right side
+  else t.copy(mid).addScaledVector(d, e * (h + 1.5)).addScaledVector(side, Math.min(a, -1.25)); return true;
+}
+// and he gives way before the fight comes to him
+function refClear(dt) {
+  const d = red.pos.clone().sub(blue.pos).setY(0), l = d.length(); if (G.phase != 'fight' || l > 3.4 || l < .01) return; const k = clamp(ref.pos.clone().sub(blue.pos).dot(d) / l / l, 0, 1), o = ref.pos.clone().sub(blue.pos.clone().addScaledVector(d, k)).setY(0), m = o.length(), want = 1.15;
+  if (m >= want) return; if (m < .05) o.set(d.z, 0, -d.x); ref.pos.addScaledVector(o.normalize(), Math.min(want - m, 2.6 * dt));
+}
+const refOff = () => { const d = red.pos.clone().sub(blue.pos).setY(0), l = d.length() || .01, k = clamp(ref.pos.clone().sub(blue.pos).dot(d) / l / l, 0, 1); return ref.pos.distanceTo(blue.pos.clone().addScaledVector(d, k)); };
+// Short ways are steps with his eyes on the athletes, also when he steps back at Kye-sok.
 function moveRef(dt) {
   if (G.phase == 'podium' || G.mode == 'menu') { ref.wish = { f: 0, s: 0 }; ref.steer = null; ref.update(dt, null); return; }
-  const away = G.phase == 'rest' || F.some(f => f.base !== STANCE && (f.goto || f.face)), mid = away ? V3() : blue.pos.clone().add(red.pos).multiplyScalar(.5), d = away ? V3(0, 0, 1) : red.pos.clone().sub(blue.pos).setY(0).normalize(), side = V3(d.z, 0, -d.x), t = mid.clone().addScaledVector(side, G.phase == 'count' ? 1.5 : 2.0), spotRef = t.clone(), e = t.sub(ref.pos).setY(0), l = e.length();
-  const at = G.refFace == null ? mid : F[G.refFace].pos, fake = { pos: at, a: { headPoint: () => at.clone().setY(1.4) } }; if (l > .22) e.multiplyScalar(Math.min(.9, l) / l); else e.set(0, 0, 0); const far = ref.steer ? .3 : G.phase == 'fight' ? 2.2 : 1.1; ref.steer = l > far && !ref.busy ? spotRef : null; ref.last = true; ref.wish = { f: e.dot(ref.fwd) * .8, s: e.dot(V3(ref.fwd.z, 0, -ref.fwd.x)) * .9 }; ref.update(dt, fake);
+  const away = G.phase == 'rest' || F.some(f => f.base !== STANCE && (f.goto || f.face)), mid = away ? V3() : blue.pos.clone().add(red.pos).multiplyScalar(.5), d = away ? V3(0, 0, 1) : red.pos.clone().sub(blue.pos).setY(0).normalize(), side = V3(d.z, 0, -d.x), gap = blue.pos.distanceTo(red.pos), fell = blue.down || red.down, into = G.phase == 'break' && !G.refOut && !fell,
+    t = mid.clone().addScaledVector(side, G.phase == 'count' ? 1.5 : into ? gap > 1.5 ? .35 : .8 : 2.0), round = (!into || gap < 1.3) && gap < 3.4 && !away && refRound(mid, d, side, gap / 2, t), spotRef = t.clone(), e = t.sub(ref.pos).setY(0), l = e.length();
+  const at = G.refFace == null ? mid : F[G.refFace].pos, fake = { pos: at, a: { headPoint: () => at.clone().setY(1.4) } }; if (l > .22) e.multiplyScalar(Math.min(.9, l) / l); else e.set(0, 0, 0); const far = !round && (G.phase == 'fight' || G.phase == 'break') ? 3.5 : ref.steer ? .3 : round ? 1.2 : 1.1; ref.steer = l > far && !ref.busy ? spotRef : null; ref.last = true; ref.wish = { f: e.dot(ref.fwd) * .8, s: e.dot(V3(ref.fwd.z, 0, -ref.fwd.x)) * .9 }; refClear(dt); ref.update(dt, fake);
 }
 const camAt = V3(0, 1, 0), lab = { yaw: -90, id: 'dollyo', sp: .5, t: 0, wait: 0, drag: null, play: true };
 const near = n => { if (Math.abs(cam.near - n) > .02) { cam.near = n; cam.updateProjectionMatrix(); } };

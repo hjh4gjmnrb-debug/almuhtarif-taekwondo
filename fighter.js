@@ -182,7 +182,7 @@ const FLAP = [['pelvis', 'pelvis', .7, 0], ...['L', 'R'].flatMap(s => [['thigh' 
 // gold embroidery on the ends of a black belt: club name on one, the owner's name and one stripe for each dan on the other
 const beltTex = once(id => { const b = PEOPLE.find(p => p.id == id); return canvasTex(2048, 512, (x, w, h) => {
   x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; const from = b.dan * 60 + 88; // the tip is on the left, the knot on the right
-  const line = (t, y, l, r) => { x.font = '700 200px "Helvetica Neue", Arial, sans-serif'; const k = Math.min(1, (r - l) / x.measureText(t).width); x.save(); x.translate((l + r) / 2, y); x.rotate(Math.PI); x.scale(k, 1); x.fillText(t, 0, 10); x.restore(); }; // turned round: it reads from the knot down to the tip
+  const line = (t, y, l, r) => { x.font = '700 150px "Helvetica Neue", Arial, sans-serif'; const k = Math.min(1, (r - l) / x.measureText(t).width); x.save(); x.translate((l + r) / 2, y); x.rotate(Math.PI); x.scale(k, 1); x.fillText(t, 0, 8); x.restore(); }; // turned round: it reads from the knot down to the tip
   line('ALMUHTARIF TAEKWONDO', h * .25, 90, w - 330); line(b.name.toUpperCase(), h * .75, from + 30, w - 330); for (let i = 0; i < b.dan; i++) x.fillRect(80 + i * 60, h / 2 + 8, 30, h / 2 - 16);
 }, 0, false); });
 const embroidered = (m, id, worn) => { const was = m.onBeforeCompile, k0 = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.worn = worn; s.uniforms.gold = { value: beltTex(id) };

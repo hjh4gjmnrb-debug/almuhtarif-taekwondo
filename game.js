@@ -175,7 +175,7 @@ const canvas = $('view'), R = new THREE.WebGLRenderer({ canvas, antialias: true,
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .1, 130), venues = buildVenues(R, { Fighter, MOVES, full, STANCE, POSE, CORNER, bones: 21 }), arena = buildArena(scene, R, { sign, banner, side }, venues);
 const cfg = { level: 1, secs: 120, final: false, me: 'ahmed', op: 'mohammed', coach: 'hameed', opCoach: 'raheem', venue: 'hall' }; try { Object.assign(cfg, JSON.parse(localStorage.tkd2 || '{}')); } catch { }
-const who = id => PEOPLE.find(p => p.id == id), first = id => who(id).name.split(' ')[0]; if (!who(cfg.me)) cfg.me = 'ahmed'; if (!who(cfg.op)) cfg.op = 'mohammed';
+const who = id => PEOPLE.find(p => p.id == id); if (!who(cfg.me)) cfg.me = 'ahmed'; if (!who(cfg.op)) cfg.op = 'mohammed';
 const trainer = id => COACHES.find(c => c.id == id), kilos = id => `-${who(id).kg} kg`; if (!trainer(cfg.coach)) cfg.coach = 'hameed'; if (!trainer(cfg.opCoach)) cfg.opCoach = 'raheem'; if (!VENUES.some(v => v.id == cfg.venue)) cfg.venue = 'hall';
 const blue = new Fighter(scene, 0, { kit: 'blue', ch: cfg.me }), red = new Fighter(scene, 1, { kit: 'red', ch: cfg.op }); blue.ch = cfg.me; red.ch = cfg.op;
 const ref = new Fighter(scene, 2, { cloth: '#f4f5f7', collar: '#e6e8ec', shoes: '#f4f5f7', official: true }); ref.base = full(POSE.ref);
@@ -208,7 +208,7 @@ const dress = d => { tellFoe('dress', d); wearAll(d); }, wearAll = d => F.forEac
 const scene1 = (name, shot) => { tellFoe('cor', name); G.shot = shot === undefined ? name : shot; G.shotT = 0; corner.play(name); };
 const relaxed = on => F.forEach(f => { f.base = on ? full(POSE.stand) : STANCE; f.face = f.way = null; }), walk = (f, way, look) => { f.script = null; f.goto = way[0]; f.way = way.slice(1); f.face = look; }, when = (test, f, max) => { const go = t => after(.08, () => test() || t <= 0 ? f() : go(t - .08)); go(max); };
 const facing = f => !f.face || Math.abs(wrap((Math.atan2(f.face.x - f.pos.x, f.face.z - f.pos.z) - f.head) / D)) < 10, there = () => F.every(f => !f.goto && facing(f)), mark = i => V3(0, 0, i ? RULES.start : -RULES.start), hint = net => net ? '' : 'Tap the screen to skip';
-function versus() { // who fights whom, from which corner
+function versus() { names(); // who fights whom, from which corner
   const e = $('vs'); F.forEach((f, i) => { const [n, k, c] = e.querySelectorAll('div')[i].children; n.replaceChildren(...title(i).split(' ').flatMap((w, j) => j ? [document.createElement('br'), w] : [w])); k.textContent = kilos(f.ch); c.textContent = trainer(corner.men[i].ch).name; }); e.hidden = false; clearTimeout(versus.t); versus.t = setTimeout(() => e.hidden = true, 2450);
 }
 function confetti() { const p = $('party'), h = p.clientHeight + 40; p.replaceChildren(...Array.from({ length: 46 }, (_, i) => { const e = document.createElement('i'); e.style.cssText = `left:${rnd(100)}%;background:${['#1f56f0', '#dc1f2e', '#fff', '#ffcf3f'][i % 4]};--h:${h}px;--x:${rnd(-60, 60)}px;--t:${rnd(2, 3.6)}s;--d:${rnd(1.2)}s`; return e; })); setTimeout(() => p.replaceChildren(), 5200); }
@@ -458,7 +458,7 @@ function camera(dt) {
   const pk = G.mode == 'menu' && remote.pick, all = !pk || pk.step != 'me' && pk.step != 'op', mine = pk ? pk.side : 0; F.forEach((f, i) => f.a.group.visible = pk?.cup ? !i : all || pk.step == 'op' || i == mine);
   if (pk) { // the chosen people beside the faces: one athlete, both athletes, then with the coaches; room for the details on the right
     const half = Math.tan(cam.fov / 2 * D), side = pk.step == 'me' ? [(mine ? .55 : -.55) + .42, .86] : pk.step == 'op' ? (document.getElementById('pickR').offsetWidth < 390 ? [.72, 1.72] : [.42, 1.42]) : pk.cup ? [-.92, 1] : [0, 1.75], to = G.pick ??= [...side, 0]; side.forEach((v, i) => to[i] = lerp(to[i], v, Math.min(1, dt * 6)));
-    const w = Math.max(1.16 / half, to[1] / (half * wide())), a = Math.sin(G.now2 = (G.now2 || 0) + dt * .22) * .05; cam.position.set(-w * Math.cos(a), 1.3, to[0] + w * Math.sin(a)); camAt.set(0, .98, to[0]); cam.lookAt(camAt); arena.key.target.position.set(0, 0, 0); arena.key.position.set(-4, 7, 2.5); F.forEach(f => f.a.look = cam.position); return;
+    const tall = Math.max(...F.filter(f => f.a.group.visible).map(f => f.a.S)) * 1.8, up = Math.max(0, tall - 1.7), w = Math.max((1.16 + up * .75) / half, to[1] / (half * wide())), a = Math.sin(G.now2 = (G.now2 || 0) + dt * .22) * .05; cam.position.set(-w * Math.cos(a), 1.3, to[0] + w * Math.sin(a)); camAt.set(0, .98 + up * .75, to[0]); cam.lookAt(camAt); arena.key.target.position.set(0, 0, 0); arena.key.position.set(-4, 7, 2.5); F.forEach(f => f.a.look = cam.position); return;
   } G.pick = null;
   if (G.mode == 'menu') { // the line-up in front of the hall, with a slow drift
     const half = Math.tan(cam.fov / 2 * D), w = Math.max(5.2, (corner.name == 'line' ? 1.75 : 1.2) / (half * wide()) + .3), a = Math.sin(G.now2 = (G.now2 || 0) + dt * .22) * .16; cam.position.set(-w * Math.cos(a), 1.35, w * Math.sin(a)); camAt.set(0, .93, 0); cam.lookAt(camAt); arena.key.target.position.set(0, 0, 0); arena.key.position.set(-4, 7, 2.5); F.forEach(f => f.a.look = cam.position); return;
@@ -638,7 +638,7 @@ const remote = {
 };
 // one side opens a room and passes on its number (or the ready link); the other types it
 let netNote = ''; const FULL = 'This room already has two players. Create another room.', named = () => { const n = $('name').value.replace(/\s+/g, ' ').trim().slice(0, 18); if (!n) { $('pickMsg').textContent = 'Write your name first.'; $('name').focus(); return false; } cfg.nick = n; save(); return true; }, linkCode = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 5);
-const nick = () => first(cfg.me), digits = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/\D/g, '').slice(0, 5);
+const nick = () => who(cfg.me).name, digits = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/\D/g, '').slice(0, 5);
 function online(msg = '') { show('net'); netNote = msg; roster(); }
 function meet(code, host) {
   netNote = ''; sound.unlock(); window.SCREEN.full();

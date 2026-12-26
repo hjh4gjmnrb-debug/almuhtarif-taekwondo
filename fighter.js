@@ -9,7 +9,7 @@ const BI = Object.fromEntries(A.bones.map((n, i) => [n, i]));
 
 /* ---------- one rig and one set of meshes per person ---------- */
 // what the selection screen shows about each athlete; `ar` is the name embroidered on the belt
-const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 } };
+const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 } };
 export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }));
 // the two hanging ends of the belt: across (0..1), along (0 at the knot, 1 at the tip) and which end (0 waist and knot, 1 and 2 the ends)
 function tails(g) {
@@ -204,7 +204,7 @@ export class Athlete {
   bodyReal(look) {
     const id = look.ch || 'ref', T = REAL, two = THREE.DoubleSide, add = (n, m) => this.piece(n, m), nrm = (t, k = 1) => ({ normalMap: T[t], normalScale: new THREE.Vector2(k, k) });
     if (look.coach) return this.bodyCoach(look, id, T, add, nrm);
-    this.eyes = []; this.skin = living(mat({ map: T[id + '_b'], roughness: .55 })); add('skin', this.skin); add('head', living(mat({ map: T[id + '_c'], ...nrm(id + '_n', .9), roughness: .50 }), T[id + '_m'])); this.hairOn = { value: 1 }; if (this.K.GEO.fur) this.fur.real = hairShells(T, id, this.hairOn, { ahmed: 1.7, mohammed: 1.6 }[id] || 1).map(m => { const o = new THREE.SkinnedMesh(this.K.GEO.fur, m); o.bind(this.skel, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; this.group.add(o); return o; }); add('glasses', mat({ color: '#0b0b0d', roughness: .22 }));
+    this.eyes = []; this.skin = living(mat({ map: T[id + '_b'], roughness: .55 })); add('skin', this.skin); add('head', living(mat({ map: T[id + '_c'], ...nrm(id + '_n', .9), roughness: .50 }), T[id + '_m'])); this.hairOn = { value: 1 }; if (this.K.GEO.fur) this.fur.real = hairShells(T, id, this.hairOn, { ahmed: 1.7, mohammed: 1.6, alhooti: 1.9 }[id] || 1).map(m => { const o = new THREE.SkinnedMesh(this.K.GEO.fur, m); o.bind(this.skel, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; this.group.add(o); return o; }); add('glasses', mat({ color: '#0b0b0d', roughness: .22 }));
     this.lag = A.bones.map(() => V3()); this.flap = {}; const cloth = woven(mat({ color: '#eceef2', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .72, side: two }), this.lag); if (!look.official) add('belt', overSkirt(embroidered(woven(mat({ color: '#101012', map: T.cloth_ao, normalMap: weaveTex, normalScale: new THREE.Vector2(.25, .25), roughness: .62, side: two }), this.lag), id, this.worn = { value: 0 }))); if (look.official) return this.uniform(T, id, add, nrm, cloth); add('cloth', cloth); add('clothV', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); 
     this.pad = mat({ color: '#f2f3f5', roughness: .5, side: two }); add('glove', this.pad);
     // electronic foot sensors: white padded panels over the instep and across the front of the ankle, grey stretch sides and ankle band, open toes and heel

@@ -1,7 +1,7 @@
 // WT Competition Rules & Interpretation, in force 1 November 2026: best-of-three match (Art. 7, 12, 14, 15.5, 16).
 export const RULES = { rounds: 3, need: 2, roundSecs: 120, restSecs: 60, gap: 15, gjLoss: 5, late: 10, idle: 3, start: 1, alert: .6, area: 8, steps: 3, step: .55, cling: .7, back: 1 };
 export const FOULS = {
-  boundary: { en: 'Out of bounds' }, fall: { en: 'Falling down' }, avoid: { en: 'Three steps back' }, cling: { en: 'Holding on' },
+  boundary: { en: 'Out of bounds' }, fall: { en: 'Falling down' }, avoid: { en: 'Three steps back' }, cling: { en: 'Holding on' }, push: { en: 'Pushing out' },
   idle: { en: 'No attack' }, air: { en: 'Leg up without kicking' }, low: { en: 'Kick below the belt' },
 };
 export class Match {

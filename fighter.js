@@ -8,7 +8,23 @@ export const wrap = a => { a = (a + 180) % 360; return a < 0 ? a + 180 : a - 180
 const BI = Object.fromEntries(A.bones.map((n, i) => [n, i]));
 
 /* ---------- one rig and one set of meshes per person ---------- */
-export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70 }));
+// what the selection screen shows about each athlete; `ar` is the name embroidered on the belt
+const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3, ar: 'أحمد موسى' }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5, ar: 'محمد عبدالحميد' } };
+export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }));
+// the two hanging ends of the belt: across (0..1), along (0 at the knot, 1 at the tip) and which end (0 waist and knot, 1 and 2 the ends)
+function tails(g) {
+  const P = g.attributes.position, I = g.index, n = P.count, up = Array.from({ length: n }, (_, i) => i), top = i => { while (up[i] != i) i = up[i] = up[up[i]]; return i; }, seen = {}, out = new Float32Array(n * 3), parts = {};
+  for (let i = 0; i < n; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(4)).join(); if (k in seen) up[top(i)] = top(seen[k]); else seen[k] = i; }
+  for (let i = 0; i < I.count; i += 3) { up[top(I.getX(i))] = top(I.getX(i + 1)); up[top(I.getX(i + 1))] = top(I.getX(i + 2)); }
+  for (let i = 0; i < n; i++) (parts[top(i)] ??= []).push(i);
+  for (const v of Object.values(parts)) {
+    const by = [...v].sort((a, b) => P.getY(a) - P.getY(b)); if (P.getY(by[0]) > .85) continue;
+    const mid = l => l.reduce((s, i) => [s[0] + P.getX(i) / l.length, s[1] + P.getY(i) / l.length], [0, 0]), m = Math.max(6, v.length * .06 | 0), lo = mid(by.slice(0, m)), hi = mid(by.slice(-m)), L = Math.hypot(lo[0] - hi[0], lo[1] - hi[1]), dx = (lo[0] - hi[0]) / L, dy = (lo[1] - hi[1]) / L;
+    const at = v.map(i => { const x = P.getX(i) - hi[0], y = P.getY(i) - hi[1]; return [x * -dy + y * dx, x * dx + y * dy]; }), r = q => { const l = at.map(a => a[q]); return [Math.min(...l), Math.max(...l)]; }, [a0, a1] = r(0), [b0, b1] = r(1);
+    v.forEach((i, k) => out.set([(at[k][0] - a0) / (a1 - a0), (at[k][1] - b0) / (b1 - b0), lo[0] < 0 ? 1 : 2], i * 3));
+  }
+  return new THREE.BufferAttribute(out, 3);
+}
 const RIGS = {}, attrs = new Map();
 function rig(id) {
   if (RIGS[id]) return RIGS[id]; const C = A.chars[id], J = {}, GEO = {}; for (const k in C.joints) J[k] = V3(...C.joints[k]);
@@ -17,7 +33,7 @@ function rig(id) {
     const p = C.pieces[n], g = new THREE.BufferGeometry(), pos = new Float32Array(p.n * 3), q = new Int16Array(BIN, p.pos, p.n * 3); for (let i = 0; i < pos.length; i++) pos[i] = q[i] / 15000;
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', at(Int16Array, p.nor, p.n, 3, true)); g.setAttribute('uv', at(Uint16Array, p.uv, p.n, 2, true)); g.setAttribute('skinIndex', at(Uint8Array, p.si, p.n, 4)); g.setAttribute('skinWeight', at(Uint8Array, p.sw, p.n, 4, true));
     if (n == 'skin') { const col = new Float32Array(p.n * 3), c8 = new Uint8Array(BIN, p.col, p.n * 3); for (let i = 0; i < col.length; i++) col[i] = Math.pow(c8[i] / 255 * 1.05, 1.6); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
-    g.setIndex(new THREE.BufferAttribute(new Uint16Array(BIN, p.idx, p.ni), 1)); GEO[n] = g;
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(BIN, p.idx, p.ni), 1)); GEO[n] = g; if (n == 'belt') g.setAttribute('tail', tails(g));
   }
   const REST = {}, off = (a, b) => J[b].clone().sub(J[a]);
   for (const s of ['L', 'R']) {
@@ -163,8 +179,17 @@ export function mirrorPose(p) { // same physical body seen from the other stance
 }
 
 const FLAP = [['pelvis', 'pelvis', .7, 0], ...['L', 'R'].flatMap(s => [['thigh' + s, 'shin' + s, .55, .02], ['shin' + s, 'foot' + s, .55, .035], ['farm' + s, 'hand' + s, .5, .012]])];
-// belt tails: tested for depth 4.5 cm nearer to the camera, so the moving skirt never swallows them
-const overSkirt = m => { const was = m.onBeforeCompile, k0 = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix * vec4(mvPosition.xyz * (1. - .045 * (1. - smoothstep(.985, 1.005, position.y)) / length(mvPosition.xyz)), 1.);'); }; m.customProgramCacheKey = () => k0 + 'tails'; return m; };
+// gold embroidery on the ends of a black belt: club name on one, the owner's name and one stripe for each dan on the other
+const beltTex = once(id => { const b = BIO[id]; return canvasTex(1024, 256, (x, w, h) => {
+  x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; const from = b.dan * 30 + 44; // the tip is on the left, the knot on the right
+  const line = (t, y, l, r, px) => { x.font = `700 ${px}px "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Tahoma, Arial, sans-serif`; const k = Math.min(1, (r - l) / x.measureText(t).width); x.save(); x.translate((l + r) / 2, y); x.scale(k, 1); x.fillText(t, 0, 0); x.restore(); };
+  line('المحترف تايكواندو', h * .25, 60, w - 200, 78); line(b.ar, h * .75, from + 20, w - 200, 78); for (let i = 0; i < b.dan; i++) x.fillRect(40 + i * 30, h / 2 + 4, 15, h / 2 - 8);
+}, 0, false); });
+const embroidered = (m, id, worn) => { const was = m.onBeforeCompile, k0 = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.worn = worn; s.uniforms.gold = { value: beltTex(id) };
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 tail; varying vec3 vTail; varying float vHigh; uniform float worn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTail = tail; vHigh = position.y; transformed.z -= worn * .024 * smoothstep(.90, .965, position.y);');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTail; varying float vHigh; uniform float worn; uniform sampler2D gold;').replace('#include <map_fragment>', '#include <map_fragment>\nif (worn > .5 && (vTail.z < .5 || vHigh > .99)) discard; if (vTail.z > .5) { float g = texture2D(gold, vec2(1. - vTail.y, (vTail.z < 1.5 ? 1. : .5) - vTail.x * .5)).r; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .50, .09), g); }'); }; m.customProgramCacheKey = () => k0 + 'gold'; return m; };
+// belt tails: tested for depth 4.5 cm nearer to the camera, so the moving skirt never swallows them; under the protector that ends at its lower edge
+const overSkirt = m => { const was = m.onBeforeCompile, k0 = m.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix * vec4(mvPosition.xyz * (1. - .045 * (1. - smoothstep(mix(.985, .915, worn), mix(1.005, .96, worn), position.y)) / length(mvPosition.xyz)), 1.);'); }; m.customProgramCacheKey = () => k0 + 'tails'; return m; };
 export class Athlete {
   constructor(scene, look) {
     const K = this.K = rig(look.ch || 'ref'), J = K.J, C = K.C; this.S = K.S; this.leg = (K.L.t + K.L.s) * K.S; this.R = lerp(this.leg / .9 / (C.lg || 1) * (C.lg ? 1.036 : 1), 1, .25) + (C.lg ? .035 : 0); /* reach against the 1.80 m body the kicks were written for */ this.scene = scene;
@@ -180,7 +205,7 @@ export class Athlete {
     const id = look.ch || 'ref', T = REAL, two = THREE.DoubleSide, add = (n, m) => this.piece(n, m), nrm = (t, k = 1) => ({ normalMap: T[t], normalScale: new THREE.Vector2(k, k) });
     if (look.coach) return this.bodyCoach(look, id, T, add, nrm);
     this.eyes = []; this.skin = living(mat({ map: T[id + '_b'], roughness: .55 })); add('skin', this.skin); add('head', living(mat({ map: T[id + '_c'], ...nrm(id + '_n', .9), roughness: .50 }), T[id + '_m'])); this.hairOn = { value: 1 }; if (this.K.GEO.fur) this.fur.real = hairShells(T, id, this.hairOn, id == 'ahmed' ? 1.7 : 1).map(m => { const o = new THREE.SkinnedMesh(this.K.GEO.fur, m); o.bind(this.skel, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; this.group.add(o); return o; }); add('glasses', mat({ color: '#0b0b0d', roughness: .22 }));
-    this.lag = A.bones.map(() => V3()); this.flap = {}; const cloth = woven(mat({ color: '#eceef2', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .72, side: two }), this.lag); add('belt', overSkirt(woven(mat({ color: '#101012', map: T.cloth_ao, normalMap: weaveTex, normalScale: new THREE.Vector2(.25, .25), roughness: .62, side: two }), this.lag))); if (look.official) return this.uniform(T, id, add, nrm, cloth); add('cloth', cloth); add('clothV', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); 
+    this.lag = A.bones.map(() => V3()); this.flap = {}; const cloth = woven(mat({ color: '#eceef2', map: T.cloth_ao, ...nrm('cloth_n', 1.2), roughness: .72, side: two }), this.lag); if (!look.official) add('belt', overSkirt(embroidered(woven(mat({ color: '#101012', map: T.cloth_ao, normalMap: weaveTex, normalScale: new THREE.Vector2(.25, .25), roughness: .62, side: two }), this.lag), id, this.worn = { value: 0 }))); if (look.official) return this.uniform(T, id, add, nrm, cloth); add('cloth', cloth); add('clothV', cloth); add('collar', mat({ color: look.official ? '#dfe1e5' : '#141416', roughness: .85, side: two })); 
     this.pad = mat({ color: '#f2f3f5', roughness: .5, side: two }); add('glove', this.pad);
     // electronic foot sensors: white padded panels over the instep and across the front of the ankle, grey stretch sides and ankle band, open toes and heel
     add('sock', rest(mat({ color: '#ffffff', ...nrm('cloth_n', .4), roughness: .62, side: two }), 'sensor', `if (q.z < -.048 && q.y < .052) discard;
@@ -229,7 +254,7 @@ export class Athlete {
   // 'match' full gear, 'bow' everything but the head guard, 'dobok' uniform and belt only
   dress(d) {
     if (this.coach) return;
-    const P = this.parts, on = (n, v) => { if (P[n]) P[n].visible = v; }, m = this.kit && d == 'match', g = this.kit && d != 'dobok'; if (this.real) { if (this.official) return; for (const n of ['vest', 'trim', 'vlogo', 'glove', 'sock']) on(n, g); on('helmet', m); on('clothV', g); on('cloth', !g); this.hairOn.value = m ? 0 : 1; return; } on('gear', m); on('hair', !m); for (const s of this.fur.hair || []) s.visible = !m; on('hogu', g); on('strap', g); on('sock', g || !this.kit);
+    const P = this.parts, on = (n, v) => { if (P[n]) P[n].visible = v; }, m = this.kit && d == 'match', g = this.kit && d != 'dobok'; if (this.real) { if (this.official) return; for (const n of ['vest', 'trim', 'vlogo', 'glove', 'sock']) on(n, g); on('helmet', m); on('clothV', g); on('cloth', !g); this.worn.value = g ? 1 : 0; this.hairOn.value = m ? 0 : 1; return; } on('gear', m); on('hair', !m); for (const s of this.fur.hair || []) s.visible = !m; on('hogu', g); on('strap', g); on('sock', g || !this.kit);
     for (const n of ['belt', 'tails']) on(n, !g); on('badge', !g && !this.official); P.glove.material = g ? this.pad : this.skin; if (this.official) { on('skirt', false); on('tails', false); on('sock', true); }
   }
   dispose() { this.scene.remove(this.group); for (const m of [...Object.values(this.parts), ...Object.values(this.fur).flat(), ...this.eyes]) { if (this.eyes.includes(m)) m.geometry.dispose(); m.material.dispose(); } this.skel.dispose(); }
@@ -280,7 +305,7 @@ export class Athlete {
       p['toe' + side].copy(OFF['heel' + side]).negate().applyQuaternion(pq).add(p['foot' + side]);
       const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ')); q['toe' + side].copy(pq).slerp(flat, (1 - kw) * .9);
     }
-    A.bones.forEach((n, i) => { p[n].sub(this.root).multiplyScalar(this.S).add(this.root); this.bones[i].matrixWorld.compose(p[n], q[n], one.setScalar(this.S)); });
+    A.bones.forEach((n, i) => { p[n].sub(this.root).multiplyScalar(this.S).add(this.root); if (this.lift) p[n].y += this.lift; this.bones[i].matrixWorld.compose(p[n], q[n], one.setScalar(this.S)); });
     if (this.lag) this.swing(dt);
     if (this.finger.visible = P.pt > .5) { const h = P.pt > 1.5 ? BS : FS, d = J['fist' + h].clone().sub(J['hand' + h]).normalize(), q0 = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d), at = J['fist' + h].clone().sub(J['hand' + h]).addScaledVector(d, .045).multiplyScalar(this.S).applyQuaternion(q['hand' + h]).add(p['hand' + h]); this.finger.matrix.compose(at, q0.premultiply(q['hand' + h]), one); }
     for (const e of this.eyes) { const o = e.userData.o.clone().multiplyScalar(this.S).applyQuaternion(q.head).add(p.head); e.matrix.compose(o, q.head, one); }

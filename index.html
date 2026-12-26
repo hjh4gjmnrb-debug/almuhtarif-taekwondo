@@ -28,11 +28,16 @@
 <button class="main" id="go">Play</button><button class="main alt" id="netB">Play online</button><div class="two"><button id="howB">How to play</button><button id="labB">Techniques</button></div><div class="two"><button id="rulesB">Rules</button><button id="setB">Settings</button></div></main>
 
 <div id="wait" role="status" hidden>Loading arena…</div>
-<section id="pick" class="panel" hidden><div class="sides"><div id="pickA"><h3 id="pickYou"></h3><div class="cards two2" id="athletes"></div><div class="cards" id="coaches"></div></div><div id="pickB"><h3 id="pickFoe"></h3><div class="cards two2" id="athletes2"></div><div class="cards" id="coaches2"></div></div></div>
-<div id="venBox"><h3>Arena</h3><div class="seg" id="ven"></div><small id="venBy"></small></div>
-<div id="lvlBox"><h3>Level</h3><div class="seg" id="lvl"><button data-v="0">Beginner</button><button data-v="1">Medium</button><button data-v="2">Strong</button></div></div>
-<p id="pickMsg" role="status"></p><div class="two last"><button id="pickX">Back</button><button class="main" id="ready">Start match</button></div></section>
+<section id="pick" class="panel" hidden><div id="pickL"><div id="tabs" role="tablist"></div>
+<div data-step="me"><label id="nameBox" hidden><span>Your name</span><input type="text" id="name" maxlength="14" autocomplete="given-name" spellcheck="false" placeholder="First name"></label><h2>Choose your athlete</h2><div class="faces" id="athletes"></div></div>
+<div data-step="op"><h2>Choose the opponent</h2><div class="faces" id="athletes2" data-foe></div></div>
+<div data-step="co"><h3 id="coYou" class="bar2">Your coach</h3><div class="faces" id="coaches"></div><div id="coFoe"><h3 class="bar2">Opponent’s coach</h3><div class="faces" id="coaches2" data-foe></div></div></div>
+<div data-step="ar"><h2>Choose the arena</h2><div id="ven"></div><small id="venBy"></small><div id="lvlBox"><h3>Computer level</h3><div class="seg" id="lvl"><button data-v="0">Beginner</button><button data-v="1">Medium</button><button data-v="2">Strong</button></div></div></div></div>
+<div id="pickR"><div id="chips"><div class="b"><b></b><small></small></div><div class="r"><b></b><small></small></div></div><div id="bio"></div><p id="pickMsg" role="status"></p><div class="last"><button id="pickX">Back</button><button class="main" id="ready">Confirm</button></div></div></section>
 <section id="net" class="panel" hidden><h2>Play online</h2><p id="netMsg" role="status"></p><div id="netList"></div><button id="netX">Back</button></section>
+
+<section id="cup" class="panel" hidden><div id="cupTop"><h2 id="cupT">Online tournament</h2><b id="cupN"></b></div><div id="cupBody"></div><div id="cupEnd"><button id="cupX">Leave tournament</button><p id="cupMsg" role="status"></p></div></section>
+<div id="podium" hidden></div><button id="unwatch">Back to the bracket</button>
 
 <section id="set" class="panel" hidden><h2>Settings</h2>
 <h3>Round time</h3><div class="seg" id="len"><button data-v="120">2 min (official)</button><button data-v="60">1 min (quick)</button></div>

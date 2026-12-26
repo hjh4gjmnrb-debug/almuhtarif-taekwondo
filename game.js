@@ -8,13 +8,15 @@ import { buildArena, inside } from './arena.js';
 import { buildVenues, VENUES } from './venues.js';
 import { sound as snd } from './sound.js';
 import { net } from './net.js';
+import { cup } from './cup.js';
+import { cupGame } from './cupgame.js';
 import { buildCorner, POSES as CORNER, REST, SIDE as BESIDE, toChair, fromChair, UP, COACHES, spot, OFF, WEAR } from './corner.js';
 
 const $ = id => document.getElementById(id), D = Math.PI / 180, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const picture = async n => { const i = new Image(); i.src = n; await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
 const [logoT, sign, banner, side] = await Promise.all(['logo.png', 'sign.png', 'banner.jpg', 'sidebanner.jpg'].map(picture)); ART.logo = logoT.image; ART.logoTex = logoT;
 // while hosting an online match, calls, points and sounds are also passed on to the other phone
-const tellFoe = (...a) => { if (net.on && net.side == 0) { evs.push([++evN, ...a]); if (evs.length > 14) evs.shift(); } }; let evs = [], evN = 0;
+const tellFoe = (...a) => { if (net.on && net.side == 0 || T.bout?.bot) { evs.push([++evN, ...a]); if (evs.length > 14) evs.shift(); } }; let evs = [], evN = 0;
 const sound = { ...snd }; for (const k of ['hit', 'whoosh', 'beep', 'tick', 'buzz', 'voice', 'cheer', 'shout', 'foul']) sound[k] = (...a) => { snd[k](...a); tellFoe('snd', k, ...a); };
 const NOKICK = { kF: 0, kB: 0 };
 const POSE = {
@@ -171,13 +173,15 @@ const corner = buildCorner(scene, Fighter, [blue, red], full), cast = (a, b) => 
 const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), k = x.createRadialGradient(32, 32, 2, 32, 32, 31); k.addColorStop(0, 'rgba(0,0,0,1)'); k.addColorStop(.5, 'rgba(0,0,0,.45)'); k.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = k; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const soles = Array.from({ length: 15 }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false })); m.renderOrder = 1; scene.add(m); return m; }); // soft contact shadows
 function ground() { soles.forEach((m, i) => { const f = [blue, red, ref, ...corner.men][i / 3 | 0], j = i % 3, p = f.a.p[['footL', 'footR', 'pelvis'][j]]; m.visible = !!p && f.a.group.visible; if (!m.visible) return; const h = Math.max(0, p.y - (j == 2 ? .15 : .08)); m.position.set(p.x, .006 + j * .001, p.z); m.scale.setScalar(j == 2 ? 1.15 : .42 + h * .5); m.material.opacity = j == 2 ? .34 * Math.max(.4, 1 - h * .5) : .6 * Math.max(0, 1 - h * 2.2); }); }
+// a match inside a tournament: { id, side, foe, bot, watch, names }; `lvl` overrides the computer's level
+let cups = { clear() { }, tick() { }, share() { }, stage: null }; const T = { bout: null, lvl: null }, level = () => T.lvl ?? cfg.level, title = i => T.bout?.names[i] || who(F[i].ch).name;
 const F = [blue, red], NAME = ['Blue', 'Red'];
 const wall = Math.max(screen.width, screen.height), finest = Math.max(1, matchMedia('(pointer: fine)').matches ? Math.min(3, 3840 / wall, Math.max(2, devicePixelRatio)) : Math.min(3, devicePixelRatio || 1)); let ratio = Math.min(finest, +cfg.sharp || 9);
 // the part of the screen that panels and buttons leave free; the picture is centred there
 const free = { l: 0, r: 0, off: 0, on: null }, wide = () => { const e = $('stage'); return Math.max(.6, (e.clientWidth - free.l - free.r) / (e.clientHeight || 1)); };
 function resize() { const e = $('stage'), w = e.clientWidth || 1, h = e.clientHeight || 1; R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; free.on = null; clear(1); }
 function clear(dt) { // follow the open panel or the strike buttons
-  const e = $('stage'), id = document.body.dataset.panel, p = id && $(id); free.l = p ? p.offsetWidth : 0; free.r = !p && G.mode == 'fight' ? document.querySelector('.btns').offsetWidth + 12 : 0; const to = (free.r - free.l) / 2, was = free.on; free.off = was === null ? to : lerp(free.off, to, Math.min(1, dt * 7)); const x = Math.round(free.off); if (x !== was) { free.on = x; cam.setViewOffset(e.clientWidth, e.clientHeight, x, 0, e.clientWidth, e.clientHeight); }
+  const e = $('stage'), id = document.body.dataset.panel, p = id && $(id == 'pick' ? 'pickL' : id); free.l = p && id != 'cup' ? p.offsetWidth : 0; free.r = !p && G.mode == 'fight' ? document.querySelector('.btns').offsetWidth + 12 : 0; const to = (free.r - free.l) / 2, was = free.on; free.off = was === null ? to : lerp(free.off, to, Math.min(1, dt * 7)); const x = Math.round(free.off); if (x !== was) { free.on = x; cam.setViewOffset(e.clientWidth, e.clientHeight, x, 0, e.clientWidth, e.clientHeight); }
 }
 
 const save = () => { try { localStorage.tkd2 = JSON.stringify(cfg); } catch { } };
@@ -195,14 +199,14 @@ const scene1 = (name, shot) => { tellFoe('cor', name); G.shot = shot === undefin
 const relaxed = on => F.forEach(f => { f.base = on ? full(POSE.stand) : STANCE; f.face = f.way = null; }), walk = (f, way, look) => { f.script = null; f.goto = way[0]; f.way = way.slice(1); f.face = look; }, when = (test, f, max) => { const go = t => after(.08, () => test() || t <= 0 ? f() : go(t - .08)); go(max); };
 const facing = f => !f.face || Math.abs(wrap((Math.atan2(f.face.x - f.pos.x, f.face.z - f.pos.z) - f.head) / D)) < 10, there = () => F.every(f => !f.goto && facing(f)), mark = i => V3(0, 0, i ? RULES.start : -RULES.start), hint = net => net ? '' : 'Tap the screen to skip';
 function versus() { // who fights whom, from which corner
-  const e = $('vs'); F.forEach((f, i) => { const [n, k, c] = e.querySelectorAll('div')[i].children; n.replaceChildren(...who(f.ch).name.split(' ').flatMap((w, j) => j ? [document.createElement('br'), w] : [w])); k.textContent = kilos(f.ch); c.textContent = trainer(corner.men[i].ch).name; }); e.hidden = false; clearTimeout(versus.t); versus.t = setTimeout(() => e.hidden = true, 2450);
+  const e = $('vs'); F.forEach((f, i) => { const [n, k, c] = e.querySelectorAll('div')[i].children; n.replaceChildren(...title(i).split(' ').flatMap((w, j) => j ? [document.createElement('br'), w] : [w])); k.textContent = kilos(f.ch); c.textContent = trainer(corner.men[i].ch).name; }); e.hidden = false; clearTimeout(versus.t); versus.t = setTimeout(() => e.hidden = true, 2450);
 }
 function confetti() { const p = $('party'), h = p.clientHeight + 40; p.replaceChildren(...Array.from({ length: 46 }, (_, i) => { const e = document.createElement('i'); e.style.cssText = `left:${rnd(100)}%;background:${['#1f56f0', '#dc1f2e', '#fff', '#ffcf3f'][i % 4]};--h:${h}px;--x:${rnd(-60, 60)}px;--t:${rnd(2, 3.6)}s;--d:${rnd(1.2)}s`; return e; })); setTimeout(() => p.replaceChildren(), 5200); }
 const intro = () => arena.id == 'hall' ? 0 : 3.4; // a look round the arena before the corners
 function newMatch() {
   const t0 = intro(); if (!t0) versus();
   still(false); dress('bow');
-  G.mode = 'fight'; G.match = new Match({ roundSecs: cfg.secs, gap: !cfg.final }); G.kd = [0, 0]; G.queue = []; place(); hud(); show(null); sound.unlock(); G.phase = 'pre';
+  G.mode = 'fight'; G.match = new Match(T.bout ? { roundSecs: T.bout.secs, gap: T.bout.gap } : { roundSecs: cfg.secs, gap: !cfg.final }); G.kd = [0, 0]; G.queue = []; place(); hud(); show(null); sound.unlock(); G.phase = 'pre';
   // each athlete sits on the chair behind the coach box, gets the head guard and the last advice, then walks in for the bow
   relaxed(true); F.forEach((f, i) => { f.reset(REST[i].x, REST[i].z, 0); const q = spot(i, 3.4, BESIDE); f.head = Math.atan2(q.x - f.pos.x, q.z - f.pos.z); f.base = full(POSE.stand); f.pose = full(CORNER.sit); f.plant(); f.face = q; const sits = () => f.play(f.a.parts.glasses ? [{ p: full(CORNER.sit), d: .01, hold: OFF - .6 }, { p: full(CORNER.specs), d: .5, hold: .2 }, { p: full(CORNER.sit), d: .55, hold: 1e6 }] : [{ p: full(CORNER.sit), d: .01, hold: 1e6 }]); if (t0) { f.play([{ p: full(CORNER.sit), d: .01, hold: 1e6 }]); after(t0, sits); } else sits(); });
   if (t0) { scene1('fly'); after(.3, () => say(VENUES.find(v => v.id == arena.id).name, arena.id == 'qatar' ? 'Court 3' : 'Main court')); after(t0, () => { versus(); scene1('gear'); }); } else scene1('gear'); after(t0 + 2.4, () => say('Corners', hint(net.on)));
@@ -246,10 +250,10 @@ function rest() { // to the corner: sit down, head guard off, water, advice
 function finish() {
   const w = G.match.winner; dress('bow'); place(); ref.reset(0, 0, -Math.PI / 2); blue.head = red.head = -Math.PI / 2; blue.pos.set(0, 0, -.85); red.pos.set(0, 0, .85); F.forEach(f => f.plant()); G.phase = 'podium'; G.noFace = true; relaxed(false); G.skip = null; scene1('seat', null);
   F.forEach((f, i) => f.play([{ p: full(POSE.stand), d: .01, hold: .3 }, { p: full(POSE.bow), d: .5, hold: .3 }, { p: full(POSE.stand), d: .4, hold: .3 }, { p: full(i == w ? POSE.win : POSE.lose), d: .45, hold: 1e6 }]));
-  ref.hold = null; after(1.7, () => { say(w ? 'Hong-seung' : 'Chung-seung', `${who(F[w].ch).name} wins`, w ? 'r' : 'b'); ref.hold = w ? POSE.refWinL : POSE.refWinR; G.refT = 1e6; sound.cheer(2); });
+  ref.hold = null; after(1.7, () => { say(w ? 'Hong-seung' : 'Chung-seung', `${title(w)} wins`, w ? 'r' : 'b'); ref.hold = w ? POSE.refWinL : POSE.refWinR; G.refT = 1e6; sound.cheer(2); });
   after(4.4, () => { tellFoe('end', w); ended(w); });
 }
-const ended = w => { $('endTitle').textContent = w == (net.on ? net.side : 0) ? 'You win!' : `${NAME[w]} wins: ${who(F[w].ch).name}`; $('endInfo').innerHTML = table(); show('end'); if (w == (net.on ? net.side : 0)) confetti(); };
+const ended = w => { $('endTitle').textContent = w == (net.on ? net.side : 0) ? 'You win!' : `${NAME[w]} wins: ${title(w)}`; $('endInfo').innerHTML = table(); show('end'); if (w == (net.on ? net.side : 0)) confetti(); if (T.bout) cups.ended(w); else $('home').textContent = 'Main menu'; };
 const table = () => { const m = G.match; return `<table><thead><tr><th>Round</th><th class="b">Blue</th><th class="r">Red</th><th>Winner</th></tr></thead><tbody>${m.history.map(h => `<tr><td>${h.round}</td><td>${h.score[0]}</td><td>${h.score[1]}</td><td>${NAME[h.winner]}, ${HOW[h.how]}</td></tr>`).join('')}</tbody></table>`; };
 
 /* ---------- contact ---------- */
@@ -306,7 +310,7 @@ function unclinch(push = 0, kicker = null) {
 function holdClinch(dt) {
   const c = G.clinch, d = red.pos.clone().sub(blue.pos).setY(0), l = d.length() || .01, near = !blue.busy && !red.busy && l < .74; if (!c) { G.grip = near ? (G.grip || 0) + dt : Math.min(0, (G.grip || 0) + dt); if (G.grip > .1) clinch(); return; }
   if (!F.every(f => f.script)) return unclinch(); c.t += dt; d.multiplyScalar(1 / l); const e = (.45 - l) * Math.min(1, dt * 9) / 2, w = Math.sin(c.t * 3.1 + c.ph) * .16 * dt; blue.pos.addScaledVector(d, w - e); red.pos.addScaledVector(d, w + e);
-  for (const f of F) if (f === red ? !net.on : G.auto) { const h = (c.ai ??= {})[f.side] ??= rnd() < [.3, .16, .06][cfg.level] ? 1 : rnd() < .4 ? -1 : 0; f.raw = c.t > .3 ? h : 0; }
+  for (const f of F) if (f === red ? !net.on : G.auto) { const h = (c.ai ??= {})[f.side] ??= rnd() < [.3, .16, .06][level()] ? 1 : rnd() < .4 ? -1 : 0; f.raw = c.t > .3 ? h : 0; }
   for (const f of F) if (f.raw < -.5 && F[1 - f.side].raw > .3 && c.t > .2) { const o = F[1 - f.side]; if ((o.cling += dt) > RULES.cling) { unclinch(.6); foul(o.side, 'cling'); } return; } // one lets go, the other hangs on
   for (const f of F) {
     const cpu = f === red ? !net.on : G.auto; if (cpu ? c.t > .35 && f.wind > 20 && rnd() < dt * .4 : f.next) { unclinch(.5, f); if (cpu) fire(f, F[1 - f.side], rnd() < .5 ? 'naeryo' : rnd() < .5 ? 'jireugi' : 'dollyoHead'); return; }
@@ -318,33 +322,33 @@ function holdClinch(dt) {
 /* ---------- computer opponent ---------- */
 const LV = [{ think: [1.6, 3.2], see: .30, dodge: .30, block: .3, zone: .62, counter: .06, cancel: .10, acc: .45, rush: .45, combo: .10, trade: .10, cover: .55, spin: .08 }, { think: [1.5, 3.1], see: .15, dodge: .36, block: .42, zone: .8, counter: .10, cancel: .2, acc: .75, rush: .52, combo: .20, trade: .16, cover: .78, spin: .2 }, { think: [1.35, 2.8], see: .10, dodge: .38, block: .44, zone: .9, counter: .2, cancel: .42, acc: 1, rush: .6, combo: .30, trade: .24, cover: .9, spin: .42 }];
 function think(me, foe, dt) {
-  const ai = me.ai ??= { t: 0, plan: 'range', seen: null, react: 0, side: 1, gT: 0 }, L = LV[cfg.level], d = me.pos.distanceTo(foe.pos) / me.a.R, W = me.wish; ai.t -= dt; ai.gT -= dt; if (me.move && me.canChain() && !ai.ch) { ai.ch = 1; if (rnd() < L.combo * (me.wind > 40 ? 1 : .2) && d < 1.7) { me.chain(me.move.mv.k == 'F' && foe.gz != 'head' && rnd() < (me.move.mv.push ? .9 : .6), foe); reactCover(me, foe); ai.ch = 0; } return; } if (!me.move) ai.ch = 0;
+  const ai = me.ai ??= { t: 0, plan: 'range', seen: null, react: 0, side: 1, gT: 0 }, L = LV[level()], d = me.pos.distanceTo(foe.pos) / me.a.R, W = me.wish; ai.t -= dt; ai.gT -= dt; if (me.move && me.canChain() && !ai.ch) { ai.ch = 1; if (rnd() < L.combo * (me.wind > 40 ? 1 : .2) && d < 1.7) { me.chain(me.move.mv.k == 'F' && foe.gz != 'head' && rnd() < (me.move.mv.push ? .9 : .6), foe); reactCover(me, foe); ai.ch = 0; } return; } if (!me.move) ai.ch = 0;
   if (me.tell) { if (me.busy) me.tell = null; else { me.wish = { f: 0, s: 0 }; if ((me.tell.t -= dt) <= 0) { if (me.tell.id) fire(me, foe, me.tell.id); else me.tell = null; } return; } }
   if (!me.busy && ai.plan == 'range' && d < 2.4 && !foe.move && rnd() < dt * .75) { if (rnd() < .4) me.tell = { id: null, t: .16 }; else { me.play([{ p: full(POSE.probe), d: .13, hold: rnd(.12) }, { p: { ...STANCE }, d: .15 }]); me.script.probe = 1; } return; } // feint, or lift the front foot to measure
   if (!me.busy && ai.plan != 'attack' && d > 1.7 && !foe.move && rnd() < dt * .14) { me.switchLegs(); return; }
-  if (me.busy) { me.guard = 0; return; } if (me.wasBusy) { me.wasBusy = 0; if (d < 1.55 && (G.grip || 0) >= 0 && rnd() < [.12, .2, .24][cfg.level]) { ai.plan = 'jam'; ai.t = 1; } else if (rnd() < .6) { ai.plan = 'back'; ai.t = rnd(.4, .9); } else { ai.plan = 'range'; ai.t = rnd(.3, .8); } }
+  if (me.busy) { me.guard = 0; return; } if (me.wasBusy) { me.wasBusy = 0; if (d < 1.55 && (G.grip || 0) >= 0 && rnd() < [.12, .2, .24][level()]) { ai.plan = 'jam'; ai.t = 1; } else if (rnd() < .6) { ai.plan = 'back'; ai.t = rnd(.4, .9); } else { ai.plan = 'range'; ai.t = rnd(.3, .8); } }
   if (foe.move && foe.move !== ai.seen) { ai.seen = foe.move; ai.react = L.see * rnd(.8, 1.3); ai.choice = rnd(); }
   if (foe.move && ai.react > 0) { ai.react -= dt; if (ai.react <= 0 && foe.move.t < foe.move.mv.impact + .05 && d < 2.3) { const c = ai.choice, fm = foe.move.mv; if (fm.k && !fm.turn && c < L.cancel * (fm.push ? 1 : .3) && me.wind > 15) return fire(me, foe, 'cancel'); if (foe.move.id == 'dollyo' && !me.gasp && rnd() < L.spin) return fire(me, foe, rnd() < .7 ? 'dwichagi' : 'huryeo'); if (c < L.counter * .5) return fire(me, foe, 'cut'); if (c < L.counter * .5 + L.dodge && me.steps < 1) { ai.plan = 'back'; ai.t = .45; me.dash = .22; } else if (c < L.counter * .5 + L.dodge + L.block) { ai.gT = .42; me.gz = rnd() < L.zone ? fm.zone : fm.zone == 'head' ? 'trunk' : 'head'; } } }
   if (foe.move && foe.move.done && foe.move !== ai.trade && foe.move.t > foe.move.mv.impact + .10) { ai.trade = foe.move; if (d < 1.7 && me.wind > 25 && rnd() < L.trade * (foe.move.mv.turn ? 1.2 : 1)) return fire(me, foe, d < 1.1 ? (rnd() < .5 ? 'naeryo' : 'dollyoF') : rnd() < .6 ? 'dollyoF' : pick(d)); } // answer at once: both sides trade
   // hit the moment the other side lands
   if (foe.move && foe.move.done && foe.move.t > foe.move.anim.dur * .62 && d < 1.7 && rnd() < L.counter * dt * 7 * (G.match.score[me.side] - G.match.score[foe.side] > 4 ? .3 : 1)) return fire(me, foe, pick(d));
   if (ai.t <= 0) { ai.t = rnd(...L.think); const b = G.match, need = b ? b.score[1 - me.side] - b.score[me.side] : 0, ease = need < 0 ? 1 / (1 - need * .35) : 1, r = rnd(); ai.side = rnd() < .5 ? -1 : 1; ai.plan = r < .52 * L.rush * ease + (need > 0 ? .15 : 0) + (G.idle > 1.6 ? .5 : 0) ? 'attack' : r < .8 ? 'range' : r < .92 ? 'circle' : 'back'; }
-  if (me.steps > 0 && ai.plan == 'back') ai.plan = 'circle'; if (me.gasp && ai.plan == 'attack' && (cfg.level || rnd() < .97)) ai.plan = 'circle'; if (me.wind < 30 && ai.plan == 'attack' && rnd() < .7) ai.plan = 'range';
+  if (me.steps > 0 && ai.plan == 'back') ai.plan = 'circle'; if (me.gasp && ai.plan == 'attack' && (level() || rnd() < .97)) ai.plan = 'circle'; if (me.wind < 30 && ai.plan == 'attack' && rnd() < .7) ai.plan = 'range';
   const room = inside(me.pos.x, me.pos.z), want = ai.plan == 'jam' ? .45 : ai.plan == 'attack' ? 1.35 : ai.plan == 'back' ? 2.4 : 1.88 + .14 * Math.sin(G.now * 1.7 + me.side * 2); W.f = clamp((d - want) * 2.4, -1, 1); W.s = ai.plan == 'circle' ? ai.side * .8 : 0; if (Math.abs(W.f) < .22 || W.f < 0 && me.steps >= 2) W.f = 0;
   if (room < 1) { const c = me.pos.clone().negate().normalize(), f = me.fwd, r = V3(f.z, 0, -f.x); W.s = clamp(c.dot(r) * 2, -1, 1) || ai.side; if (W.f < 0 && f.dot(c) > .2) W.f = room < .6 ? .5 : 0; }
   me.guard = ai.gT > 0 ? me.guard + dt : 0; me.raw = W.f;
-  if (ai.plan == 'attack' && me.cool <= 0 && d < (rnd() < L.acc ? 1.66 : 2.1)) { const open = foe.guard > .15 ? foe.gz == 'head' ? 'dollyoF' : 'dollyoHead' : G.now - foe.moved > 1.1 ? 'dollyoHead' : null, id = d > 1.42 ? rnd() < .85 ? 'cut' : pick(d) : open && rnd() < L.acc ? open : pick(d); ai.t = rnd(...L.think) * (1 + me.tired); ai.plan = 'range'; if (id == 'cut' || id == 'dollyo') me.tell = { id, t: [.34, .26, .2][cfg.level] }; else fire(me, foe, id); }
+  if (ai.plan == 'attack' && me.cool <= 0 && d < (rnd() < L.acc ? 1.66 : 2.1)) { const open = foe.guard > .15 ? foe.gz == 'head' ? 'dollyoF' : 'dollyoHead' : G.now - foe.moved > 1.1 ? 'dollyoHead' : null, id = d > 1.42 ? rnd() < .85 ? 'cut' : pick(d) : open && rnd() < L.acc ? open : pick(d); ai.t = rnd(...L.think) * (1 + me.tired); ai.plan = 'range'; if (id == 'cut' || id == 'dollyo') me.tell = { id, t: [.34, .26, .2][level()] }; else fire(me, foe, id); }
 }
-function pick(d) { const r = rnd(), l = cfg.level; if (d < .95) return r < .45 ? 'jireugi' : r < .8 ? 'naeryo' : 'dwichagi'; for (const [k, w] of [['dollyoF', .25], ['dollyo', .20], ['cut', .21], ['dollyoHead', .10], ['hook', .07], ['naeryo', .06], ['dwichagi', .04 + .02 * l], ['huryeo', .015 + .015 * l]]) if ((pick.a = (pick.a ?? r) - w) < 0) { pick.a = undefined; return k; } pick.a = undefined; return 'dollyoF'; }
+function pick(d) { const r = rnd(), l = level(); if (d < .95) return r < .45 ? 'jireugi' : r < .8 ? 'naeryo' : 'dwichagi'; for (const [k, w] of [['dollyoF', .25], ['dollyo', .20], ['cut', .21], ['dollyoHead', .10], ['hook', .07], ['naeryo', .06], ['dwichagi', .04 + .02 * l], ['huryeo', .015 + .015 * l]]) if ((pick.a = (pick.a ?? r) - w) < 0) { pick.a = undefined; return k; } pick.a = undefined; return 'dollyoF'; }
 function reactCover(me, foe) { // the arms come up by themselves against a first kick, and you can see them; combos, kicks after a push and kicks at a tired athlete get through
   const mv = me.move.mv, z = mv.zone, cpu = foe === red ? !net.on : G.auto; if (!mv.pts || me.move.low || foe.guard > 0 || foe.busy || foe.caught > G.now || z == 'head' && foe.bare > G.now || foe.tired > .75 || me.pos.distanceTo(foe.pos) > 2.4) return;
   if (z == 'head' && G.now - foe.moved > 1) return; // standing still leaves the head open
-  if (cpu ? rnd() > LV[cfg.level].cover ** (mv.push ? .4 : 1) : foe.coverAt > G.now) return; foe.cover = { z, t: mv.impact + .16 }; foe.coverAt = G.now + 2;
+  if (cpu ? rnd() > LV[level()].cover ** (mv.push ? .4 : 1) : foe.coverAt > G.now) return; foe.cover = { z, t: mv.impact + .16 }; foe.coverAt = G.now + 2;
 }
 function lift(me) { // lifting the leg again and again without kicking is penalised
   if (net.on && net.side) return; me.lifts = me.lifts.filter(t => G.now - t < 6); me.lifts.push(G.now); if (me.lifts.length >= 4) { me.lifts = []; foul(me.side, 'air'); }
 }
-function fire(me, foe, id) { if (id == 'cut' && me.opens > G.now && (me === red ? !net.on : G.auto)) { if (rnd() < .5) return; id = foe.gz == 'head' && foe.guard > 0 ? 'dollyoF' : 'dollyoHead'; } me.wish = { f: 0, s: 0 }; me.guard = 0; me.cover = null; me.tell = null; me.wasBusy = 1; me.start(id, foe); if (id == 'cancel') lift(me); else reactCover(me, foe); me.cool = [.9, .75, .55][cfg.level] * (net.on || me === blue && !G.auto ? 0 : 1); }
+function fire(me, foe, id) { if (id == 'cut' && me.opens > G.now && (me === red ? !net.on : G.auto)) { if (rnd() < .5) return; id = foe.gz == 'head' && foe.guard > 0 ? 'dollyoF' : 'dollyoHead'; } me.wish = { f: 0, s: 0 }; me.guard = 0; me.cover = null; me.tell = null; me.wasBusy = 1; me.start(id, foe); if (id == 'cancel') lift(me); else reactCover(me, foe); me.cool = [.9, .75, .55][level()] * (net.on || me === blue && !G.auto ? 0 : 1); }
 
 /* ---------- loop ---------- */
 const AIR = { dollyo: 0, dollyoF: 0, dollyoHead: 1, hook: 1 }; // buttons that continue a combo with the leg already in the air
@@ -399,7 +403,13 @@ const near = n => { if (Math.abs(cam.near - n) > .02) { cam.near = n; cam.update
 function camera(dt) {
   clear(dt);
   if (G.mode != 'fight') near(.1);
+  if (cups.stage && G.mode == 'menu') { cups.camera(cam, wide()); arena.key.target.position.set(0, 0, .5); arena.key.position.set(-4, 7, 3); F.forEach(f => { f.a.look = V3(-6, 1.6, f.pos.z); f.a.group.visible = true; }); return; }
   if (G.mode == 'lab') { const ZC = .62, a = lab.yaw * D, w = Math.max(4.2, 1.15 / (Math.tan(cam.fov / 2 * D) * wide())); cam.position.set(Math.sin(a) * w, 1.35, ZC + Math.cos(a) * w); camAt.set(0, 1.02, ZC); cam.lookAt(camAt); arena.key.target.position.set(0, 0, .7); arena.key.position.set(-3.5, 8, 3.2); return; }
+  const pk = G.mode == 'menu' && remote.pick, all = !pk || pk.step != 'me' && pk.step != 'op', mine = pk ? pk.side : 0; F.forEach((f, i) => f.a.group.visible = pk?.cup ? !i : all || pk.step == 'op' || i == mine);
+  if (pk) { // the chosen people beside the faces: one athlete, both athletes, then with the coaches; room for the details on the right
+    const half = Math.tan(cam.fov / 2 * D), side = pk.step == 'me' ? [(mine ? .55 : -.55) + .42, .86] : pk.step == 'op' ? (document.getElementById('pickR').offsetWidth < 390 ? [.72, 1.72] : [.42, 1.42]) : pk.cup ? [-.92, 1] : [0, 1.75], to = G.pick ??= [...side, 0]; side.forEach((v, i) => to[i] = lerp(to[i], v, Math.min(1, dt * 6)));
+    const w = Math.max(1.16 / half, to[1] / (half * wide())), a = Math.sin(G.now2 = (G.now2 || 0) + dt * .22) * .05; cam.position.set(-w * Math.cos(a), 1.3, to[0] + w * Math.sin(a)); camAt.set(0, .98, to[0]); cam.lookAt(camAt); arena.key.target.position.set(0, 0, 0); arena.key.position.set(-4, 7, 2.5); F.forEach(f => f.a.look = cam.position); return;
+  } G.pick = null;
   if (G.mode == 'menu') { // the line-up in front of the hall, with a slow drift
     const half = Math.tan(cam.fov / 2 * D), w = Math.max(5.2, (corner.name == 'line' ? 1.75 : 1.2) / (half * wide()) + .3), a = Math.sin(G.now2 = (G.now2 || 0) + dt * .22) * .16; cam.position.set(-w * Math.cos(a), 1.35, w * Math.sin(a)); camAt.set(0, .93, 0); cam.lookAt(camAt); arena.key.target.position.set(0, 0, 0); arena.key.position.set(-4, 7, 2.5); F.forEach(f => f.a.look = cam.position); return;
   }
@@ -467,7 +477,7 @@ const tune = () => { const m = G.match, p = G.phase; if (G.mode != 'fight' || !m
 function tickAll(dt) {
   sound.scene(tune());
   venues.tick(G.paused ? 0 : dt); if (G.mode == 'lab') labStep(dt); else if (net.on && remote.pick) remote.picking(dt); else if (net.on && net.side) remote.guest(dt); else if (!G.paused) { if (net.on && !remote.host(dt)) dt = 0; let k = 1; if (G.slow > 0) { G.slow -= dt; k = .38; } const s = dt * k, n = s > .02 ? 2 : 1; for (let i = 0; i < n; i++) step(s / n); }
-  document.body.classList.toggle('scene', !!G.shot && G.mode == 'fight' && G.phase != 'fight'); camera(dt); glow(dt); const seen = G.mode != 'lab'; corner.show(seen); if (seen) corner.update(G.paused ? 0 : dt, cam, G.match?.score); if (G.match) { const c = G.match.clock; $('clk').textContent = c < 10 && c > 0 ? c.toFixed(1) : fmt(c); $('clk').classList.toggle('late', c <= 10); $('hud').classList.toggle('brk', G.phase == 'break' || G.phase == 'count'); F.forEach((f, i) => { const e = $('e' + i); e.style.width = f.wind + '%'; e.className = f.wind < 25 ? 'lo' : f.wind < 50 ? 'md' : ''; }); $('cancel').classList.toggle('hot', net.on && net.side ? remote.hot : hotFor(blue, red)); }
+  document.body.classList.toggle('scene', !!G.shot && G.mode == 'fight' && G.phase != 'fight'); camera(dt); glow(dt); const seen = G.mode != 'lab'; corner.show(seen); if (seen) corner.update(G.paused ? 0 : dt, cam, G.match?.score); if (G.mode == 'menu' && (cups.stage || remote.pick)) corner.men.forEach((f, i) => { if (cups.stage || /me|op/.test(remote.pick.step) || remote.pick.cup && i) f.a.group.visible = false; }); cups.tick(dt); cups.share(dt); if (G.match) { const c = G.match.clock; $('clk').textContent = c < 10 && c > 0 ? c.toFixed(1) : fmt(c); $('clk').classList.toggle('late', c <= 10); $('hud').classList.toggle('brk', G.phase == 'break' || G.phase == 'count'); F.forEach((f, i) => { const e = $('e' + i); e.style.width = f.wind + '%'; e.className = f.wind < 25 ? 'lo' : f.wind < 50 ? 'md' : ''; }); $('cancel').classList.toggle('hot', net.on && net.side ? remote.hot : hotFor(blue, red)); }
 }
 
 /* ---------- online: the phone that sent the challenge runs the match, the other one sends its buttons and draws what it gets ---------- */
@@ -476,25 +486,33 @@ const remote = {
   input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, own: { w: 1, hist: [], ran: new Set(), q: null }, hot: false, seq: 0, n: 0, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: '',
   // both phones first agree on who plays whom: each side sends its choice until both have pressed ready
   begin(side, nick, ch) {
-    menu.idle(); const p = this.pick = { side, venue: cfg.venue, me: cfg.me, coach: cfg.coach, ok: false, foe: who(ch) ? ch : PEOPLE[0].id, foeCoach: cfg.opCoach, foeOk: false, heard: 0, t: 0, acc: 0 }; this.n = 0; this.foeName = nick; this.net(0); sound.unlock(); this.showPick(); show('pick');
+    menu.idle(); const p = this.pick = { side, venue: cfg.venue, me: cfg.me, coach: cfg.coach, ok: false, foe: who(ch) ? ch : PEOPLE[0].id, foeCoach: cfg.opCoach, foeOk: false, heard: 0, t: 0, acc: 0 }; this.n = 0; this.foeName = nick; this.net(0); sound.unlock(); p.step = 'me'; this.showPick(); show('pick');
     $('ready').disabled = false; return p;
   },
   choose(id, foe) { const p = this.pick; if (!p || p.ok || foe && !p.solo) return; if (who(id)) { if (foe) p.foe = cfg.op = id; else p.me = cfg.me = id; } else if (trainer(id)) { if (foe) p.foeCoach = cfg.opCoach = id; else p.coach = cfg.coach = id; } else return; save(); p.acc = 1; this.showPick(); },
-  solo() { this.pick = { solo: 1, side: 0, venue: cfg.venue, me: cfg.me, coach: cfg.coach, foe: cfg.op, foeCoach: cfg.opCoach, ok: false }; sound.unlock(); this.showPick(); show('pick'); },
+  solo() { this.pick = { solo: 1, step: 'me', side: 0, venue: cfg.venue, me: cfg.me, coach: cfg.coach, foe: cfg.op, foeCoach: cfg.opCoach, ok: false }; sound.unlock(); this.showPick(); show('pick'); },
   hall(id) { const p = this.pick; if (!p || p.ok || p.side || !VENUES.some(v => v.id == id)) return; p.venue = cfg.venue = id; save(); p.acc = 1; this.showPick(); },
-  ready() { const p = this.pick; if (!p) return; if (p.solo) { this.pick = null; window.SCREEN.full(); return newMatch(); } p.ok = !p.ok; p.acc = 1; this.showPick(); },
-  showPick() {
-    const p = this.pick, s = p.side, solo = !!p.solo; blue.wear(s ? p.foe : p.me); red.wear(s ? p.me : p.foe); cast(s ? p.foeCoach : p.coach, s ? p.coach : p.foeCoach); wearAll('dobok'); document.querySelectorAll('#pick [data-c]').forEach(b => { const foe = !!b.closest('#pickB'); b.setAttribute('aria-pressed', (foe ? [p.foe, p.foeCoach] : [p.me, p.coach]).includes(b.dataset.c)); b.disabled = foe ? !solo : p.ok; });
-    setVenue(p.venue); document.querySelectorAll('#ven button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v == p.venue); b.disabled = !solo && (p.ok || !!s); }); $('venBy').textContent = solo ? '' : s ? 'The room’s creator picks' : 'You pick for both'; $('lvlBox').hidden = !solo; $('pickYou').textContent = 'You: ' + NAME[s]; $('pickFoe').textContent = `Opponent: ${NAME[1 - s]}${p.foeOk ? ', ready ✓' : ''}`; $('pickA').className = s ? 'r' : 'b'; $('pickB').className = s ? 'b' : 'r'; $('pickX').textContent = solo ? 'Back' : 'Leave room';
-    $('ready').textContent = solo ? 'Start match' : p.ok ? 'Change' : 'Ready'; $('pickMsg').textContent = solo ? '' : p.ok ? (p.foeOk ? 'Starting…' : 'Waiting for your opponent to press Ready…') : p.foeOk ? 'Your opponent is ready. Choose and press Ready.' : 'Choose your athlete and coach, then press Ready.';
+  steps() { const p = this.pick; return p.solo ? ['me', 'op', 'co', 'ar'] : p.cup && !p.make ? ['me', 'co'] : ['me', 'co', 'ar']; },
+  enlist(code, make) { this.pick = { cup: 1, make, code, step: 'me', side: 0, venue: cfg.venue, me: cfg.me, coach: cfg.coach, foe: cfg.op, foeCoach: cfg.opCoach, ok: false }; menu.idle(); $('name').value = cfg.nick || ''; sound.unlock(); this.showPick(); show('pick'); },
+  turnTo(k) { const p = this.pick; if (!p || !this.steps().includes(k)) return; p.step = k; this.showPick(); $('pickL').scrollTop = 0; },
+  ready() { const p = this.pick; if (!p) return; const l = this.steps(), i = l.indexOf(p.step); if (!p.ok && i < l.length - 1) { if (p.cup && !named()) return; return this.turnTo(l[i + 1]); } if (p.cup) { if (!named()) return this.turnTo('me'); this.pick = null; window.SCREEN.full(); return cups.open(p.code, p.make); } if (p.solo) { this.pick = null; window.SCREEN.full(); return newMatch(); } p.ok = !p.ok; p.acc = 1; this.showPick(); },
+  showPick() { // faces on the left; on the right the chosen people stand with their details
+    const p = this.pick, s = p.side, solo = !!p.solo, l = this.steps(), at = l.indexOf(p.step); blue.wear(s ? p.foe : p.me); red.wear(s ? p.me : p.foe); cast(s ? p.foeCoach : p.coach, s ? p.coach : p.foeCoach); wearAll('dobok'); setVenue(p.venue);
+    document.querySelectorAll('#pick [data-c]').forEach(b => { const foe = !!b.closest('[data-foe]'); b.setAttribute('aria-pressed', (foe ? [p.foe, p.foeCoach] : [p.me, p.coach]).includes(b.dataset.c)); b.disabled = foe ? !solo : p.ok; });
+    document.querySelectorAll('#ven button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v == p.venue); b.disabled = !solo && (p.ok || !!s); }); $('nameBox').hidden = !p.cup; $('venBy').textContent = solo || p.cup ? '' : s ? 'The room’s creator picks the arena.' : 'You pick the arena for both.'; $('lvlBox').hidden = $('coFoe').hidden = !solo;
+    document.querySelectorAll('#pick [data-step]').forEach(e => e.hidden = e.dataset.step != p.step); $('tabs').innerHTML = l.map((k, i) => `<button role="tab" data-t="${k}" aria-selected="${k == p.step}" class="${i < at || p.ok ? 'did' : ''}">${{ me: 'You', op: 'Opponent', co: solo ? 'Coaches' : 'Coach', ar: 'Arena' }[k]}</button>`).join('');
+    $('coYou').className = 'bar2 ' + 'br'[s]; const side = i => i == s, d = p.step == 'me' ? who(p.me) : p.step == 'op' ? who(p.foe) : null; [...$('chips').children].forEach((c, i) => { const [b, m] = c.children; b.textContent = who(F[i].ch).name; m.textContent = solo || p.cup ? trainer(corner.men[i].ch).name : side(i) ? 'You' + (p.ok ? ', ready ✓' : '') : 'Opponent' + (p.foeOk ? ', ready ✓' : ''); c.hidden = p.cup ? !side(i) : solo && p.step == 'me' && !side(i); });
+    $('bio').hidden = !d; if (d) $('bio').innerHTML = [['Age', d.age], ['Gender', d.sex], ['Weight', kilos(d.id)], ['Height', d.cm && d.cm + ' cm'], ['Belt', d.dan && 'Dan ' + d.dan]].filter(r => r[1]).map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+    $('pickX').textContent = solo || p.cup ? 'Back' : 'Leave room'; $('ready').textContent = p.ok ? 'Change' : at < l.length - 1 ? 'Confirm' : solo ? 'Start match' : p.cup ? p.make ? 'Create' : 'Join' : 'Ready'; $('pickMsg').textContent = solo || p.cup ? '' : p.ok ? (p.foeOk ? 'Starting…' : 'Waiting for your opponent to press Ready…') : p.foeOk ? 'Your opponent is ready.' : '';
   },
+  back() { const p = this.pick, l = p ? this.steps() : [], i = l.indexOf(p?.step); if (net.on) this.quit(); else if (i > 0) this.turnTo(l[i - 1]); else menu(); },
   heardPick(k) { const p = this.pick; if (!p || !Array.isArray(k) || !who(k[0])) return; p.heard = 1; const ok = k[1] === 1, co = trainer(k[2]) ? k[2] : p.foeCoach, hall = p.side ? VENUES.some(v => v.id == k[3]) ? k[3] : 'hall' : p.venue; if (p.venue != hall || p.foe != k[0] || p.foeOk != ok || p.foeCoach != co) { p.foe = k[0]; p.foeOk = ok; p.foeCoach = co; p.venue = hall; this.showPick(); } },
   picking(dt) {
     const p = this.pick; p.t += dt; p.acc += dt; this.net(net.silence()); if (!net.on || !this.pick) return; if (p.acc > .12) { p.acc = 0; net.send({ n: ++this.n, pk: [p.me, p.ok ? 1 : 0, p.coach, p.venue] }); }
     if (!p.heard && p.t > 8) $('pickMsg').textContent = 'No answer from your opponent. Both of you should close the page and open it again.'; if (!p.side && p.ok && p.foeOk) this.start(0, this.foeName, p.foe); else step(dt);
   },
   start(side, nick, ch) {
-    const other = who(ch) ? ch : PEOPLE[0].id, mine = this.pick?.me || cfg.me, sent = this.pick ? this.n : 0, pk = this.pick; this.pick = null; Object.assign(this, { input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, ack: 0, jit: .02, iv: .035, lag: .08, own: { w: 1, hist: [], ran: new Set(), q: null, blue: null }, n: sent, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: nick, echo: 0, frozen: false }); evs = []; evN = 0;
+    const other = who(ch) ? ch : PEOPLE[0].id, mine = this.pick?.me || cfg.me, sent = this.pick ? this.n : 0, pk = this.pick; this.pick = null; Object.assign(this, { input: { x: 0, y: 0, guard: null }, rdy: [0, 0], rtt: 0, ack: 0, jit: .02, iv: .035, lag: .08, own: { w: 1, hist: [], ran: new Set(), q: null, blue: null }, n: sent, acc: 0, keys: [], keyN: 0, got: 0, buf: [], off: null, evSeen: 0, foeName: nick, echo: 0, frozen: false, fresh: true, first: true }); evs = []; evN = 0;
     const op = who(other) ? other : PEOPLE[0].id; blue.wear(side ? op : mine); red.wear(side ? mine : op); if (pk) cast(side ? pk.foeCoach : pk.coach, side ? pk.coach : pk.foeCoach); names(); document.body.classList.add('net'); F.forEach((f, i) => $('n' + i).parentNode.classList.toggle('own', i == side)); sound.unlock(); G.paused = false;
     if (!side) newMatch(); else { G.mode = 'fight'; G.phase = 'pre'; G.queue = []; G.shot = null; still(false); wearAll('bow'); place(); corner.play('seat'); G.match = { score: [0, 0], gj: [0, 0], won: [0, 0], round: 1, clock: 120, history: [] }; hud(); show(null); if (!intro()) versus(); }
   },
@@ -521,10 +539,11 @@ const remote = {
     o.w = clamp(o.w + (o.on ? -dt : dt) / .13); if (!o.S || o.w >= 1) return H; if (o.w <= 0) return o.S; // cross-fade when the lead passes from one to the other
     const S = o.S, near = o.w < .5 ? S : H, flip = p => p.sgn == near.sgn ? p.P : mirrorPose(p.P), a = flip(S), b = flip(H), P = { floor: near.P.floor }; for (const k of PK) P[k] = /yaw$/.test(k) ? a[k] + wrap((b[k] || 0) - (a[k] || 0)) * o.w : lerp(a[k] || 0, b[k] || 0, o.w); return { ...near, x: lerp(S.x, H.x, o.w), z: lerp(S.z, H.z, o.w), head: S.head + wrap((H.head - S.head) / D) * D * o.w, P };
   },
+  again() { Object.assign(this, { fresh: true, first: true, evSeen: 0, buf: [], off: null }); this.own.on = false; }, // the other phone closed the page and came back into the same match
   quit() { this.pick = null; net.leave(); menu(); online(); },
   /* host */
   host(dt) { // false = hold the match while the other phone is silent
-    const quiet = G.phase == 'podium' ? 0 : net.silence(); this.net(quiet); this.acc += dt; if (this.acc > (net.rooms && !net.direct ? .045 : .032)) { this.acc = 0; net.send(this.pack()); } return quiet < 1.5;
+    const quiet = G.phase == 'podium' ? 0 : net.silence(); this.net(quiet); if (!net.on || !G.match) return false; this.acc += dt; if (this.acc > (net.rooms && !net.direct ? .045 : .032)) { this.acc = 0; net.send(this.pack()); } return quiet < 1.5;
   },
   pack() {
     const m = G.match, one = f => { const P = f.out || STANCE, A = f.a.aimAt; return [round(f.pos.x, 3), round(f.pos.z, 3), round(f.head, 3), f.a.sgn, f.down ? 1 : 0, P.floor ? 1 : 0, Math.round(f.wind), ...(P.aim > 0 && A ? [A.x, A.y, A.z].map(v => round(v, 3)) : [0, 0, 0]), ...PK.map(k => round(P[k] || 0, ANG.test(k) ? 1 : 3))]; };
@@ -534,6 +553,7 @@ const remote = {
     if (d.pk) return this.heardPick(d.pk); if (this.pick) return;
     if (Number.isFinite(d.n)) this.ack = d.n;
     this.input.x = num(d.x, -1, 1); this.input.y = num(d.y, -1, 1); this.input.guard = d.g === 'head' || d.g === 'trunk' ? d.g : null; if (d.r) this.rdy[1] = 1; if (Number.isFinite(d.e) && d.e > 0) { const r = performance.now() / 1000 - d.e; if (r > 0 && r < 2) this.rtt = this.rtt ? lerp(this.rtt, r, .1) : r; }
+    if (this.fresh && Array.isArray(d.k)) { this.fresh = false; this.got = 0; for (const k of d.k) if (T.bout && Array.isArray(k) && Number.isFinite(k[0])) this.got = Math.max(this.got, k[0]); }
     if (Array.isArray(d.k)) for (const k of d.k.slice(-4)) if (Array.isArray(k) && Number.isFinite(k[0]) && k[0] > this.got) { this.got = k[0]; if (k[1] === 'dash') burst(red); else if (k[1] === 'switch') swap(red); else if (Object.hasOwn(MOVES, k[1])) { const q = press(k[1], red); if (q) q.kn = k[0]; } }
   },
   /* guest */
@@ -545,6 +565,7 @@ const remote = {
     if (Array.isArray(d.h)) M.history = d.h.slice(0, 3).map((h, i) => ({ round: i + 1, score: two(h), winner: h?.[2] ? 1 : 0, how: Object.hasOwn(HOW, h?.[3]) ? h[3] : 'pts' }));
     if (['pre', 'fight', 'break', 'count', 'over', 'rest', 'podium'].includes(d.p) && d.p != G.phase) { G.phase = d.p; if (d.p == 'rest') { this.rdy[1] = 0; restUI(); } else if (!$('rest').hidden) show(null); } if (d.p == 'rest') $('restT').textContent = Math.round(num(d.r, 0, 60));
     this.heard(d, now);
+    if (this.first) { this.first = false; if (d.p != 'pre' && Array.isArray(d.e)) { this.evSeen = Math.max(0, ...d.e.map(e => num(e?.[0], 0, 1e9))); wearAll(d.p == 'rest' || d.p == 'podium' ? 'bow' : 'match'); corner.play(d.p == 'rest' ? 'rest' : 'seat'); G.shot = d.p == 'rest' ? 'rest' : null; $('vs').hidden = true; if (d.p == 'podium' && G.match.won.some(w => w > 1)) ended(G.match.won[1] > 1 ? 1 : 0); } }
     if (Array.isArray(d.e)) for (const e of d.e.slice(-14)) if (Array.isArray(e) && Number.isFinite(e[0]) && e[0] > this.evSeen) { this.evSeen = e[0]; this.event(e); }
   },
   event([, k, a, b, c]) {
@@ -552,23 +573,24 @@ const remote = {
     else if (k == 'snd' && ['hit', 'whoosh', 'beep', 'tick', 'buzz', 'voice', 'cheer', 'shout', 'foul'].includes(a)) { if (a == 'voice') { if (['go', 'stop', 'foul'].includes(b)) snd.voice(b); } else if (a != 'whoosh' || b !== 1 || !this.own.on) snd[a](num(b, 0, 2), !!c); }
   },
   guest(dt) {
-    this.net(G.phase == 'podium' ? 0 : net.silence()); this.acc += dt; if (this.acc > .04) { this.acc = 0; const I = G.input; this.own.hist.push([++this.n, red.pos.x, red.pos.z, red.a.sgn]); if (this.own.hist.length > 60) this.own.hist.shift(); net.send({ n: this.n, x: round(-I.x, 2), y: round(-I.y, 2), g: I.guard, k: this.keys, r: this.rdy[1], e: this.echo }); } // red stands on the right, so the stick is turned round
+    this.net(G.phase == 'podium' ? 0 : net.silence()); if (!net.on) return; this.acc += dt; if (this.acc > .04) { this.acc = 0; const I = G.input; this.own.hist.push([++this.n, red.pos.x, red.pos.z, red.a.sgn]); if (this.own.hist.length > 60) this.own.hist.shift(); net.send({ n: this.n, x: round(-I.x, 2), y: round(-I.y, 2), g: I.guard, k: this.keys, r: this.rdy[1], e: this.echo }); } // red stands on the right, so the stick is turned round
     const B = this.buf; if (!B.length) return; const t = performance.now() / 1000 + this.off - (this.lag += (clamp(this.iv * 1.1 + this.jit, .045, .26) - this.lag) * Math.min(1, dt * 1.5)); while (B.length > 2 && B[1].t <= t) B.shift(); const a = B[0], b = B[1] || a, u = b === a ? 1 : clamp((t - a.t) / (b.t - a.t || 1));
     const at = i => { const p = a.f[i], q = b.f[i], same = p[3] === q[3], near = u < .5 ? p : q, P = { floor: near[5] }; PK.forEach((k, j) => { j += 10; P[k] = same ? /yaw$/.test(k) ? p[j] + wrap(q[j] - p[j]) * u : lerp(p[j], q[j], u) : near[j]; }); return { x: lerp(p[0], q[0], u), z: lerp(p[1], q[1], u), head: p[2] + wrap((q[2] - p[2]) / D) * D * u, sgn: near[3] < 0 ? -1 : 1, down: !!near[4], wind: clamp(lerp(p[6], q[6], u), 0, 100), P, aim: P.aim > 0 ? V3(...near.slice(7, 10)) : null }; };
     const draw = (f, H, i) => { f.pos.set(H.x, 0, H.z); f.head = H.head; f.a.sgn = H.sgn; f.down = H.down; f.wind = H.wind; f.out = H.P; f.a.aimAt = H.aim; f.a.root.copy(f.pos); f.a.heading = f.head; f.a.look = G.phase == 'podium' || G.shot && i < 2 ? null : i == 2 ? blue.pos.clone().add(red.pos).multiplyScalar(.5).setY(1.2) : F[1 - i].a.headPoint(); f.a.solve(H.P, dt); };
     draw(blue, at(0), 0); const o = this.own, H = this.predict(at(1), dt); if (H !== o.S) { const k = o.on && { pos: red.pos.clone(), head: red.head, wind: red.wind, sgn: red.a.sgn, aim: red.a.aimAt }; draw(red, H, 1); if (k) { red.pos.copy(k.pos); red.head = k.head; red.wind = k.wind; red.a.sgn = k.sgn; red.a.aimAt = k.aim; } } draw(ref, at(2), 2);
   },
-  net(q) { const bad = q > 1.5; if (bad != this.frozen) { this.frozen = bad; $('netBad').hidden = !bad; } if (q > 20) this.over('The connection to your opponent was lost.'); },
+  net(q) { if (T.bout) return cups.line(q); const bad = q > 1.5; if (bad != this.frozen) { this.frozen = bad; $('netBad').hidden = !bad; } if (q > 20) this.over('The connection to your opponent was lost.'); },
   over(msg) { this.pick = null; $('netBad').hidden = true; net.leave(); menu(); online(msg); },
 };
 // one side opens a room and passes on its number (or the ready link); the other types it
-let netNote = ''; const FULL = 'This room already has two players. Create another room.', linkCode = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 5);
+let netNote = ''; const FULL = 'This room already has two players. Create another room.', named = () => { const n = $('name').value.replace(/\s+/g, ' ').trim().slice(0, 14); if (!n) { $('pickMsg').textContent = 'Write your name first.'; $('name').focus(); return false; } cfg.nick = n; save(); return true; }, linkCode = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 5);
 const nick = () => first(cfg.me), digits = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/\D/g, '').slice(0, 5);
 function online(msg = '') { show('net'); netNote = msg; roster(); }
 function meet(code, host) {
   netNote = ''; sound.unlock(); window.SCREEN.full();
   net.room(code, host, { nick: nick(), ch: cfg.me }, { list: roster, begin: (...a) => remote.begin(...a), data: d => net.side ? remote.fromHost(d) : remote.fromGuest(d), left: () => G.phase == 'podium' || remote.over('Your opponent left the match.') }).then(roster).catch(() => { netNote = 'This browser cannot play online. Try an up-to-date Safari or Chrome.'; net.close(); roster(); }); roster(); [4000, 9000, 20000].forEach(t => setTimeout(roster, t));
 }
+const shareLink = async (b, text, url) => { try { if (navigator.share) await navigator.share({ title: document.title, text, url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link copied ✓'; } } catch { } };
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 function roster() {
   if ($('net').hidden || net.on) return; const box = $('netList'), m = $('netMsg'), wait = (performance.now() - (net.since || 0)) / 1000; m.className = '';
@@ -576,16 +598,16 @@ function roster() {
   if (net.state == 'idle') {
     m.textContent = netNote; if (netNote) m.className = 'bad'; if (box.dataset.v == 'start') return; box.dataset.v = 'start';
     let code = net.host ? '' : net.code || linkCode; const cells = el('div', { id: 'code' }), draw = () => { cells.replaceChildren(...[0, 1, 2, 3, 4].map(i => el('i', { textContent: code[i] || '' }))); cells.setAttribute('aria-label', 'Room number ' + code); };
-    const go = () => { if (code.length == 5) meet(code, false); else { m.textContent = 'A room number has 5 digits.'; m.className = 'bad'; } }, type = k => { if (k == '⌫') code = code.slice(0, -1); else if (k == 'Join') return go(); else if (code.length < 5) code += k; draw(); }; roster.type = type;
+    const go = () => { if (code.length == 5 && code[0] == '9') remote.enlist(code, false); else if (code.length == 5) meet(code, false); else { m.textContent = 'A room number has 5 digits.'; m.className = 'bad'; } }, type = k => { if (k == '⌫') code = code.slice(0, -1); else if (k == 'Join') return go(); else if (code.length < 5) code += k; draw(); }; roster.type = type;
     const keys = el('div', { id: 'keys' }, ...['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', 'Join'].map(k => { const b = el('button', { textContent: k }); if (k == 'Join') { b.id = 'join'; b.className = 'yes'; } if (k == '⌫') b.setAttribute('aria-label', 'Delete'); b.addEventListener('click', () => type(k)); return b; })); draw();
-    const make = el('button', { textContent: 'Create a room', className: 'main', id: 'make' }); make.addEventListener('click', () => meet(net.host && net.code || String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000), true));
-    box.replaceChildren(make, el('h3', { textContent: 'Or join a friend’s room' }), cells, keys); return;
+    const make = el('button', { textContent: 'Create a room', className: 'main', id: 'make' }), make2 = el('button', { textContent: 'Create a tournament', className: 'main alt', id: 'make2' }); make2.addEventListener('click', () => remote.enlist(String(90000 + crypto.getRandomValues(new Uint32Array(1))[0] % 10000), true)); make.addEventListener('click', () => meet(net.host && net.code || String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 80000), true)); // numbers from 90000 are tournaments
+    box.replaceChildren(el('div', { className: 'two' }, make, make2), el('h3', { textContent: 'Or type a room or tournament number' }), cells, keys); return;
   }
   const stuck = !net.live && wait > 8, late = net.live && !net.host && wait > 8; m.className = net.live && !late ? 'ok' : stuck || late ? 'bad' : '';
   m.textContent = net.live ? net.host ? 'Room ready. Waiting for your opponent…' : late ? 'Room not found yet. Check the number, and that your friend still has the room open.' : 'Looking for the room…' : stuck ? 'Could not connect. Check your internet or try another network.' : 'Connecting…';
   const v = 'wait' + net.code + net.host; if (box.dataset.v == v) return; box.dataset.v = v; const back = el('button', { textContent: 'Cancel' }); back.addEventListener('click', () => { net.close(); netNote = ''; roster(); });
   const num = el('b', { textContent: net.code, className: 'code'}); if (!net.host) return box.replaceChildren(el('div', {}, num, back));
-  const url = location.origin + location.pathname + '?room=' + net.code, sh = el('button', { textContent: 'Share room link', className: 'yes' }); sh.addEventListener('click', async () => { try { if (navigator.share) await navigator.share({ title: document.title, text: 'Join my taekwondo match. Room ' + net.code, url }); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied ✓'; } } catch { } });
+  const url = location.origin + location.pathname + '?room=' + net.code, sh = el('button', { textContent: 'Share room link', className: 'yes' }); sh.addEventListener('click', () => shareLink(sh, 'Join my taekwondo match. Room ' + net.code, url));
   box.replaceChildren(el('div', {}, num, back), sh, el('p', { textContent: 'Your friend opens the game and types this number, or uses your link. Stay on this screen until they join.' }));
 }
 
@@ -603,18 +625,18 @@ document.addEventListener('contextmenu', e => e.target.closest('#pad') && e.prev
 const KEY = { KeyJ: 'dollyo', KeyK: 'cut', KeyL: 'dwichagi', KeyH: 'jireugi', KeyN: 'dollyoF', KeyU: 'dollyoHead', KeyY: 'hook', KeyI: 'naeryo', KeyO: 'huryeo', KeyC: 'cancel' }, held = new Set(), ax = () => { const h = c => held.has(c) ? 1 : 0; G.input.x = Math.max(h('ArrowRight'), h('KeyD')) - Math.max(h('ArrowLeft'), h('KeyA')); G.input.y = Math.max(h('ArrowDown'), h('KeyS')) - Math.max(h('ArrowUp'), h('KeyW')); G.input.guard = h('KeyE') ? 'head' : h('Space') ? 'trunk' : null; };
 addEventListener('keydown', e => { if (!$('net').hidden && $('code')) { const k = digits(e.key.length == 1 ? e.key : '') || { Backspace: '⌫', Enter: 'Join' }[e.key]; if (k && !(e.key == 'Enter' && e.target.closest('button'))) { roster.type(k); e.preventDefault(); } return; } if (G.mode != 'fight') return; if (KEY[e.code] && !e.repeat) press(KEY[e.code]); if (e.code == 'KeyQ' && !e.repeat) swap(); if (/^(Arrow|Key[WASDE]|Space)/.test(e.code) && !e.target.closest('.panel')) { if (!e.repeat && /^(Arrow|Key[WASD])/.test(e.code)) { if (held.l == e.code && performance.now() - held.t < 240) burst(); held.l = e.code; held.t = performance.now(); } held.add(e.code); ax(); e.preventDefault(); } if (e.code == 'Escape') pause(!G.paused); });
 canvas.addEventListener('pointerdown', () => { if (G.skip && !net.on && !G.paused && G.mode == 'fight') G.skip(); }); addEventListener('keyup', e => { held.delete(e.code); if (G.mode == 'fight') ax(); }); addEventListener('blur', () => { held.clear(); ax(); });
-const pause = p => { if (net.on) { if (G.phase != 'rest' && G.phase != 'podium') show(p ? 'paused' : null); return; } if (G.mode != 'fight' || G.phase == 'rest' || G.phase == 'podium') return; G.paused = p; show(p ? 'paused' : null); };
+const pause = p => { $('quit').textContent = T.bout ? 'Leave tournament' : 'Leave match'; if (net.on || T.bout) { if (G.phase != 'rest' && G.phase != 'podium') show(p ? 'paused' : null); return; } if (G.mode != 'fight' || G.phase == 'rest' || G.phase == 'podium') return; G.paused = p; show(p ? 'paused' : null); };
 document.addEventListener('visibilitychange', () => document.hidden && !net.on && pause(true));
 const setVenue = id => { if (setVenue.id == id) return; setVenue.id = id; $('wait').hidden = false; const go = () => { if (setVenue.id != id) return; arena.set(id); $('wait').hidden = true; }; if (setVenue.made.has(id)) go(); else setTimeout(go, 60); setVenue.made.add(id); }; setVenue.id = cfg.venue; setVenue.made = new Set(['hall', cfg.venue]);
-const menu = () => { if (net.on) net.leave(); remote.pick = null; document.body.classList.remove('net'); $('vs').hidden = true; blue.wear(cfg.me); red.wear(cfg.op); cast(cfg.coach, cfg.opCoach); setVenue(cfg.venue); menu.idle(); dress('dobok'); names(); show('menu'); };
+const menu = () => { cups.clear(); if (net.on) net.leave(); remote.pick = null; document.body.classList.remove('net'); $('vs').hidden = true; blue.wear(cfg.me); red.wear(cfg.op); cast(cfg.coach, cfg.opCoach); setVenue(cfg.venue); menu.idle(); dress('dobok'); names(); show('menu'); };
 menu.idle = () => { G.mode = 'menu'; G.match = null; G.phase = 'idle'; G.queue = []; G.shot = null; G.skip = null; G.paused = false; G.dist = 0; still(true); blue.reset(0, -.55, -Math.PI / 2); red.reset(0, .55, -Math.PI / 2); F.forEach(f => f.plant()); corner.play('line'); };
-const names = () => F.forEach((f, i) => $('n' + i).textContent = who(f.ch).name);
+const names = () => F.forEach((f, i) => $('n' + i).textContent = title(i));
 const click = (id, f) => $(id).addEventListener('click', f);
-click('go', () => remote.solo()); click('again', newMatch); click('pauseB', () => pause(true)); click('resume', () => pause(false)); click('quit', () => net.on ? remote.quit() : menu()); click('home', () => document.body.classList.contains('net') ? remote.quit() : menu()); click('skip', () => { if (!net.on) return endRest(); remote.rdy[net.side] = 1; $('skip').disabled = true; $('skip').textContent = 'Waiting for opponent…'; }); click('rulesB', () => show('rules')); click('rulesX', () => show('menu')); click('howB', () => show('how')); click('howX', () => show('menu')); click('netB', () => online()); click('netX', () => { net.exit(); show('menu'); });
-const two = n => { const i = n.lastIndexOf(' '); return n.slice(0, i) + '<br>' + n.slice(i + 1); };
-for (const [k, foe] of [['', 0], ['2', 1]]) { $('athletes' + k).innerHTML = PEOPLE.map(p => `<button data-c="${p.id}"><b>${two(p.name)}</b><small>${kilos(p.id)}</small></button>`).join(''); $('coaches' + k).innerHTML = COACHES.map(c => `<button data-c="${c.id}"><b>${two(c.name)}</b></button>`).join(''); for (const id of ['athletes', 'coaches']) $(id + k).addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.choose(b.dataset.c, foe); }); }
+click('go', () => remote.solo()); click('again', newMatch); click('pauseB', () => pause(true)); click('resume', () => pause(false)); click('quit', () => T.bout ? cups.leave() : net.on ? remote.quit() : menu()); click('home', () => T.bout ? cups.exit() : document.body.classList.contains('net') ? remote.quit() : menu()); click('skip', () => { if (!net.on) return endRest(); remote.rdy[net.side] = 1; $('skip').disabled = true; $('skip').textContent = 'Waiting for opponent…'; }); click('rulesB', () => show('rules')); click('rulesX', () => show('menu')); click('howB', () => show('how')); click('howX', () => show('menu')); click('netB', () => online()); click('netX', () => { net.exit(); show('menu'); });
+const face = p => { const i = p.name.lastIndexOf(' '); return  `<button data-c="${p.id}" aria-label="${p.name}"><img src="face_${p.id}.jpg" alt="" width="256" height="256" draggable="false"><b>${p.name.slice(0, i)}<br>${p.name.slice(i + 1)}</b></button>`; };
+for (const [k, foe] of [['', 0], ['2', 1]]) { $('athletes' + k).innerHTML = PEOPLE.map(p => face(p)).join(''); $('coaches' + k).innerHTML = COACHES.map(c => face(c)).join(''); for (const id of ['athletes', 'coaches']) $(id + k).addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.choose(b.dataset.c, foe); }); }
 $('ven').innerHTML = VENUES.map(v => `<button data-v="${v.id}">${v.name}</button>`).join(''); $('ven').addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.hall(b.dataset.v); });
-click('ready', () => remote.ready()); click('pickX', () => net.on ? remote.quit() : menu());
+click('ready', () => remote.ready()); click('pickX', () => remote.back()); $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) remote.turnTo(b.dataset.t); });
 click('setB', () => show('set')); click('setX', () => show('menu'));
 click('labB', () => { G.mode = 'lab'; still(false); ref.a.group.visible = false; dress('match'); sound.unlock(); show('lab'); labSet(lab.id); }); click('labX', menu);
 const SHORT = { dollyoHead: 'Dollyo head', hook: 'Ap Huryeo', naeryo: 'Naeryo', huryeo: 'Hoechuk', dollyo: 'Dollyo back', dollyoF: 'Dollyo front', cut: 'Push', dwichagi: 'Dwi Chagi', jireugi: 'Punch', cancel: 'Cancel', c4: COMBO.c4[3], c1: COMBO.c1[3], c2: COMBO.c2[3], c3: COMBO.c3[3] };
@@ -627,5 +649,6 @@ for (const [id, key] of [['lvl', 'level'], ['len', 'secs'], ['fin', 'final']]) {
 const mutes = () => { sound.mute(!!cfg.mute); for (const id of ['mute', 'mute2']) { $(id).setAttribute('aria-pressed', !!cfg.mute); $(id).textContent = cfg.mute ? 'Sound off' : 'Sound on'; } }; for (const id of ['mute', 'mute2']) click(id, () => { cfg.mute = !cfg.mute; save(); mutes(); }); mutes();
 for (const t of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => sound.unlock(), true); // phones allow sound only after the first touch
 document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
-menu(); if (linkCode.length == 5) online(); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 600); window.game = { tune, sound, cast, resize, versus, menuShow: show, corner, R, cam, arenaSet: v => arena.set(v), net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
+cups = cupGame({ G, F, T, net, remote, corner, el, cfg, who, cast, setVenue, names, show, newMatch, hud, finish, scene, Fighter, POSE, full, confetti, sound, menu, dress: wearAll, share: shareLink, idle: () => { cups.clear(); menu.idle(); wearAll('dobok'); }, fresh: () => { evs = []; evN = 0; remote.n = 0; } });
+menu(); const kept = cup.stored(); if (kept && (!linkCode || linkCode == kept.code)) cups.back(kept); else if (linkCode.length == 5) online(); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 600); window.game = { cup, cups, T,  tune, sound, cast, resize, versus, menuShow: show, corner, R, cam, arenaSet: v => arena.set(v), net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(frame); else { resize(); }

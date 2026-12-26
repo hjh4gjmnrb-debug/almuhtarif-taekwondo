@@ -4,6 +4,7 @@
   const S = window.SCREEN = {
     turned: false,
     fit() {
+      if (document.activeElement?.tagName == 'INPUT' && document.activeElement.type == 'text') return; // the keyboard changes the page's size for a moment
       const w = innerWidth, h = innerHeight; S.turned = h > w && (matchMedia('(pointer: coarse)').matches || w < 700); const W = S.turned ? h : w, H = S.turned ? w : h;
       root.classList.toggle('turned', S.turned); root.classList.toggle('low', H < 520); app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = S.turned ? `translateX(${w}px) rotate(90deg)` : ''; scrollTo(0, 0);
     },
@@ -12,5 +13,5 @@
     // Android browsers can fill the screen and lock it sideways; iPhones do that from the Home Screen icon
     full() { if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement || !root.requestFullscreen) return; root.requestFullscreen().then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); },
   };
-  S.fit(); addEventListener('resize', S.fit); addEventListener('orientationchange', () => setTimeout(S.fit, 120)); window.visualViewport?.addEventListener('resize', S.fit); S.tick();
+  S.fit(); addEventListener('resize', S.fit); addEventListener('focusout', () => setTimeout(S.fit, 250)); addEventListener('orientationchange', () => setTimeout(S.fit, 120)); window.visualViewport?.addEventListener('resize', S.fit); S.tick();
 })();

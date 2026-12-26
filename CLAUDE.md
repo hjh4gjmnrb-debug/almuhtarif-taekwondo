@@ -23,6 +23,8 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | `people.js` | Generated light bodies for the background people. Do not edit by hand |
 | `rules.js` | World Taekwondo rounds, points, fouls |
 | `net.js` | Rooms with a 5-digit number: public MQTT relays, then a direct WebRTC line |
+| `cup.js`, `cupgame.js` | Online tournament: the draw and shared state (`cup.js`), waiting room, bracket, watching and podium (`cupgame.js`) |
+| `face_*.jpg` | Faces on the selection screen: pictures of the game's own 3D models, not photos. Make them again if a likeness changes |
 | `sound.js`, `samples.js` | Sounds: music in the menus and between rounds, only the crowd while a round is on |
 | `music.mp3`, `crowd.mp3`, `cheer*.mp3` | Longer sounds. `SOUNDS.md` lists their sources; add only original or public domain sound |
 | `athlete.js`, `m_*.jpg` | Generated 3D models and textures. Do not edit by hand |
@@ -45,3 +47,6 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - No chairs on the mat. The coach boxes stand about 1 m outside the contest line. Each athlete's chair is next to the coach box on its outer side, and the coach comes round to talk. No club logo on the protectors. Athletes wear shin guards under the trousers and white and grey foot sensors without a brand name. The three coaches wear the club jacket (no sports brand marks). Ahmed Moosa's glasses come off before the head guard and wait on the chair during the fight.
 - This repository is public. Do not add photos, personal details, passwords or keys. Do not add anyone's face or name without their consent.
 - Do not add logos of sports brands or federations. The club logo is fine.
+- Selection screen: faces on the left, the chosen people standing on the right with their details, one step at a time (you, opponent, coaches, arena) with Confirm. Details and dan come from `BIO` in `fighter.js`; coaches show name and title only. Show only details the person gave for the game.
+- Belts carry one gold stripe per dan, the name in gold on one end and the club on the other. Under the chest protector the waist and knot are hidden and only the ends show.
+- Tournament: 3 to 8 players in one sitting, numbers from 90000 (rooms use 10000 to 89999). An odd number gets one beginner computer athlete, and with 5 or 6 players two online players get a bye, one in each half, never the computer. Each player has 30 seconds of absence in total per match, then loses it. One phone keeps the bracket, and if it leaves the next player's phone takes over. After touching `cup.js`, `cupgame.js` or `net.js`, try it with 4 and 8 pages, and with a page closed and reopened in the middle of a match.

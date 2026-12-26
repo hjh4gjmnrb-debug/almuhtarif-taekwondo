@@ -11,6 +11,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | File | What it holds |
 | --- | --- |
 | `index.html`, `style.css` | Screens, buttons, scoreboard |
+| `lock.js` | Password screen. Loads `athlete.js` and `game.js` only after the right password |
 | `screen.js` | Keeps the page sideways: turns it by 90 degrees on a phone held upright, loading bar |
 | `app.webmanifest` | Name, icon and sideways full screen when added to the Home Screen |
 | `game.js` | Match flow, referee, controls, computer opponent, camera, online play between host and guest |
@@ -51,6 +52,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - People walk facing the way they go (`steerOn` and `runWalk` in `game.js`); do not slide them sideways over long ways.
 - Playable athletes: Ahmed Moosa (-87 kg), Mohammed Abdulhameed (-58 kg) and Mohammed Alhooti (-74 kg, 187 cm), who agreed to be in the game. Two share a first name, so always show full names. Weight sets size, power and speed. Coaches to choose from, not playable: Grandmaster Abdulhameed, Sabumnim Abdulrahim, Sabumnim Ebrahim, always in this order. Against the computer the player also picks the opponent and the opponent's coach; online each player picks their own. The venue is picked on the same screen; online only the room's creator picks it. The same athlete may stand on both sides.
 - No chairs on the mat. The coach boxes stand about 1 m outside the contest line. Each athlete's chair is next to the coach box on its outer side, and the coach comes round to talk. No club logo on the protectors. Athletes wear shin guards under the trousers and white and grey foot sensors without a brand name. The three coaches wear the club jacket (no sports brand marks). Ahmed Moosa's glasses come off before the head guard and wait on the chair during the fight.
+- The game is closed with a password at the coach's request, also for room and tournament links. Never write the password in this repository or in a commit message. `lock.js` holds a random `SALT` and `CHECK`, the SHA-256 of the PBKDF2 key (SHA-256, 600000 rounds, 32 bytes) of the password; to change the password make both again. A device that got in stays in until `CHECK` changes. For scripted checks put the key in `localStorage['tkd-key']`.
 - This repository is public. Do not add photos, personal details, passwords or keys. Do not add anyone's face or name without their consent.
 - Do not add logos of sports brands or federations. The club logo is fine.
 - Selection screen: faces on the left, the chosen people standing on the right with their details, one step at a time (you, opponent, coaches, arena) with Confirm. Details and dan come from `BIO` in `fighter.js`; coaches show name and title only. Show only details the person gave for the game.

@@ -33,6 +33,11 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - The game is in landscape and in English only. Keep the scoreboard small at the top left, the stick at the bottom left and the strikes on the right.
 - Read touch positions through `SCREEN.at(event)`, so they stay right on the turned page.
 - Test on 844x340, on 390x700 (held upright, with touch) and on a laptop size: a full match against the computer, and an online match in two tabs after touching `game.js`, `moves.js`, `corner.js` or `net.js`.
+- Scoring is what the eye sees: `judge()` in `game.js` gives points only when the foot reaches an open body or head. An arm or a block in the way means no points, and luck plays no part.
+- From far only the push kick reaches, and it opens the fight. Dwi chagi and hook shot land as counters to a back leg dollyo, not from far on their own. Spinning head kick is 6 points.
+- Penalties give the opponent 1 point, or 2 in the last 10 seconds: three steps back without a kick, holding on while the other backs away, a low kick (tired athletes kick slow and low), going out, falling. Both holding is no penalty.
+- After kal-yeo nobody controls the athletes: the referee sends them to their places, one metre inside if someone went out, and control returns at kye-sok.
+- The water bottle must reach the mouth at every height (`K.lip` in `fighter.js`). The coach claps for points and stands with a raised fist for 3 or more (`joy()` in `corner.js`).
 - The host's phone decides positions, hits and score. The guest only predicts its own athlete. Keep new scenes and messages working on both.
 - Keep it light enough for an iPhone. The picture is drawn as sharp as the screen allows, up to 4K, and `pace()` in `game.js` lowers that when a device is slow.
 - People walk facing the way they go (`steerOn` and `runWalk` in `game.js`); do not slide them sideways over long ways.

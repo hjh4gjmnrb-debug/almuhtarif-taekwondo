@@ -28,7 +28,7 @@ function rig(id) {
   const L = { u: J.uarmL.distanceTo(J.farmL), f: J.farmL.distanceTo(J.handL), t: J.thighL.distanceTo(J.shinL), s: J.shinL.distanceTo(J.footL) };
   const OFF = { spine: off('pelvis', 'spine'), chest: off('spine', 'chest'), neck: off('chest', 'neck'), head: off('neck', 'head') };
   for (const s of ['L', 'R']) { OFF['clav' + s] = off('chest', 'clav' + s); OFF['uarm' + s] = off('clav' + s, 'uarm' + s); OFF['thigh' + s] = off('pelvis', 'thigh' + s); OFF['heel' + s] = off('toe' + s, 'foot' + s); }
-  return RIGS[id] = { C, J, GEO, REST, L, OFF, S: C.h / 1.8, hr: J.pelvis.y / .967, sh: J.uarmL.y - J.chest.y };
+  return RIGS[id] = { lip: [0, .018, .126], C, J, GEO, REST, L, OFF, S: C.h / 1.8, hr: J.pelvis.y / .967, sh: J.uarmL.y - J.chest.y };
 }
 
 /* ---------- drawn textures ---------- */
@@ -214,7 +214,7 @@ export class Athlete {
     const add = (n, m) => this.piece(n, m);
     const two = THREE.DoubleSide, white = mat({ color: look.cloth || '#e9ebee', roughness: .88, bumpMap: clothBump, bumpScale: 1.5, side: two }), skin = this.skin = mat({ color: C.skin, map: skinTex, bumpMap: pores, bumpScale: .35, roughness: .6 });
     add('skin', mat({ vertexColors: true, map: faceMap(look.ch || 'ref', C), bumpMap: pores, bumpScale: .35, roughness: .56 })); add('dobok', white); add('hem', white); add('collar', mat({ color: look.collar || '#121316', roughness: .9 })); const hang = white.clone(); hang.bumpScale = .7; add('skirt', hang); add('belt', mat({ color: look.official ? '#e9ebef' : '#141417', roughness: .75 })); add('tails', mat({ color: '#141417', roughness: .75 }));
-    if (C.full) add('beard', beard); add('glasses', mat({ color: '#4a4c54', roughness: .18 }));
+    if (C.full) add('beard', beard); add('glasses', mat({ color: '#121216', roughness: .16 }));
     add('hair', mat({ color: new THREE.Color(C.hair).multiplyScalar(2.4), map: hairTex, bumpMap: hairTex, bumpScale: 2.5, alphaTest: .5, roughness: .7, side: two })); for (const n of ['hijab', 'hijabNeck']) add(n, mat({ color: '#17171c', roughness: .85, side: two }));
     const shells = (n, ms) => { if (!K.GEO[n]) return; for (const m of ms) { const s = new THREE.SkinnedMesh(K.GEO[n], m); s.bind(this.skel, new THREE.Matrix4()); s.frustumCulled = false; s.receiveShadow = true; this.group.add(s); (this.fur[n] ??= []).push(s); } };
     if (!C.f && C.hair) shells('hair', fur(C.hair, [34, 9], .0065, 5)); const bc = C.beard || C.hair; if (C.full) shells('beard', fur(bc, [26, 26], .0045, 5, .8));
@@ -254,6 +254,8 @@ export class Athlete {
     for (const [c, side, inn] of [['AF', FS, 1], ['AB', BS, -1]]) {
       const m = side == 'L' ? 1 : -1; q['clav' + side].copy(q.chest); next('clav' + side, 'chest'); next('uarm' + side, 'clav' + side);
       const t = V3(P[c + 'x'] * s, P[c + 'y'] + K.sh - .011, P[c + 'z']).applyQuaternion(q.chest).add(p.chest);
+      // drinking: the bottle is held where its top meets the lips, whatever the size of the athlete
+      if (c == 'AB') { this.sip = null; const w = this.sips ? clamp((P.ABy + .22) / .30) : 0; if (w > 0) { const k = w * w * (3 - 2 * w), lip = V3(...K.lip).applyQuaternion(q.head).add(p.head), out = V3(0, .42, .907).applyQuaternion(q.head), mid = lip.clone().addScaledVector(out, .118 / this.S), fist = J['fist' + side].clone().sub(J['hand' + side]).multiplyScalar(.8).applyQuaternion(q['hand' + side]); t.lerp(mid.clone().sub(fist), k); this.sip = { w: k, at: mid.sub(this.root).multiplyScalar(this.S).add(this.root), q: new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), out) }; } }
       const e = P[c + 'e'] * D, pole = V3(m * Math.sin(e), -Math.cos(e), -.35).applyQuaternion(q.chest);
       this.limb('uarm' + side, 'farm' + side, 'hand' + side, t, pole, L.u, L.f);
       q['hand' + side].copy(q['farm' + side]);

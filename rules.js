@@ -1,8 +1,8 @@
 // WT Competition Rules & Interpretation, in force 1 November 2026: best-of-three match (Art. 7, 12, 14, 15.5, 16).
-export const RULES = { rounds: 3, need: 2, roundSecs: 120, restSecs: 60, gap: 15, gjLoss: 5, late: 10, idle: 3, start: 1, alert: .6, area: 8 };
+export const RULES = { rounds: 3, need: 2, roundSecs: 120, restSecs: 60, gap: 15, gjLoss: 5, late: 10, idle: 3, start: 1, alert: .6, area: 8, steps: 3, step: .55, cling: .7, back: 1 };
 export const FOULS = {
-  boundary: { en: 'Out of bounds', late: true }, fall: { en: 'Falling down', late: true }, avoid: { en: 'Avoiding the fight', late: true },
-  idle: { en: 'No attack' }, air: { en: 'Leg up without kicking' }, low: { en: 'Kick below the belt' }, after: { en: 'Attack after Kal-yeo' }, down: { en: 'Hitting a fallen athlete' },
+  boundary: { en: 'Out of bounds' }, fall: { en: 'Falling down' }, avoid: { en: 'Three steps back' }, cling: { en: 'Holding on' },
+  idle: { en: 'No attack' }, air: { en: 'Leg up without kicking' }, low: { en: 'Kick below the belt' },
 };
 export class Match {
   constructor(o = {}) { this.roundSecs = o.roundSecs || RULES.roundSecs; this.useGap = o.gap !== false; this.won = [0, 0]; this.history = []; this.round = 0; this.over = false; this.winner = null; this.log = []; this.nextRound(); }
@@ -12,8 +12,8 @@ export class Match {
     if (this.ended) return 0; this.score[side] += pts; if (turning) this.turn[side] += pts; if (this.firstPoint === null) this.firstPoint = side; this.check(); return pts;
   }
   touch(side) { if (this.ended) return; this.hits[side]++; if (this.firstHit === null) this.firstHit = side; } // contact below the scoring threshold
-  gamjeom(side, why) { // one Gam-jeom; the opponent gets 1 point, or 2 in the last ten seconds for boundary / falling / avoiding
-    if (this.ended) return 0; const n = this.clock <= RULES.late && FOULS[why]?.late ? 2 : 1; this.gj[side]++; this.score[1 - side] += n; this.log.push({ round: this.round, side, why, n }); this.check(); return n;
+  gamjeom(side, why) { // one Gam-jeom; the opponent gets 1 point, or 2 in the last ten seconds
+    if (this.ended) return 0; const n = this.clock <= RULES.late ? 2 : 1; this.gj[side]++; this.score[1 - side] += n; this.log.push({ round: this.round, side, why, n }); this.check(); return n;
   }
   check() {
     if (this.gj[0] >= RULES.gjLoss) return this.end(1, 'gj'); if (this.gj[1] >= RULES.gjLoss) return this.end(0, 'gj');

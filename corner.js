@@ -21,6 +21,10 @@ export const POSES = {
   shout: { ...seat, clz: 20, AFx: .10, AFy: .02, AFz: .30, ABx: -.17, ABy: -.38, ABz: .30, AFe: 40, ABe: 35 },
   point: { ...seat, clz: 17, AFx: .17, AFy: -.40, AFz: .30, ABx: -.16, ABy: .04, ABz: .54, AFe: 35, ABe: 30 },
   fists: { ...seat, clz: 4, AFx: .26, AFy: .20, AFz: .22, ABx: -.26, ABy: .20, ABz: .22, AFe: 55, ABe: 55 },
+  clapA: { ...seat, clz: 7, AFx: .15, AFy: .0, AFz: .36, ABx: -.15, ABy: .0, ABz: .36, AFe: 50, ABe: 50 },
+  clapB: { ...seat, clz: 5, AFx: .03, AFy: .03, AFz: .38, ABx: -.03, ABy: .03, ABz: .38, AFe: 50, ABe: 50 },
+  yes: { ...stand, clz: -2, AFx: .22, AFy: -.30, AFz: .26, ABx: -.22, ABy: .50, ABz: .16, AFe: 40, ABe: 65, hpit: 6 },
+  yes2: { ...stand, py: .94, clz: 4, AFx: .24, AFy: -.36, AFz: .22, ABx: -.20, ABy: .34, ABz: .26, AFe: 40, ABe: 65, hpit: 4 },
   up: { ...stand, AFx: .26, AFy: -.56, AFz: .10, ABx: -.26, ABy: -.56, ABz: .10 },
   hold: { ...stand, AFx: .13, AFy: -.24, AFz: .36, ABx: -.13, ABy: -.24, ABz: .36, AFe: 40, ABe: 40 },
   put: { ...stand, clz: 5, AFx: .14, AFy: .22, AFz: .46, ABx: -.14, ABy: .22, ABz: .46, AFe: 45, ABe: 45 },
@@ -63,6 +67,11 @@ export function buildCorner(scene, Fighter, F, full) {
   const line = i => { const f = men[i], z = i ? 1 : -1; place(i, V3(.5, 0, z * 1.28), V3(-3, 0, z * 1.0)); };
   const chat = f => { f.said = ['talk', 'explain', 'other', 'cover'].filter(p => p != f.said)[Math.random() * 3 | 0]; to(f, f.said, .45, .5 + Math.random() * .9, () => chat(f)); }; // keeps talking, never the same gesture twice
   const go = (f, way, t0) => { f.path = way; f.t0 = t0; f.pace = 1.35; }, rise = (f, i, wait) => f.play([{ p: full(POSES.sit), d: .2, hold: wait }, { p: full(POSES.rise), d: .35, move: spot(i, .14) }, { p: full(POSES.up), d: .4, move: RISE[i] }]);
+  // points for the own athlete: applause from the chair, for a kick to the head or a turning kick up on the feet with the fist in the air
+  const joy = (f, i, big) => {
+    f.tick = 5; if (!big) return f.play([...Array(5)].flatMap(() => [{ p: full(POSES.clapB), d: .10, hold: .03 }, { p: full(POSES.clapA), d: .13 }]).concat({ p: full(POSES.sit), d: .4, hold: 1e6 }));
+    const up = spot(i, .30); f.play([{ p: full(POSES.rise), d: .18, move: spot(i, .12) }, { p: full(POSES.yes), d: .22, move: up, hold: .22 }, { p: full(POSES.yes2), d: .16 }, { p: full(POSES.yes), d: .16, hold: .25 }, { p: full(POSES.yes2), d: .16 }, { p: full(POSES.yes), d: .16, hold: .45 }, { p: full(POSES.rise), d: .45, move: spot(i, .12) }, { p: full(POSES.sit), d: .4, move: SEAT[i], hold: 1e6 }]);
+  };
   S.play = name => { S.name = name; S.t = 0; dropCap(); for (const f of men) { f.path = f.steer = null; f.done = 0; f.gave = 0; }
     if (name == 'line') return men.forEach((f, i) => line(i));
     if (name == 'gear' || name == 'fly') men.forEach((f, i) => { place(i, TALK[i], REST[i]); f.pose = full(POSES.hold); if (name == 'fly') f.play([{ p: full(POSES.hold), d: .01, hold: 1e6 }]); else f.play([{ p: full(POSES.hold), d: .01, hold: WEAR - 1.05 }, { p: full(POSES.putLow), d: .6, hold: .5 }, { p: full(POSES.up), d: .4, hold: .1 }], () => chat(f)); const g = F[i].a.K.GEO.helmet, m = F[i].a.parts.helmet; if (g && m) { caps[i] = new THREE.Mesh(g, m.material); caps[i].matrixAutoUpdate = false; root.add(caps[i]); } });
@@ -74,7 +83,7 @@ export function buildCorner(scene, Fighter, F, full) {
   S.update = (dt, cam, score) => {
     if (!S.shown) return; S.t += dt; const dir = cam.getWorldDirection(V3());
     men.forEach((f, i) => {
-      const own = F[i], live = S.name == 'seat' || S.name == 'out'; if (live && !f.path && !f.done) { f.tick -= dt; if (score && score[i] > S.score[i]) { f.tick = 5; to(f, 'fists', .18, .7, () => to(f, 'sit', .4)); } else if (f.tick < 0) { f.tick = 4 + Math.random() * 6; to(f, Math.random() < .5 ? 'shout' : 'point', .3, .9, () => to(f, 'sit', .4)); } }
+      const own = F[i], live = S.name == 'seat' || S.name == 'out'; if (live && !f.path && !f.done) { f.tick -= dt; if (score && score[i] > S.score[i]) { if (!(f.script?.steps.length == 8 && f.script.i < 7)) joy(f, i, score[i] - S.score[i] > 2); } else if (f.tick < 0) { f.tick = 4 + Math.random() * 6; to(f, Math.random() < .5 ? 'shout' : 'point', .3, .9, () => to(f, 'sit', .4)); } }
       if (f.path) { // between the chair and the place to talk
         if (S.t > f.t0 && !f.busy) { while (f.path.length && f.path[0].distanceTo(f.pos) < (f.path.length > 1 ? .26 : .06)) f.path.shift(); f.steer = f.path[0] || null; f.last = f.path.length < 2; if (!f.steer) { f.path = null; f.done = 1; } } f.tick = Math.max(f.tick, 2);
       }
@@ -84,7 +93,7 @@ export function buildCorner(scene, Fighter, F, full) {
       const facing = live || f.path && S.name == 'rest' ? V3() : S.name == 'line' ? V3(-6, 0, 0) : own.a.group ? own.pos.clone() : V3(); const to2 = f.pos.clone().sub(cam.position), seen = to2.dot(dir) > .3 && Math.acos(Math.min(1, to2.setY(0).normalize().dot(dir.clone().setY(0).normalize()))) < Math.atan(Math.tan(cam.fov / 2 * D) * cam.aspect) + .5; f.a.group.visible = seen;
       if (seen || S.t < .5) f.update(dt, { pos: facing, a: { headPoint: () => own.a.p.head.clone() } });
       const c = caps[i]; if (c) { const a = f.a.p.handL.clone().add(f.a.p.handR).multiplyScalar(.5), k = ease((S.t - (WEAR - .45)) / .4), mid = V3(0, own.a.K.J.head.y + .126, 0), h0 = f.head + Math.PI * 0, held = a.addScaledVector(f.fwd, .05), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, h0 + Math.PI, 0)), S0 = own.a.S, J = own.a.K.J.head, onto = own.a.p.head.clone().add(mid.clone().sub(J).multiplyScalar(S0).applyQuaternion(own.a.q.head)); held.lerp(onto, k); Q.slerp(own.a.q.head, k); c.matrix.compose(held.sub(mid.multiplyScalar(S0).applyQuaternion(Q)), Q, V3(S0, S0, S0)); if (S.t > WEAR) { root.remove(c); caps[i] = null; } }
-      glasses(i, own); const b = bottles[i]; b.visible = S.name == 'rest' && !f.path; if (S.name == 'rest') { const sat = own.pos.distanceTo(REST[i]) < .3 && own.a.p.pelvis.y < .7 * own.a.S; S.seenW[i] = sat ? S.seenW[i] + dt : 0; if (sat && !f.path && !f.done && !f.gave) { f.gave = 1; S.seenW[i] = 0; to(f, 'give', .4, .9, () => chat(f)); } const mine = f.gave && S.seenW[i] > .75; const g = mine ? own : f, sd = (g.a.sgn > 0 ? 'R' : 'L'); at(b, g, sd, mine ? -105 * ease((g.a.p['hand' + sd].y - g.a.p.chest.y + .02) / .22) : 0); }
+      glasses(i, own); const b = bottles[i]; b.visible = S.name == 'rest' && !f.path; if (S.name == 'rest') { const sat = own.pos.distanceTo(REST[i]) < .3 && own.a.p.pelvis.y < .7 * own.a.S; S.seenW[i] = sat ? S.seenW[i] + dt : 0; if (sat && !f.path && !f.done && !f.gave) { f.gave = 1; S.seenW[i] = 0; to(f, 'give', .4, .9, () => chat(f)); } const mine = f.gave && S.seenW[i] > .75; const g = mine ? own : f, sd = (g.a.sgn > 0 ? 'R' : 'L'); own.a.sips = !!mine; at(b, g, sd, 0); if (mine && own.a.sip) { const k = own.a.sip, p = V3(), q = new THREE.Quaternion(), s = V3(); b.matrix.decompose(p, q, s); b.matrix.compose(p.lerp(k.at, k.w), q.slerp(k.q, k.w), s); } } else own.a.sips = false;
     });
     if (score) S.score = [...score];
   };

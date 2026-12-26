@@ -27,13 +27,14 @@
 <main id="menu" class="panel"><div class="ttl"><img src="logo.png" alt="Al Muhtarif club logo" width="72" height="72"><h1>Al Muhtarif<br>Taekwondo</h1></div>
 <button class="main" id="go">Play</button><button class="main alt" id="netB">Play online</button><div class="two"><button id="howB">How to play</button><button id="labB">Techniques</button></div><div class="two"><button id="rulesB">Rules</button><button id="setB">Settings</button></div></main>
 
+<div id="wait" role="status" hidden>Loading arena…</div>
 <section id="pick" class="panel" hidden><div class="sides"><div id="pickA"><h3 id="pickYou"></h3><div class="cards two2" id="athletes"></div><div class="cards" id="coaches"></div></div><div id="pickB"><h3 id="pickFoe"></h3><div class="cards two2" id="athletes2"></div><div class="cards" id="coaches2"></div></div></div>
+<div id="venBox"><h3>Arena</h3><div class="seg" id="ven"></div><small id="venBy"></small></div>
 <div id="lvlBox"><h3>Level</h3><div class="seg" id="lvl"><button data-v="0">Beginner</button><button data-v="1">Medium</button><button data-v="2">Strong</button></div></div>
 <p id="pickMsg" role="status"></p><div class="two last"><button id="pickX">Back</button><button class="main" id="ready">Start match</button></div></section>
 <section id="net" class="panel" hidden><h2>Play online</h2><p id="netMsg" role="status"></p><div id="netList"></div><button id="netX">Back</button></section>
 
 <section id="set" class="panel" hidden><h2>Settings</h2>
-<h3>Venue</h3><div class="seg" id="ven"><button data-v="hall">Club hall</button><button data-v="arena">Championship arena</button></div>
 <h3>Round time</h3><div class="seg" id="len"><button data-v="120">2 min (official)</button><button data-v="60">1 min (quick)</button></div>
 <h3>Match stage</h3><div class="seg" id="fin"><button data-v="false">Regular rounds</button><button data-v="true">Semi-final and final</button></div>
 <h3>Sound</h3><button id="mute2" aria-pressed="false">Sound on</button>

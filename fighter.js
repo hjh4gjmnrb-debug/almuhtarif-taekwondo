@@ -168,7 +168,7 @@ const overSkirt = m => { const was = m.onBeforeCompile, k0 = m.customProgramCach
 export class Athlete {
   constructor(scene, look) {
     const K = this.K = rig(look.ch || 'ref'), J = K.J, C = K.C; this.S = K.S; this.leg = (K.L.t + K.L.s) * K.S; this.R = lerp(this.leg / .9 / (C.lg || 1) * (C.lg ? 1.036 : 1), 1, .25) + (C.lg ? .035 : 0); /* reach against the 1.80 m body the kicks were written for */ this.scene = scene;
-    this.bones = A.bones.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; });
+    this.names = A.bones; this.bones = A.bones.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; });
     this.q = {}; this.p = {}; for (const n of A.bones) { this.q[n] = new THREE.Quaternion(); this.p[n] = V3(); }
     const inv = A.bones.map(n => new THREE.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z));
     this.skel = new THREE.Skeleton(this.bones, inv); this.group = new THREE.Group(); scene.add(this.group); this.parts = {}; this.fur = {}; this.real = !!C.real;
@@ -214,7 +214,7 @@ export class Athlete {
     const add = (n, m) => this.piece(n, m);
     const two = THREE.DoubleSide, white = mat({ color: look.cloth || '#e9ebee', roughness: .88, bumpMap: clothBump, bumpScale: 1.5, side: two }), skin = this.skin = mat({ color: C.skin, map: skinTex, bumpMap: pores, bumpScale: .35, roughness: .6 });
     add('skin', mat({ vertexColors: true, map: faceMap(look.ch || 'ref', C), bumpMap: pores, bumpScale: .35, roughness: .56 })); add('dobok', white); add('hem', white); add('collar', mat({ color: look.collar || '#121316', roughness: .9 })); const hang = white.clone(); hang.bumpScale = .7; add('skirt', hang); add('belt', mat({ color: look.official ? '#e9ebef' : '#141417', roughness: .75 })); add('tails', mat({ color: '#141417', roughness: .75 }));
-    if (C.full) add('beard', beard); add('glasses', mat({ color: '#0c0c0e', roughness: .25 }));
+    if (C.full) add('beard', beard); add('glasses', mat({ color: '#4a4c54', roughness: .18 }));
     add('hair', mat({ color: new THREE.Color(C.hair).multiplyScalar(2.4), map: hairTex, bumpMap: hairTex, bumpScale: 2.5, alphaTest: .5, roughness: .7, side: two })); for (const n of ['hijab', 'hijabNeck']) add(n, mat({ color: '#17171c', roughness: .85, side: two }));
     const shells = (n, ms) => { if (!K.GEO[n]) return; for (const m of ms) { const s = new THREE.SkinnedMesh(K.GEO[n], m); s.bind(this.skel, new THREE.Matrix4()); s.frustumCulled = false; s.receiveShadow = true; this.group.add(s); (this.fur[n] ??= []).push(s); } };
     if (!C.f && C.hair) shells('hair', fur(C.hair, [34, 9], .0065, 5)); const bc = C.beard || C.hair; if (C.full) shells('beard', fur(bc, [26, 26], .0045, 5, .8));

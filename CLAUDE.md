@@ -64,6 +64,8 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - Opened from the Home Screen icon, the page must keep a height of 100vh (`.icon` in `style.css`, set by `screen.js`), or a black strip flickers at the bottom of an iPhone.
 - Keep it light enough for an iPhone. The picture is drawn as sharp as the screen allows, up to 4K, and `pace()` in `game.js` lowers that when a device is slow.
 - The fight camera stands a fifth further away than what just fits the two athletes (`far` in `camera()`, `game.js`): the coach asked for that. The podium keeps its own distance.
+- The heads of the eight people come from the coach's own drawings, which show each head from every side: shape, hair or hijab, ears, beard and the back of the head must match them, and the head sits on the neck without an edge or a second skin colour. Hair pictures are 2048x1024; the women's head picture is 2048x2048 with the hijab as its own cloth in the upper half. `SHEET` in `build.js` moves these heads less than the career's.
+- Under the head guard the part `capped` is drawn instead of `head` (`worn()` in `fighter.js`): the hijab lies closer there, so nothing comes through the guard.
 - Heads are a little larger than in life and the bodies small and neat under them (`BODY`, `LEAN` for light men and `SLIM` for women in `build.js`): the coach found the heads too small for the bodies before.
 - Names on the scoreboard are always whole: `board()` in `game.js` makes the letters smaller until they fit.
 - Women have a slim build (`SLIM` in `build.js`) and let their arms hang close to the body (`rest` in `fighter.js`), in the same loose dobok: they should never look like bodybuilders.

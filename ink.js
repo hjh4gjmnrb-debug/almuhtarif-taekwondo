@@ -35,8 +35,8 @@ C.opaque_fragment = `
     #define TK_SHADE vec3( 0.56, 0.55, 0.72 )
   #endif
   outgoingLight = diffuseColor.rgb * mix( TK_SHADE, vec3( 1.0 ), tkSun );
-  // people also get a lighter step where the light meets them straight on
-  #ifdef TK_KEY
+  // people also get a lighter step where the light meets them straight on, but not hair whose shine is drawn (TK_EVEN)
+  #if defined( TK_KEY ) && !defined( TK_EVEN )
     outgoingLight = mix( outgoingLight, min( outgoingLight * 1.12 + 0.03, vec3( 1.0 ) ), smoothstep( 0.70, 0.74, tkD ) * 0.6 );
   #endif
   outgoingLight += totalEmissiveRadiance;

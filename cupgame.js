@@ -1,9 +1,11 @@
 // The tournament on screen: waiting room, bracket, going into matches and back, watching, and the podium at the end. The bracket itself lives in cup.js.
 import * as THREE from './three.module.min.js';
 import { cup, plan, places } from './cup.js';
+import { PEOPLE } from './fighter.js';
+import { medal, pictures } from './medals.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = id => document.getElementById(id), clock = () => performance.now() / 1000, D = Math.PI / 180;
 const STAGE = { r: 'Round of 16, match', q: 'Quarter-final', s: 'Semi-final', f: 'Final' }, stage = m => STAGE[m.id[0]] + (m.id[1] ? ' ' + m.id[1] : ''), WAIT = 8, LATE = 12;
-export function cupGame(g) {
+export function cupGame(g) { setTimeout(pictures, 5000);
   const { G, F, T, net, remote, corner, el } = g; let note = '', key = '', due = null, last = clock(), saved = 0, home = 0, pod = null;
   const C = {
     active: () => cup.on, name: i => T.bout?.names[i],
@@ -66,7 +68,7 @@ export function cupGame(g) {
       if (!S) return box.replaceChildren(); if (S.st == 'lobby') box.replaceChildren(...C.room(S)); else if (S.st == 'play') box.replaceChildren(C.tree(S)); else box.replaceChildren();
     },
     room(S) {
-      const list = el('div', { id: 'cupList', className: S.size > 8 ? 'many' : '' }, ...Array.from({ length: S.size }, (_, i) => { const p = S.P[i]; if (!p) return el('div', { className: 'none' }, el('b', { textContent: 'Empty' })); const f = el('img', { src: `face_${g.who(p.c) ? p.c : 'ahmed'}.jpg`, alt: '' }); return el('div', { className: p.id === cup.id ? 'me' : '' }, f, el('b', { textContent: p.n }), el('small', { textContent: p.id === cup.id ? 'You' : cup.alive(p.id, 9) ? 'Ready' : 'Away' })); }));
+      const list = el('div', { id: 'cupList', className: S.size > 8 ? 'many' : '' }, ...Array.from({ length: S.size }, (_, i) => { const p = S.P[i]; if (!p) return el('div', { className: 'none' }, el('b', { textContent: 'Empty' })); const f = PEOPLE.some(a => a.id === p.c) ? el('img', { src: `ph_${p.c}.webp`, alt: '' }) : el('i', { textContent: p.n.trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || '').join('').toUpperCase() }); return el('div', { className: p.id === cup.id ? 'me' : '' }, f, el('b', { textContent: p.n }), el('small', { textContent: p.id === cup.id ? 'You' : cup.alive(p.id, 9) ? 'Ready' : 'Away' })); }));
       const n = S.P.length, p = plan(n), info = n < 3 ? 'At least 3 players are needed.' : `${n} players${p.bot ? ', and 1 beginner computer athlete joins' : ''}${p.byes ? `. ${p.byes} online players get a bye` : ''}.`, size = el('div', { className: 'seg' }, ...[4, 8, 16].map(v => { const b = el('button', { textContent: v + ' players', disabled: !cup.boss || n > v }); b.setAttribute('aria-pressed', S.size == v); b.addEventListener('click', () => cup.resize(v)); return b; }));
       const url = location.origin + location.pathname + '?room=' + cup.code, sh = el('button', { className: 'yes', textContent: 'Share link' }); sh.addEventListener('click', () => g.share(sh, 'Join my taekwondo tournament. Number ' + cup.code, url)); const go = el('button', { id: 'cupGo', className: 'main', textContent: 'Make the draw', disabled: n < 3 }); go.addEventListener('click', () => cup.start());
       return [el('div', { id: 'cupLeft' }, list, el('p', { textContent: info })), el('div', { id: 'cupSide' }, size, el('small', { textContent: 'Tournament number' }), el('b', { className: 'code', textContent: cup.code }), sh, cup.boss ? go : el('p', { textContent: `${cup.who(S.d)?.n || 'The creator'} makes the draw when everyone is here.` }))];
@@ -80,20 +82,20 @@ export function cupGame(g) {
     },
 
     /* the podium: first in the middle, second beside, and both third places */
-    podium() {
-      const S = cup.S, l = places(S.M)?.map(i => cup.who(i)); if (!l) return; g.idle(); g.setVenue(S.hall); const Z = [0, -1, 1, 2], H = [.56, .38, .24, .24], things = [], scene = g.scene, add = o => { scene.add(o); things.push(o); return o; }, mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, ...o });
+    podium(P, hall) { // P: first, second and both thirds of the tournament against the computer
+      const S = P ? { hall } : cup.S, l = P || places(S.M)?.map(i => cup.who(i)); if (!l) return; g.idle(); g.setVenue(S.hall); const Z = [0, -1, 1, 2], H = [.56, .38, .24, .24], things = [], scene = g.scene, add = o => { scene.add(o); things.push(o); return o; }, mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, ...o });
       F.forEach((f, i) => f.wear(l[i].c)); const extra = [2, 3].map(i => { const f = new g.Fighter(scene, i - 2, { kit: 'blue', ch: g.who(l[i].c) ? l[i].c : 'ahmed' }); f.ch = l[i].c; f.a.dress('dobok'); return f; }), men = [...F, ...extra]; g.dress('dobok');
       men.forEach((f, i) => { f.base = g.full(g.POSE.stand); f.reset(0, Z[i], -Math.PI / 2); f.a.lift = H[i]; if (!i) f.play([{ p: g.full(g.POSE.stand), d: .1, hold: 1.2 }, { p: g.full(g.POSE.win), d: .5, hold: 1e6 }]); });
       Z.forEach((z, i) => { const b = add(new THREE.Mesh(new THREE.BoxGeometry(.8, H[i], .96), mat('#eef0f4'))), c = document.createElement('canvas'); b.position.set(0, H[i] / 2, z); b.castShadow = b.receiveShadow = true; c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = ['#d9a520', '#8d96a5', '#a8652f', '#a8652f'][i]; x.font = '800 116px Barlow Semi Condensed, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText([1, 2, 3, 3][i], 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = add(new THREE.Mesh(new THREE.PlaneGeometry(.22, .22), mat('#fff', { map: t, transparent: true }))); s.position.set(-.402, H[i] / 2, z); s.rotation.y = -Math.PI / 2; });
-      const medals = men.map((f, i) => { const o = add(new THREE.Group()), gold = mat(['#e8b422', '#c3cad6', '#b8733a', '#b8733a'][i], { metalness: .75, roughness: .28 }), disc = new THREE.Mesh(new THREE.CylinderGeometry(.036, .036, .007, 32), gold), rim = new THREE.Mesh(new THREE.TorusGeometry(.036, .004, 10, 32), gold); disc.rotation.x = Math.PI / 2; o.add(disc, rim); for (const m of [1, -1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(.018, .27, .003), mat(m > 0 ? '#c8102e' : '#f2f4f8', { side: THREE.DoubleSide })); r.position.set(m * .047, .16, .006); r.rotation.set(.02, 0, -m * .36); o.add(r); } return o; });
-      pod = { men, extra, things, medals, t: 0 }; $('podium').hidden = false; $('podium').replaceChildren(...[1, 0, 2, 3].map(i => el('div', {}, el('small', { textContent: ['1st', '2nd', '3rd', '3rd'][i] }), el('b', { textContent: l[i].n })))); g.sound.cheer(2); g.confetti(); key = ''; g.show('cup'); C.draw();
+      pod = { men, extra, things, medals: [], t: 0 }; $('podium').style.opacity = 0; $('podium').hidden = false; $('podium').replaceChildren(...[1, 0, 2, 3].map(i => el('div', { className: ['gold', 'silver', 'bronze', 'bronze'][i] }, el('small', { textContent: ['1st', '2nd', '3rd', '3rd'][i] }), el('b', { textContent: l[i].n })))); g.sound.cheer(2); g.confetti(); if (P) return; key = ''; g.show('cup'); C.draw();
     },
     get stage() { return pod; },
-    camera(cam, wide) { // the four of them, straight on, with room for the names below
-      const half = Math.tan(cam.fov / 2 * D), w = Math.max(1.6 / half, 2.15 / (half * wide)), a = Math.sin(pod.t * .25) * .05; cam.position.set(-w * Math.cos(a), 1.5, .5 + w * Math.sin(a)); cam.lookAt(0, .98, .5);
-      const e = $('podium'), W = $('stage').clientWidth; cam.updateMatrixWorld(); [-1, 0, 1, 2].forEach((z, i) => { const p = V3(-.4, 0, z).project(cam); e.children[i].style.left = (p.x + 1) / 2 * W + 'px'; });
+    camera(cam, wide) { // first the winner's medal from close, then back to the four of them, straight on, with room for the names below
+      const half = Math.tan(cam.fov / 2 * D), w = Math.max(1.6 / half, 2.15 / (half * wide)), a = Math.sin(pod.t * .25) * .05; const k = Math.min(1, Math.max(0, (pod.t - 2.6) / 1.9)), s = k * k * (3 - 2 * k), at = pod.men[0].a.p.chest, to = V3(0, .92, .5).lerp(V3(at.x, at.y + .1, at.z), 1 - s);
+      cam.position.set(-w * Math.cos(a), 1.5, .5 + w * Math.sin(a)).lerp(V3(at.x - .5 / half, at.y + .1, at.z + .3 - pod.t * .06), 1 - s); cam.lookAt(to); $('podium').style.opacity = k < 1 ? 0 : 1;
+      const e = $('podium'), W = $('stage').clientWidth; cam.updateMatrixWorld(); const x = [-1, 0, 1, 2].map(z => (V3(-.4, 0, z).project(cam).x + 1) / 2 * W); x.forEach((x, i) => e.children[i].style.left = x + 'px'); e.style.setProperty('--w', x[1] - x[0] - 6 + 'px');
     },
-    tick(dt) { if (!pod) return; pod.t += dt; pod.extra.forEach(f => { f.a.look = V3(-6, 1.6, f.pos.z); f.update(dt, null, false); }); pod.men.forEach((f, i) => { const o = pod.medals[i], a = f.a, S = a.S; o.quaternion.copy(a.q.chest); o.position.copy(V3(0, -.015, a.K.J.neck ? (f.ch == 'ahmed' ? .178 : .158) : .17).multiplyScalar(S).applyQuaternion(a.q.chest)).add(a.p.chest); }); },
+    tick(dt) { if (!pod) return; pod.t += dt; pod.extra.forEach(f => { f.a.look = V3(-6, 1.6, f.pos.z); f.update(dt, null, false); }); pod.men.forEach((f, i) => { const a = f.a, body = pod.medals[i] || g.R.body(a.ch); if (!body || !pictures().every(t => t.image)) return; const o = pod.medals[i] ??= medal(i, body, a.S); if (!o.parent) { g.scene.add(o); pod.things.push(o); } o.quaternion.copy(a.q.chest); o.position.copy(a.p.chest); o.scale.setScalar(a.S); }); },
   };
   setInterval(() => C.beat(), 250); document.addEventListener('visibilitychange', () => { if (!document.hidden) { cup.wake(); net.wake?.(); } }); $('cupX').addEventListener('click', () => C.leave()); $('unwatch').addEventListener('click', () => C.unwatch());
   return C;

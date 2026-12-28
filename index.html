@@ -3,29 +3,32 @@
 <title>Al Muhtarif Taekwondo</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#070b16">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="app.webmanifest">
-<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="app.webmanifest" crossorigin="use-credentials"><meta name="apple-mobile-web-app-title" content="Al Muhtarif">
+<link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="icon180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css"></head><body data-mode="menu" data-panel="menu">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="look.css"></head><body data-mode="menu" data-panel="menu">
 <div id="app">
 <div id="stage"><canvas id="view" aria-label="Match area"></canvas>
-<header id="hud"><div class="sb"><div class="ck"><small>ROUND <b id="rnd">1</b></small><b id="clk">2:00</b></div>
-<div class="rw b"><span class="nm" id="n0"></span><span class="w" id="w0"></span><span class="gj">GJ <b id="g0">0</b></span><b class="big" id="s0">0</b><span class="br"><i id="e0"></i></span></div>
-<div class="rw r"><span class="nm" id="n1"></span><span class="w" id="w1"></span><span class="gj">GJ <b id="g1">0</b></span><b class="big" id="s1">0</b><span class="br"><i id="e1"></i></span></div></div>
+<header id="hud"><div class="sb"><b id="rndL">ROUND <span id="rnd">1</span></b><b id="clk">2:00</b><img class="lg" src="logo.png" alt="">
+<div class="rw b"><img class="pt" id="p0" alt=""><span class="nm" id="n0"></span><span class="na"><img src="flag.webp" alt=""> BRN <i id="t0"></i></span><span class="gl">GAM-JEOM</span><span class="gj" id="g0"></span><span class="w" id="w0"></span><b class="big" id="s0">0</b><span class="br"><i id="e0"></i></span></div>
+<div class="rw r"><img class="pt" id="p1" alt=""><span class="nm" id="n1"></span><span class="na"><img src="flag.webp" alt=""> BRN <i id="t1"></i></span><span class="gl">GAM-JEOM</span><span class="gj" id="g1"></span><span class="w" id="w1"></span><b class="big" id="s1">0</b><span class="br"><i id="e1"></i></span></div></div>
 <button id="pauseB" aria-label="Pause"><i></i></button></header>
 <div class="pop b" id="pop0"></div><div class="pop r" id="pop1"></div><div id="netBad" role="status" hidden>Weak connection, waiting for your opponent…</div><div class="call" id="call" role="status"><b id="callBig"></b><span id="callSmall"></span></div></div>
 
 <section id="pad" aria-label="Controls"><div class="lft"><div id="stick"><div id="nub"></div></div><button id="swap"><b>Switch</b><span>feet</span><kbd>Q</kbd></button></div>
 <div class="btns">
-<button data-k="dollyoHead" class="h"><b>Dollyo</b><span>Head 3</span><kbd>U</kbd></button><button data-k="bakkeso" class="h"><b>Bakkeso</b><span>Head 3</span><kbd>Y</kbd></button>
-<button data-k="naeryo" class="h"><b>Naeryo</b><span>Head 3</span><kbd>I</kbd></button><button data-k="huryeo" class="h t"><b>Hoechuk</b><span>Head 6</span><kbd>O</kbd></button>
-<button data-k="dollyo" class="u"><b>Dollyo</b><span>Back leg 2</span><kbd>J</kbd></button><button data-k="dollyoF" class="u"><b>Dollyo</b><span>Front leg 2</span><kbd>N</kbd></button>
-<button data-k="cut" class="u"><b>Push</b><span>Body 2</span><kbd>K</kbd></button><button data-k="dwichagi" class="u t"><b>Dwi Chagi</b><span>Body 4</span><kbd>L</kbd></button>
-<button data-k="jireugi"><b>Punch</b><span>Body 1</span><kbd>H</kbd></button><button data-k="cancel" id="cancel" class="c"><b>Cancel</b><span>Stop a kick</span><kbd>C</kbd></button>
-<button data-g="trunk" class="g"><b>Block</b><span>Body</span><kbd>Space</kbd></button><button data-g="head" class="g"><b>Block</b><span>Head</span><kbd>E</kbd></button></div></section>
+<button data-k="dollyoHead" class="h"><b>Dollyo</b><span>3</span><kbd>U</kbd></button><button data-k="bakkeso" class="h"><b>Bakkeso</b><span>3</span><kbd>Y</kbd></button>
+<button data-k="naeryo" class="h"><b>Naeryo</b><span>3</span><kbd>I</kbd></button><button data-k="huryeo" class="h t"><b>Hoechuk</b><span>6</span><kbd>O</kbd></button>
+<button data-k="dollyo" class="u"><b>Dollyo back</b><span>2</span><kbd>J</kbd></button><button data-k="dollyoF" class="u"><b>Dollyo front</b><span>2</span><kbd>N</kbd></button>
+<button data-k="apchagi" class="u ap"><b>Ap Chagi</b></button><button data-k="cut" class="u"><b>Push</b><span>2</span><kbd>K</kbd></button><button data-k="dwichagi" class="u t"><b>Dwi Chagi</b><span>4</span><kbd>L</kbd></button>
+<button data-k="jireugi"><b>Punch</b><span>1</span><kbd>H</kbd></button><button data-k="cancel" id="cancel" class="c"><b>Cancel</b><kbd>C</kbd></button>
+<button data-g="trunk" class="g"><b>Block body</b><kbd>Space</kbd></button><button data-g="head" class="g"><b>Block head</b><kbd>E</kbd></button></div></section>
 
-<main id="menu" class="panel"><div class="ttl"><img src="logo.png" alt="Al Muhtarif club logo" width="72" height="72"><h1>Al Muhtarif<br>Taekwondo</h1></div>
-<button class="main" id="go">Play</button><button class="main alt" id="netB">Play online</button><div class="two"><button id="howB">How to play</button><button id="labB">Techniques</button></div><div class="two"><button id="rulesB">Rules</button><button id="setB">Settings</button></div></main>
+<main id="menu" class="panel"><header class="mt0"><img src="logo.png" alt="Al Muhtarif club logo" width="88" height="88"><h1>Al Muhtarif<small>Taekwondo</small></h1><nav><button id="howB">How to play</button><button id="labB">Techniques</button><button id="rulesB">Rules</button><button id="setB">Settings</button></nav></header>
+<div class="cards"><button id="go" class="card"><i></i><b>Match</b><small>Fight the computer</small></button><button id="netB" class="card"><i></i><b>Online</b><small>Play with a friend</small></button><button id="tourB" class="card"><i></i><b>Tournament</b><small>16 athletes, one champion</small></button><button id="careerB" class="card"><i></i><b>Career</b><small id="careerS">Start as a white belt</small></button></div>
+<p id="tip"><em>TIP</em><span></span></p></main>
+<div id="meCard" hidden><i id="meBelt"></i><div><b id="meName"></b><small id="meInfo"></small></div></div>
+
 
 <div id="wait" role="status" hidden>Loading arena…</div>
 <section id="pick" class="panel" hidden><div id="pickL"><div id="tabs" role="tablist"></div>
@@ -37,6 +40,27 @@
 <div id="pickR"><div id="chips"><div class="b"><b></b><small></small></div><div class="r"><b></b><small></small></div></div><div id="bio"></div><p id="pickMsg" role="status"></p><div class="last"><button id="pickX">Back</button><button class="main" id="ready">Confirm</button></div></div></section>
 <section id="net" class="panel" hidden><h2>Play online</h2><p id="netMsg" role="status"></p><div id="netList"></div><button id="netX">Back</button></section>
 
+<section id="mk" class="panel" hidden><div id="mkTop"><h2>Create your athlete</h2><button id="mkDice">Surprise me</button></div><div class="seg" id="mkTabs"><button>Athlete</button><button>Hair</button><button>Face</button></div><div id="mkA">
+<div class="fr"><label for="mk_first">Name</label><div class="three"><input id="mk_first" type="text" maxlength="14" placeholder="First name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><input id="mk_father" type="text" maxlength="14" placeholder="Father" aria-label="Father’s name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><input id="mk_grand" type="text" maxlength="14" placeholder="Grandfather" aria-label="Grandfather’s name, if you like" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></div></div>
+<div class="fr"><span>Athlete</span><div class="seg" id="mkSex"></div></div>
+<div class="fr"><span>Body</span><div class="three"><label class="sel">Born<select id="mkBorn"></select></label><label class="sel">Height<select id="mkCm"></select></label><label class="sel">Weight<select id="mkKg"></select></label></div></div>
+<div id="mkBox"><div><small>Tournament division</small><b id="mkDiv"></b></div><div><small>Club class</small><b id="mkCls"></b></div></div>
+</div>
+<div id="mkB" hidden><div id="mkHair"></div><div class="fr"><span>Length</span><div class="seg" id="mkLen"></div></div><div class="fr"><span>Colour</span><div class="dots" id="mkDye" role="radiogroup" aria-label="Hair colour"></div></div></div>
+<div id="mkC" hidden><div class="fr"><span>Skin</span><div class="dots" id="mkTone" role="radiogroup" aria-label="Skin"></div></div><div class="fr"><span>Eyes</span><div class="dots" id="mkEye" role="radiogroup" aria-label="Eyes"></div></div>
+<div class="pair"><div class="fr"><span>Face</span><div class="seg" id="mkWide"></div></div><div class="fr"><span>Jaw</span><div class="seg" id="mkJaw"></div></div><div class="fr"><span>Nose</span><div class="seg" id="mkNose"></div></div><div class="fr"><span>Lips</span><div class="seg" id="mkLips"></div></div><div class="fr"><span>Brows</span><div class="seg" id="mkBrow"></div></div><div class="fr"><span>Glasses</span><div class="seg" id="mkGlass"></div></div></div>
+<div class="fr"><span>Beard</span><div class="seg" id="mkBeard"></div></div></div>
+<p id="mkMsg" role="status"></p><div class="last two"><button id="mkX">Back</button><button class="main" id="mkGo">Join the club</button></div></section>
+<section id="life" class="panel" hidden><div id="lifeTop"><i id="lifeB"></i><h2 id="lifeN"></h2><span id="lifeL"></span><button id="lifeE">Change look</button></div><div id="lifeSel"></div>
+<div id="lifeMid"><div class="box"><h3>Abilities</h3><div id="lifeA" class="bars"></div></div><div class="box"><h3 id="lifeT">Today’s missions</h3><div class="seg" id="lifeDay"></div><ul id="lifeM" class="tick"></ul></div></div>
+<div class="box" id="lifeNext"><div><b id="lifeP"></b><span id="lifeQ"></span></div><u><i id="lifeI"></i></u></div><p id="lifeC"></p>
+<div class="last two"><button id="lifeX">Main menu</button><button id="lifeF">Friendly</button><button class="main" id="lifeGo">Train</button></div></section>
+<section id="brief" class="panel" hidden><h2 id="brT"></h2><h3 id="brS"></h3><p id="brH"></p><div id="brA" class="bars box"></div><div class="last two"><button id="brX">Back</button><button class="main" id="brGo">Start</button></div></section>
+<section id="award" class="panel" hidden><h2 id="awT"></h2><p>Awarded by Grandmaster Abdulhameed</p><ul id="awL" class="tick box"></ul><h3>New for you</h3><div id="awN" class="box"></div><div id="awB" aria-hidden="true"></div><div class="last"><button class="main" id="awGo">Continue</button></div></section>
+<section id="rest2" class="panel" hidden><h2>Good work today!</h2><p>“That is enough for today. Rest, do your homework, and come back tomorrow.”</p><ul id="reL" class="tick box"></ul><p>Miss a day? You lose nothing.</p><div class="last"><button class="main" id="reX">Main menu</button></div></section>
+<section id="events" class="panel" hidden><h2>Tournaments</h2><p id="evP"></p><div id="evL"></div><div class="last"><button id="evX">Back</button></div></section>
+<div id="tr" hidden><div id="trC"><button id="trX" aria-label="Leave the training">✕</button><div class="box"><div><small id="trT"></small><b id="trN"></b></div><div><small id="trTL"></small><b id="trL"></b></div></div><div id="trBars" class="bars box"></div></div><div id="bub" role="status"><b></b><small></small></div><div id="beat"><i></i></div><div id="gauge"><u></u><i></i></div><button id="act"></button></div>
+<section id="tour" class="panel" hidden><div id="tourTop"><h2 id="tourT">Tournament draw</h2><span id="tourI"></span></div><div id="tourTree"></div><div id="tourEnd"><button id="tourX">Main menu</button><p id="tourMsg" role="status"></p><button id="tourNew">New draw</button><button class="main" id="tourGo">Start match</button></div></section>
 <section id="cup" class="panel" hidden><div id="cupTop"><h2 id="cupT">Online tournament</h2><b id="cupN"></b></div><div id="cupBody"></div><div id="cupEnd"><button id="cupX">Leave tournament</button><p id="cupMsg" role="status"></p></div></section>
 <div id="podium" hidden></div><button id="unwatch">Back to the bracket</button>
 
@@ -48,7 +72,7 @@
 
 <section id="rules" class="panel" hidden><h2>Rules in this game</h2><p>From the World Taekwondo competition rules in force since 1 November 2026.</p>
 <table><tbody><tr><th>Punch to the body</th><td>1</td></tr><tr><th>Kick to the body</th><td>2</td></tr><tr><th>Kick to the head</th><td>3</td></tr><tr><th>Turning kick to the body</th><td>4</td></tr><tr><th>Turning kick to the head</th><td>6</td></tr><tr><th>Gam-jeom against the opponent</th><td>1</td></tr></tbody></table>
-<ul><li>Three rounds of two minutes with one minute of rest. The first to win two rounds wins the match.</li><li>A 15-point gap ends the round, except in senior semi-finals and finals.</li><li>Five gam-jeom in one round lose that round.</li><li>What the eye sees counts: a kick that reaches an open body or head scores. If an arm or a block is in the way, or it falls short, it does not.</li><li>Every penalty gives the opponent 1 point, and 2 points in the last 10 seconds.</li><li>Three steps back without a kick is a penalty.</li><li>Holding on to an opponent who is trying to get away is a penalty. If both hold on, the referee separates them.</li><li>A kick below the belt is a penalty, also when it drops because you are tired.</li><li>At “Kal-yeo” everything stops. The referee sends both athletes to their places, one metre inside if someone went out, and play goes on at “Kye-sok”.</li><li>Any part of a foot over the line counts as out. If you push the opponent out with your body or hands, the penalty is yours. If your push kick sends them out, it is theirs.</li><li>After 3 seconds without an attack the referee calls “Kong-kyeok”. Another 3 seconds is a penalty.</li><li>Lifting the leg to block is a penalty unless it becomes a kick. That is why Cancel here is a full push kick upwards. Four in a row that hit nothing is a penalty.</li><li>If a round is tied: most points from turning kicks, then first to score, then most touches, then first touch, then the judges decide.</li></ul>
+<ul><li>Three rounds of two minutes with one minute of rest. The first to win two rounds wins the match.</li><li>A 15-point gap ends the round, except in senior semi-finals and finals.</li><li>Five gam-jeom in one round lose that round.</li><li>What the eye sees counts: a kick that reaches an open body or head scores. If an arm or a block is in the way, or it falls short, it does not.</li><li>Every penalty gives the opponent 1 point. In the last 10 seconds, going out, falling and running from the fight give 2.</li><li>Three steps back without a kick is a penalty.</li><li>Holding on to an opponent who is trying to get away is a penalty. If both hold on, the referee separates them.</li><li>A kick below the belt is a penalty, also when it drops because you are tired.</li><li>At “Kal-yeo” everything stops. The referee sends both athletes to their places, one metre inside if someone went out, and play goes on at “Kye-sok”.</li><li>Any part of a foot over the line counts as out. If you push the opponent out with your body or hands, the penalty is yours. If your push kick sends them out, it is theirs.</li><li>After 3 seconds without an attack the referee calls “Kong-kyeok”. Another 3 seconds is a penalty.</li><li>Lifting the leg to block is a penalty unless it becomes a kick. That is why Cancel here is a full push kick upwards. Four in a row that hit nothing is a penalty.</li><li>If a round is tied: most points from turning kicks, then first to score, then most touches, then first touch, then the judges decide.</li></ul>
 <h3>Not included yet</h3><p>Video replay and the coach's card.</p><button class="main" id="rulesX">Back</button></section>
 
 <section id="how" class="panel" hidden><h2>How to play</h2><ul>

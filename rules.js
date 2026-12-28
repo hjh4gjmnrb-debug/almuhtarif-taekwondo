@@ -4,6 +4,7 @@ export const FOULS = {
   boundary: { en: 'Out of bounds' }, fall: { en: 'Falling down' }, avoid: { en: 'Three steps back' }, cling: { en: 'Holding on' }, push: { en: 'Pushing out' },
   idle: { en: 'No attack' }, air: { en: 'Leg up without kicking' }, low: { en: 'Kick below the belt' },
 };
+const PASSIVE = ['boundary', 'fall', 'avoid', 'idle'];
 export class Match {
   constructor(o = {}) { this.roundSecs = o.roundSecs || RULES.roundSecs; this.useGap = o.gap !== false; this.won = [0, 0]; this.history = []; this.round = 0; this.over = false; this.winner = null; this.log = []; this.nextRound(); }
   nextRound() { this.round++; this.clock = this.roundSecs; this.score = [0, 0]; this.gj = [0, 0]; this.turn = [0, 0]; this.hits = [0, 0]; this.firstPoint = null; this.firstHit = null; this.attempts = [0, 0]; this.ended = false; this.last = null; }
@@ -13,7 +14,7 @@ export class Match {
   }
   touch(side) { if (this.ended) return; this.hits[side]++; if (this.firstHit === null) this.firstHit = side; } // contact below the scoring threshold
   gamjeom(side, why) { // one Gam-jeom; the opponent gets 1 point, or 2 in the last ten seconds
-    if (this.ended) return 0; const n = this.clock <= RULES.late ? 2 : 1; this.gj[side]++; this.score[1 - side] += n; this.log.push({ round: this.round, side, why, n }); this.check(); return n;
+    if (this.ended) return 0; const n = this.clock <= RULES.late && PASSIVE.includes(why) ? 2 : 1; this.gj[side]++; this.score[1 - side] += n; this.log.push({ round: this.round, side, why, n }); this.check(); return n;
   }
   check() {
     if (this.gj[0] >= RULES.gjLoss) return this.end(1, 'gj'); if (this.gj[1] >= RULES.gjLoss) return this.end(0, 'gj');

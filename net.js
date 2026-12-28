@@ -2,14 +2,15 @@
 // The phones meet over free public message relays, then talk directly (WebRTC) when their networks allow it and keep using the relay when not.
 // Relay traffic is encrypted with a key made from the room number. Everything received is untrusted: type-checked here or by the game.
 export const RELAYS = globalThis.TK_RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+const MORE = globalThis.TK_RELAYS ? [] : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478', 'stun:stun1.l.google.com:19302'] }];
 const enc = new TextEncoder(), dec = new TextDecoder(), now = () => performance.now(), rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
 export const txt = (v, n) => typeof v == 'string' ? v.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, n) : '';
 
 export { rid };
 // a room number becomes a key and a topic that say nothing about the number itself
 export async function lock(name) {
-  const bits = await crypto.subtle.digest('SHA-256', enc.encode('al-muhtarif-taekwondo-1|' + name)), key = await crypto.subtle.importKey('raw', bits.slice(0, 16), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const bits = await crypto.subtle.digest('SHA-256', enc.encode('al-muhtarif-taekwondo-2|' + name)), key = await crypto.subtle.importKey('raw', bits.slice(0, 16), 'AES-GCM', false, ['encrypt', 'decrypt']);
   return {
     base: 'amtk/' + Array.from(new Uint8Array(bits.slice(16, 28)), b => b.toString(16).padStart(2, '0')).join('') + '/',
     async seal(o) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(o)))), p = new Uint8Array(12 + c.length); p.set(iv); p.set(c, 12); return p; },
@@ -48,9 +49,10 @@ export const net = {
   // `id` is set in tournaments: the same phone may then come back into a running match, also after the page was closed
   async room(code, host, card, cb, id) {
     this.close(); const turn = this.turn = rid(), L = await lock(code); if (this.turn != turn) return; const base = L.base; Object.assign(this, { lock: L, code, host, card, cb, keep: !!id, boot: rid(), foeBoot: null, me: id || rid(), out: base + (host ? 'g' : 'h'), state: 'meeting', why: '', best: null, since: now() });
-    this.relays = RELAYS.map(u => new Relay(u, base + (host ? 'h' : 'g'), (d, r) => this.open(d, r), () => { this.live = this.relays.some(x => x.up); this.hello(); this.cb.list?.(); })); this.beat = setInterval(() => this.hello(), 1200);
+    this.relays = [...RELAYS, ...MORE].map(u => new Relay(u, base + (host ? 'h' : 'g'), (d, r) => this.open(d, r), () => { this.live = this.relays.some(x => x.up); this.hello(); this.cb.list?.(); })); this.beat = setInterval(() => { this.hello(); this.mend(); }, 1200);
   },
   hello() { if (!this.host && (!this.on && this.state == 'meeting' || this.on && this.keep && this.silence() > 2.5)) this.post({ t: 'hi', b: this.boot, ...this.card }); },
+  mend() { if (!this.on || this.side || !this.foe) return; const t = now(); if (this.direct && t - (this.heardDirect || t) > 4000) { this.direct = false; this.ch?.close(); } if (this.direct || t - (this.tried || t) < 9000 || (this.tries = (this.tries || 0) + 1) > 10) return; this.offer(this.sid); },
   wake() { this.relays.forEach(r => r.wake()); },
   async post(o, only) { const to = this.out, L = only ? [only] : this.relays; if (!to) return; const p = await this.lock.seal({ ...o, id: this.me, to: this.foe || undefined, sid: this.sid }).catch(() => null); if (p) for (const r of L) r.publish(to, p); },
   async open(data, relay) { const turn = this.turn, o = await this.lock.open(data); if (this.turn == turn && o && typeof o.id == 'string') this.hear(o, relay); },
@@ -65,14 +67,14 @@ export const net = {
     if (!this.on || o.id !== this.foe || o.sid !== this.sid) return; if (relay && o.pr && Number.isFinite(o.d?.n) && (this.lastN === null || o.d.n > this.lastN)) { for (const x of this.relays) x.win = (x.win || 0) * .85 + (x === relay ? 1 : 0); this.best = this.relays.reduce((a, b) => (b.win || 0) > (a.win || 0) ? b : a); } // the relay that delivers first carries the match
     if (o.t == 'd') this.take(o.d); else if (o.t == 'bye') this.gone(); else if (o.t == 'offer' && !this.host) this.answer(o.sdp); else if (o.t == 'answer' && this.host && this.pc?.signalingState == 'have-local-offer') this.pc.setRemoteDescription({ type: 'answer', sdp: String(o.sdp) }).catch(() => { });
   },
-  start(side, o) { Object.assign(this, { on: true, side, state: 'playing', lastN: null, seen: now(), last: 0, sent: 0, best: null, direct: false }); this.cb.begin?.(side, txt(o.nick, 24) || 'Opponent', txt(o.ch, 20)); },
+  start(side, o) { Object.assign(this, { tries: 0, tried: now(), heardDirect: 0, on: true, side, state: 'playing', lastN: null, seen: now(), last: 0, sent: 0, best: null, direct: false }); this.cb.begin?.(side, txt(o.nick, 24) || 'Opponent', txt(o.ch, 20)); },
   take(d) { if (!d || typeof d != 'object' || !Number.isFinite(d.n) || this.lastN !== null && d.n <= this.lastN) return; this.lastN = d.n; this.seen = now(); this.cb.data?.(d); },
   gone() { if (!this.on) return; this.close(true); this.cb.left?.(); },
   /* direct line */
   peer() { this.pc?.close(); if (typeof RTCPeerConnection == 'undefined') return null; const pc = this.pc = new RTCPeerConnection({ iceServers: ICE }); return pc; },
-  wire(ch) { this.ch = ch; ch.onopen = () => { this.direct = true; }; ch.onclose = () => { if (this.ch === ch) this.direct = false; }; ch.onmessage = e => { let o; try { o = JSON.parse(e.data); } catch { return; } if (this.ch !== ch || !o || o.sid !== this.sid) return; if (o.t == 'd') this.take(o.d); else if (o.t == 'bye') this.gone(); }; },
+  wire(ch) { this.ch = ch; ch.onopen = () => { if (this.ch !== ch) return; this.direct = true; this.tries = 0; this.heardDirect = now(); }; ch.onclose = () => { if (this.ch === ch) this.direct = false; }; ch.onmessage = e => { let o; try { o = JSON.parse(e.data); } catch { return; } if (this.ch !== ch || !o || o.sid !== this.sid) return; this.heardDirect = now(); if (o.t == 'd') this.take(o.d); else if (o.t == 'bye') this.gone(); }; },
   settled(pc) { return new Promise(f => { if (pc.iceGatheringState == 'complete') return f(); const t = setTimeout(f, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState == 'complete') { clearTimeout(t); f(); } }); }); },
-  async offer(sid) { try { const pc = this.peer(); if (!pc) return; this.wire(pc.createDataChannel('m', { ordered: false, maxRetransmits: 0 })); await pc.setLocalDescription(await pc.createOffer()); await this.settled(pc); for (let i = 0; i < 4 && this.sid == sid && this.pc === pc && pc.signalingState == 'have-local-offer'; i++) { this.post({ t: 'offer', sdp: pc.localDescription.sdp }); await new Promise(f => setTimeout(f, 2500)); } } catch { } },
+  async offer(sid) { this.tried = now(); try { const pc = this.peer(); if (!pc) return; this.wire(pc.createDataChannel('m', { ordered: false, maxRetransmits: 0 })); await pc.setLocalDescription(await pc.createOffer()); await this.settled(pc); for (let i = 0; i < 4 && this.sid == sid && this.pc === pc && pc.signalingState == 'have-local-offer'; i++) { this.post({ t: 'offer', sdp: pc.localDescription.sdp }); await new Promise(f => setTimeout(f, 2500)); } } catch { } },
   async answer(sdp) { if (typeof sdp != 'string' || sdp === this.sdp) { if (this.pc?.localDescription) this.post({ t: 'answer', sdp: this.pc.localDescription.sdp }); return; } this.sdp = sdp; try { const pc = this.peer(); if (!pc) return; pc.ondatachannel = e => this.wire(e.channel); await pc.setRemoteDescription({ type: 'offer', sdp }); await pc.setLocalDescription(await pc.createAnswer()); await this.settled(pc); if (this.pc === pc) this.post({ t: 'answer', sdp: pc.localDescription.sdp }); } catch { } },
   /* what the game calls */
   send(d) { // direct when it works; the relay carries fewer updates, and takes over as soon as the direct line goes quiet

@@ -137,8 +137,8 @@ export function buildPicture(canvas) {
     if (k) {
       const [, w, p] = k; if (p == 'head') { if (!PHOTO.test(w)) m.map = pic(w + '_c'); bump(m, w + '_n', .9); fine(m, 'pores_n', 7, .16); m.roughness = .56; return skin(m); } if (p == 'skin') { m.map = pic(w + '_b'); fine(m, 'pores_n', 9, .1); m.roughness = .56; return skin(m); }
       if (p == 'belt') { m.map = pic('belt_' + w); fine(m, 'weave_n', 24, .5); return cloth(m, .035); }
-      // hair is nine thin layers; the outer ones keep only the thickest strands
-      const t = (+p.slice(-1) + .5) / 9; m.map = pic(w + '_' + (TRAINERS.test(w) ? 'hair' : p.slice(0, -1))); m.alphaTest = .16 + .62 * t; m.alphaToCoverage = true; m.color.setScalar(Math.min(1.35, .6 + .8 * t)); m.side = THREE.DoubleSide; return touch(m, { TK_BLEED: 'vec3(0.2)' });
+      // drawn hair is nine thin layers, the outer ones keep only the thickest strands; the six people of the club have locks (hair3) over a dark cap (hair0)
+      const t = (+p.slice(-1) + .5) / 9; m.map = pic(w + '_' + (TRAINERS.test(w) ? 'hair' : p.slice(0, -1))); m.alphaTest = .16 + .62 * t; m.alphaToCoverage = true; m.color.setScalar(Math.min(1.35, .6 + .8 * t)); m.side = THREE.DoubleSide; m.roughness = .64; return touch(m, { TK_BLEED: 'vec3(0.2)' });
     }
     if (/^vest_/.test(n)) { m.map = pic(n); bump(m, 'vest_n', .8); m.roughness = .5; return cloth(m); } if (/^helmet_/.test(n)) { m.roughness = .42; return cloth(m); }
     if (n == 'cloth' || n == 'clothD') { m.color.set('#eceef2'); m.roughness = .8; pic('folds', false); fine(m, 'weave_n', 32, .16); return touch(cloth(m), { TK_FOLD: '0.0160' }, { folds: 'folds' }); }
@@ -147,7 +147,7 @@ export function buildPicture(canvas) {
     if (/^coach_(shirt|stand|badge)$/.test(n)) { m.map = pic(n == 'coach_badge' ? 'logo' : n); m.alphaTest = .45; return cloth(m); }
     const q = PLAIN[n]; if (!q) problems.push('no look ' + n); m.color.set(q ? q[0] : '#ff00ff'); m.roughness = 1 - (q ? q[1] : .3); cloth(m); if (n == 'collar') touch(m, { TK_RAISE: '0.007' }); return m;
   })();
-  const nameOf = (id, p, kit) => { if (TRAINERS.test(id)) { if (p == 'cloth') return 'coach_cloth'; if (p == 'sock') return 'coach_shoe'; if (/^(shirt|stand|badge)$/.test(p)) return 'coach_' + p; } return p == 'vest' || p == 'helmet' ? p + '_' + (kit || 'blue') : p == 'clothV' ? 'cloth' : p == 'cloth' ? 'ref_cloth' : p == 'arms' || p == 'skin' ? id + '_skin' : p == 'sock' ? id == 'ref' ? 'shoe' : 'sock' : /^(head|belt|beard|hair)/.test(p) ? id + '_' + p : p; };
+  const nameOf = (id, p, kit) => { if (TRAINERS.test(id)) { if (p == 'cloth') return 'coach_cloth'; if (p == 'sock') return 'coach_shoe'; if (/^(shirt|stand|badge)$/.test(p)) return 'coach_' + p; } return p == 'vest' || p == 'helmet' ? p + '_' + (kit || 'blue') : p == 'clothV' ? 'cloth' : p == 'cloth' ? 'ref_cloth' : p == 'arms' || p == 'skin' ? id + '_skin' : p == 'sock' ? id == 'ref' ? 'shoe' : 'sock' : p == 'farhair' ? id + '_hair3' : /^(head|belt|beard|hair)/.test(p) ? id + '_' + p : p; };
   // changes one property of a surface: colours are linear numbers
   R.tune = (n, prop, ...v) => {
     const m = look(n), [x] = v; if (/^marks/.test(n)) { m.side = THREE.FrontSide; touch(m, { TK_RAISE: '0.018' }); }
@@ -196,7 +196,7 @@ export function buildPicture(canvas) {
   R.dress = (g, part, name) => { (g.userData.looks ??= {})[part] = name; const b = people.get(g); if (b) clothe(g, b, g.userData.athlete); };
   function person(g, a) {
     let b = people.get(g); if (b && b.id != a.ch) { leave(g); b = null; } if (!a.p.pelvis) return; ball.center.copy(a.p.pelvis); if (b && !frustum.intersectsSphere(ball)) { b.o.visible = false; return; } b ??= enter(g, a); if (!b) return; b.seen = true; b.o.visible = true;
-    const far = a.p.pelvis.distanceTo(eye); b.far = far > (b.far ? 2.3 : 2.7); let on = a.worn(); if (b.far) on = on.replace(/(hair|beard)\*/g, '$10 $13 $16'); /* from afar three layers of hair look like nine */
+    const far = a.p.pelvis.distanceTo(eye); b.far = far > (b.far ? 2.3 : 2.7); let on = a.worn(); if (b.far) on = on.replace(/(hair|beard)\*/g, (_, h) => h == 'hair' && b.parts.farhair ? 'hair0 farhair' : `${h}0 ${h}3 ${h}6`); /* from afar three layers of hair look like nine, and fewer, wider locks like all */
     if (on !== b.on) { b.on = on; const l = on.split(' '); for (const p in b.parts) b.parts[p].visible = l.some(x => x == p || x.endsWith('*') && p.startsWith(x.slice(0, -1))); }
     size.setScalar(a.S); ALL.forEach((n, i) => { pos.copy(a.p[n]); if (i >= BONES.length) pos.add(a.lag[BONES.indexOf(n)]); b.bones[i].matrixWorld.compose(pos, a.q[n], size); }); b.around.center.copy(a.p.pelvis); here.push(a);
   }

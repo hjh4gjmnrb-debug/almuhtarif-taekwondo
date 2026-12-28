@@ -65,7 +65,7 @@ export class Athlete {
   }
   // 'match' full gear, 'bow' everything but the head guard, 'dobok' uniform and belt only
   dress(d) { this.wears = d; }
-  worn() { if (this.coach) return 'cloth shirt stand badge skin sock head hair*'; if (this.official) return 'cloth skin arms shirt neckband tie sock head hair*'; const m = this.kit && this.wears == 'match', g = this.kit && this.wears != 'dobok'; return (g ? 'clothV marksV' : 'clothD marksD') + ' belt collar skin ' + (this.made && m ? 'capped ' : 'head ') + (g ? 'vest trim glove sensor ' : '') + (m ? 'helmet beard*' : 'hair*' + (this.parts.glasses?.visible ? ' glasses' : '')); }
+  worn() { if (this.coach) return 'cloth shirt stand badge skin sock head hair* beard*'; if (this.official) return 'cloth skin arms shirt neckband tie sock head hair*'; const m = this.kit && this.wears == 'match', g = this.kit && this.wears != 'dobok'; return (g ? 'clothV marksV' : 'clothD marksD') + ' belt collar skin ' + (this.made && m ? 'capped ' : 'head ') + (g ? 'vest trim glove sensor ' : '') + (m ? 'helmet beard*' : (this.made ? 'hair*' : 'hair* beard*') + (this.parts.glasses?.visible ? ' glasses' : '')); }
   dispose() { this.scene.remove(this.group); this.finger.geometry.dispose(); this.finger.material.dispose(); }
 
   /* solve one pose; sgn=1 left foot in front, -1 right foot in front */

@@ -86,5 +86,15 @@ export const airKick = (k, h, n) => {
     } };
 };
 
+// Naeryo from a leg that is already up and lies on top of the opponent's leg: it rises once more and comes down on the head.
+export const highNaeryo = {
+  name: 'Naeryo chagi', k: 'F', air: 1, zone: 'head', pts: 3, dur: .74, impact: .33, land: 'back', reach: [.6, 1, 1.3], adv: .3, pow: .95, side: 0,
+  t: {
+    yaw: [[.20, -76], [.33, -62], [.48, -60]], cyaw: [[.20, -60], [.33, -44], [.48, -52]], plz: [[.20, -28], [.33, -20], [.48, -4]], clz: [[.20, -22], [.33, -10], [.48, 2]], py: [[.20, .955], [.33, .955], [.50, .89]], pz: [[.20, .06], [.33, .12], [.50, 0]],
+    kw: [[0, 1], [.02, 1], [.46, 1], [.62, 0]], kaz: [[.20, -8], [.33, 0]], kel: [[.11, 36], [.21, 70], [.33, 'E'], [.40, -4], [.50, -38], [.61, -62]], kfl: [[.11, 40], [.21, 10], [.33, 6], [.42, 16], [.57, 28]], krho: [[.21, -16], [.48, 0]], kank: [[.21, 60], [.33, 28], [.48, 50]],
+    Syaw: [[.21, -104], [.33, -96], [.52, -78]], Sheel: [[.21, 20], [.33, 12]], Sz: [[.33, -.02], [.50, -.14]], Sx: [[.33, -.02]],
+    AFx: [[.33, .28]], AFy: [[.33, -.46]], AFz: [[.33, .04]], ABx: [[.33, -.28]], ABy: [[.33, -.44]], ABz: [[.33, .02]],
+  } };
+
 // the rear-leg roundhouse carries its body and arms from a recorded kick; the leg stays aimed by the game
 for (const id in KICKS) if (MOVES[id].k == 'B') Object.assign(MOVES[id].t, KICKS[id]);

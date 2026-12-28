@@ -9,7 +9,7 @@ export const wrap = a => { a = (a + 180) % 360; return a < 0 ? a + 180 : a - 180
 const BI = Object.fromEntries(A.bones.map((n, i) => [n, i]));
 
 
-const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 }, noor: { age: 22, sex: 'Female', cm: 162, dan: 5 }, fatima: { age: 27, sex: 'Female', cm: 174, dan: 4 } };
+const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 }, noor: { age: 22, sex: 'Female', cm: 162, dan: 5 }, fatima: { age: 27, sex: 'Female', cm: 175, dan: 4 } };
 export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }));
 
 const RIGS = {}, piece = (ch, part, b) => { const g = new THREE.BufferGeometry(); g.userData.piece = { ch, part, kit: 'blue' }; g.boundingBox = new THREE.Box3(V3(...b[0]), V3(...b[1])); g.computeBoundingBox = () => { }; return g; };
@@ -24,7 +24,7 @@ function rig(id) {
   const L = { u: J.uarmL.distanceTo(J.farmL), f: J.farmL.distanceTo(J.handL), t: J.thighL.distanceTo(J.shinL), s: J.shinL.distanceTo(J.footL) };
   const OFF = { spine: off('pelvis', 'spine'), chest: off('spine', 'chest'), neck: off('chest', 'neck'), head: off('neck', 'head') };
   for (const s of ['L', 'R']) { OFF['clav' + s] = off('chest', 'clav' + s); OFF['uarm' + s] = off('clav' + s, 'uarm' + s); OFF['thigh' + s] = off('pelvis', 'thigh' + s); OFF['heel' + s] = off('toe' + s, 'foot' + s); }
-  return RIGS[id] = { lip: [0, .018, .126], C, J, GEO, REST, L, OFF, S: C.h / 1.8, hr: J.pelvis.y / .967, sh: J.uarmL.y - J.chest.y };
+  return RIGS[id] = { lip: [0, .018, .126].map(v => v * buildOf(id).head[1] / .94), C, J, GEO, REST, L, OFF, S: C.h / 1.8, hr: J.pelvis.y / .967, sh: J.uarmL.y - J.chest.y };
 }
 
 
@@ -66,7 +66,7 @@ export class Athlete {
   }
   // 'match' full gear, 'bow' everything but the head guard, 'dobok' uniform and belt only
   dress(d) { this.wears = d; }
-  worn() { if (this.coach) return 'cloth shirt stand badge skin sock head hair* beard*'; if (this.official) return 'cloth skin arms shirt neckband tie sock head hair*'; const m = this.kit && this.wears == 'match', g = this.kit && this.wears != 'dobok'; return (g ? 'clothV marksV' : 'clothD marksD') + ' belt collar skin ' + (this.parts.capped && m ? 'capped ' : 'head ') + (g ? 'vest trim glove sensor ' : '') + (m ? 'helmet beard*' : (this.made ? 'hair*' : 'hair* beard*') + (this.parts.glasses?.visible ? ' glasses' : '')); }
+  worn() { if (this.coach) return 'cloth shirt stand badge skin sock head hair* beard*'; if (this.official) return 'cloth skin arms shirt neckband tie sock head hair*'; const m = this.kit && this.wears == 'match', g = this.kit && this.wears != 'dobok'; return (g ? 'clothV marksV' : 'clothD marksD') + ' belt collar skin ' + (m ? 'capped ' : 'head ') + (g ? 'vest trim glove sensor ' : '') + (m ? 'helmet beard*' : (this.made ? 'hair*' : 'hair* beard*') + (this.parts.glasses?.visible ? ' glasses' : '')); }
   dispose() { this.scene.remove(this.group); this.finger.geometry.dispose(); this.finger.material.dispose(); }
 
   /* solve one pose; sgn=1 left foot in front, -1 right foot in front */

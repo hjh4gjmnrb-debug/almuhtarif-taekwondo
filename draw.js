@@ -175,7 +175,9 @@ export function buildPicture(canvas) {
   function person(g, a) {
     let b = people.get(g); if (b && b.id != a.ch) { leave(g); b = null; } if (!a.p.pelvis) return; ball.center.copy(a.p.pelvis); if (b && !frustum.intersectsSphere(ball)) { b.o.visible = false; return; } b ??= enter(g, a); if (!b) return; b.seen = true; b.o.visible = true;
     const far = a.p.pelvis.distanceTo(eye); b.far = far > (b.far ? 2.3 : 2.7); let on = a.worn(); if (b.far) on = on.replace(/(hair|beard)\*/g, (_, h) => h == 'hair' && b.parts.farhair ? 'hair0 farhair' : `${h}0 ${h}3 ${h}6`); /* from afar three layers of hair look like nine, and fewer, wider locks like all */
-    if (on !== b.on) { b.on = on; const l = on.split(' '); for (const p in b.parts) { const m = b.parts[p]; m.visible = l.some(x => x == p || x.endsWith('*') && p.startsWith(x.slice(0, -1))); if (m.userData.line) m.userData.line.visible = m.visible; } }
+    // black lines cost as much as the body itself: the two in the fight always have them, the others only near by
+    const lined = a.kit || far < (b.lined ? 5.2 : 4.8);
+    if (on !== b.on || lined != b.lined) { b.on = on; b.lined = lined; const l = on.split(' '); for (const p in b.parts) { const m = b.parts[p]; m.visible = l.some(x => x == p || x.endsWith('*') && p.startsWith(x.slice(0, -1))); if (m.userData.line) m.userData.line.visible = m.visible && lined; } }
     size.setScalar(a.S); ALL.forEach((n, i) => { pos.copy(a.p[n]); if (i >= BONES.length) pos.add(a.lag[BONES.indexOf(n)]); b.bones[i].matrixWorld.compose(pos, a.q[n], size); }); b.around.center.copy(a.p.pelvis); here.push(a);
   }
   // the head guard and the glasses that somebody holds: the same shapes as on the head

@@ -108,7 +108,7 @@ export function buildPicture(canvas) {
   const KEY = 'vec3(-0.66, 0.46, 0.60)', skin = m => touch(m, { TK_SKIN: '', TK_KEY: KEY }), cloth = (m, lift) => { m.side = THREE.DoubleSide; return touch(m, { TK_CLOTH: '', TK_KEY: KEY, ...(lift ? { TK_LIFT: lift.toFixed(3) } : {}) }); };
   const fine = (m, n, times, k) => { pic(n, false); touch(m, { TK_FINE: times.toFixed(1), TK_FINEK: k.toFixed(2) }, { fine: n }); }, bump = (m, n, k) => { m.normalMap = pic(n, false); m.normalScale.set(k, k); };
   // the shade of each kind of surface: warm on skin, violet on white cloth. DRAWN: people whose head is the drawn portrait itself, with its own shades in it
-  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', DRAWN = /^(ahmed)$/;
+  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', DRAWN = /^(ahmed|mohammed|alhooti|hameed|raheem|ebrahim)$/;
   const look = R.look = n => mats[n] ??= (() => {
     const m = new THREE.MeshStandardMaterial({ name: n, metalness: 0, roughness: .7 }), k = WHO.exec(n);
     if (k) {

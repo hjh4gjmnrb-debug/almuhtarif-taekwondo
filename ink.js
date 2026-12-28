@@ -11,18 +11,18 @@ C.lights_fragment_begin = `
 #ifndef TK_EDGE
   #define TK_EDGE 0.16
 #endif
-float tkSun = 1.0, tkRim = 0.0, tkGlint = 0.0; vec3 tkAll = vec3(1.0);
+float tkSun = 1.0, tkRim = 0.0, tkGlint = 0.0, tkD = 1.0; vec3 tkAll = vec3(1.0);
 ` + other + 'DirectionalLight directionalLight;' + dir
   .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); tkAll = directLight.color;')
   .replace(CALL, `{
     // people are lit as a cartoonist draws them: always from the upper left of the picture, wherever the camera stands
     #ifdef TK_KEY
-      float d = dot( geometryNormal, normalize( TK_KEY ) );
+      float d = dot( geometryNormal, normalize( TK_KEY ) ) - 0.06;
     #else
       float d = dot( geometryNormal, directLight.direction );
     #endif
     #if UNROLLED_LOOP_INDEX == 0
-      float w = clamp( fwidth( d ), 0.012, 0.08 ); tkSun = smoothstep( -w, w, d - TK_EDGE ) * smoothstep( 0.42, 0.62, directLight.color.r / max( tkAll.r, 1e-4 ) );
+      float w = clamp( fwidth( d ), 0.012, 0.08 ); tkD = d; tkSun = smoothstep( -w, w, d - TK_EDGE ) * smoothstep( 0.42, 0.62, directLight.color.r / max( tkAll.r, 1e-4 ) );
       #ifdef TK_SHINE
         float h = dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ); tkGlint = smoothstep( 0.0, 0.012, h - TK_SHINE ) * tkSun;
       #endif
@@ -34,7 +34,12 @@ C.opaque_fragment = `
   #ifndef TK_SHADE
     #define TK_SHADE vec3( 0.56, 0.55, 0.72 )
   #endif
-  outgoingLight = diffuseColor.rgb * mix( TK_SHADE, vec3( 1.0 ), tkSun ) + totalEmissiveRadiance;
+  outgoingLight = diffuseColor.rgb * mix( TK_SHADE, vec3( 1.0 ), tkSun );
+  // people also get a lighter step where the light meets them straight on
+  #ifdef TK_KEY
+    outgoingLight = mix( outgoingLight, min( outgoingLight * 1.12 + 0.03, vec3( 1.0 ) ), smoothstep( 0.70, 0.74, tkD ) * 0.6 );
+  #endif
+  outgoingLight += totalEmissiveRadiance;
   #ifdef TK_SHINE
     outgoingLight = mix( outgoingLight, vec3( 1.0 ), tkGlint * 0.55 );
   #endif

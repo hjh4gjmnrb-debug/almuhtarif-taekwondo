@@ -3,6 +3,7 @@
 // Bodies are in models/, pictures in tex/. What a surface looks like is decided by its name in look().
 import * as THREE from './three.module.min.js';
 import { line } from './ink.js';
+import { reshape } from './build.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'toeL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR', 'toeR'];
 const LAG = ['pelvis', 'thighL', 'thighR', 'shinL', 'shinR', 'farmL', 'farmR'], ALL = [...BONES, ...LAG]; // loose cloth follows the second list, a moment later
@@ -37,18 +38,16 @@ vec4 tkMirror(vec3 p, vec3 r) { vec4 c = vec4(0.0); for (int m = 0; m < ${MEN}; 
   // pores and weave: a small normal picture that repeats
   vec3 tkGrain(vec3 n, float face) { vec3 x = dFdx(-vViewPosition), y = dFdy(-vViewPosition), a = cross(y, n), b = cross(n, x); vec2 u = dFdx(vTkUv), v = dFdy(vTkUv); vec3 T = a * u.x + b * v.x, B = a * u.y + b * v.y; float d = max(dot(T, T), dot(B, B)); vec2 f = (texture2D(tkFine, vTkUv * TK_FINE).xy * 2.0 - 1.0) * TK_FINEK; return normalize(n + (T * f.x + B * f.y) * (d == 0.0 ? 0.0 : inversesqrt(d)) * face); }
 #endif
-float tkCave = 0.5;
 #ifdef TK_FOLD
-  varying vec4 vTkP; uniform sampler2D tkFolds; float tkHeight(vec2 u, float back) { vec4 c = texture2D(tkFolds, u, 2.2); return mix(c.r, c.g, back); }
-  // big folds: the slope of a height picture laid over the resting body, turned into a slope on the screen
-  vec3 tkFold(vec3 n, float face) { vec2 u = vec2((vTkP.x + 0.66) / 1.32, (vTkP.y - 0.06) / 1.56), ux = dFdx(u), uy = dFdy(u); float b = smoothstep(0.25, -0.25, vTkP.w), h = tkHeight(u, b); tkCave = h; float hx = (tkHeight(u + ux, b) - h) * TK_FOLD, hy = (tkHeight(u + uy, b) - h) * TK_FOLD;
-    vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, n), r2 = cross(n, px); float d = dot(px, r1) * face; vec3 g = sign(d) * (hx * r1 + hy * r2), o = abs(d) * n - g; return dot(o, o) > 0.0 ? normalize(o) : n; }
+  varying vec4 vTkP; uniform sampler2D tkFolds; float tkInk = 0.0;
+  // the folds of the uniform as they are drawn, laid over the resting body, front and back: x hard shade, y pen strokes, z soft shade
+  vec3 tkDrawn() { float b = step(vTkP.w, 0.0); vec2 u = vec2((vTkP.x + 0.66) / 1.32, (vTkP.y - 0.06) / 1.56), dx = dFdx(u) * vec2(0.5, 1.0), dy = dFdy(u) * vec2(0.5, 1.0); u.x = clamp(u.x, 0.002, 0.998); return textureGrad(tkFolds, vec2(u.x * 0.5 + 0.5 * b, u.y), dx, dy).rgb * smoothstep(0.02, 0.30, abs(vTkP.w)); }
 #endif
 `;
 const VERTEX = `#include <project_vertex>
   vTkW = (modelMatrix * vec4(transformed, 1.0)).xyz; vTkUv = uv;
   #ifdef TK_FOLD
-    vTkP = vec4(position, normal.z);
+    vTkP = vec4(tkRest, normal.z);
   #endif
   // marks and the collar lie on other cloth: drawn as if a little nearer, so nothing pokes through
   #ifdef TK_RAISE
@@ -70,23 +69,27 @@ const FRAGMENT = [
   #ifdef TK_FINE
     normal = tkGrain(normal, faceDirection);
   #endif
-  #ifdef TK_FOLD
-    normal = tkFold(normal, faceDirection);
-  #endif`],
+`],
   ['#include <aomap_fragment>', `
   #ifndef TK_FLAT
     // where bodies come close to each other and to the floor
     tkO = tkShade(vTkW, inverseTransformDirection(nonPerturbedNormal, viewMatrix)); tkSun *= smoothstep(0.50, 0.56, tkO);
+  #endif
+  #ifdef TK_FOLD
+    { vec3 q = tkDrawn(); float a = max(fwidth(q.x), 0.06), s = smoothstep(0.5 - a, 0.5 + a, q.x); tkSun *= 1.0 - s; tkD -= s * 0.6; tkInk = smoothstep(0.30, 0.62, q.y); }
   #endif`],
   ['#include <opaque_fragment>', `#include <opaque_fragment>
   #ifdef TK_MIRROR
     { vec3 n = inverseTransformDirection(normal, viewMatrix), v = normalize(cameraPosition - vTkW), r = reflect(-v, normalize(vec3(n.x * 0.4, 1.0, n.z * 0.4))); vec4 m = tkMirror(vTkW + vec3(0.0, 0.01, 0.0), r); float f = 0.06 + 0.6 * pow(1.0 - max(v.y, 0.0), 4.0); outgoingLight = mix(outgoingLight, m.rgb * 0.8, m.a * f * 0.5); }
   #endif
+  #ifdef TK_FOLD
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.075, 0.06, 0.12), tkInk);
+  #endif
   `],
 ];
 function compile(s) { // 'this' is the material; which parts are switched on is written in its defines
   const k = this.userData.pics || {}; Object.assign(s.uniforms, SHARED); if (k.fine) s.uniforms.tkFine = { value: PICS[k.fine] }; if (k.folds) s.uniforms.tkFolds = { value: PICS[k.folds] };
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTkW; varying vec2 vTkUv;\n#ifdef TK_FOLD\nvarying vec4 vTkP;\n#endif').replace('#include <project_vertex>', VERTEX);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTkW; varying vec2 vTkUv;\n#ifdef TK_FOLD\nattribute vec3 tkRest; varying vec4 vTkP;\n#endif').replace('#include <project_vertex>', VERTEX);
   for (const [a, b] of FRAGMENT) s.fragmentShader = s.fragmentShader.replace(a, () => b);
 }
 const PICS = {}, key = () => 'tk';
@@ -107,19 +110,19 @@ export function buildPicture(canvas) {
   const PLAIN = { collar: ['#141416', .15], trim: ['#101013', .3], glove: ['#f2f3f5', .5], shoe: ['#f1f2f4', .4], shirt: ['#eceef2', .25], neckband: ['#f6f7fa', .25], tie: ['#7d0f1c', .5], glasses: ['#0b0b0d', .85], coach_shoe: ['#141416', .25] };
   const KEY = 'vec3(-0.66, 0.46, 0.60)', skin = m => touch(m, { TK_SKIN: '', TK_KEY: KEY }), cloth = (m, lift) => { m.side = THREE.DoubleSide; return touch(m, { TK_CLOTH: '', TK_KEY: KEY, ...(lift ? { TK_LIFT: lift.toFixed(3) } : {}) }); };
   const fine = (m, n, times, k) => { pic(n, false); touch(m, { TK_FINE: times.toFixed(1), TK_FINEK: k.toFixed(2) }, { fine: n }); }, bump = (m, n, k) => { m.normalMap = pic(n, false); m.normalScale.set(k, k); };
-  // the shade of each kind of surface: warm on skin, violet on white cloth. DRAWN: people whose head is the drawn portrait itself, with its own shades in it
-  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', DRAWN = /^(ahmed|mohammed|alhooti|hameed|raheem|ebrahim)$/;
+  // the shade of each kind of surface: warm on skin, violet on white cloth, also on a scarf. DRAWN: people whose head is the drawn portrait itself, with its own shades in it
+  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', SCARF = 'mix(vec3(0.66, 0.67, 0.84), ' + WARM + ', smoothstep(0.10, 0.18, diffuseColor.r - diffuseColor.b))', DRAWN = /^(ahmed|mohammed|alhooti|hameed|raheem|ebrahim)$/;
   const look = R.look = n => mats[n] ??= (() => {
     const m = new THREE.MeshStandardMaterial({ name: n, metalness: 0, roughness: .7 }), k = WHO.exec(n);
     if (k) {
-      const [, w, p] = k; if (p == 'head') { if (!PHOTO.test(w)) m.map = pic(w + '_c'); return touch(skin(m), { TK_SHADE: DRAWN.test(w) ? SOFT : WARM, TK_EDGE: DRAWN.test(w) ? '0.02' : '0.12' }); } if (p == 'skin') { m.map = pic(w + '_b'); return touch(skin(m), { TK_SHADE: WARM, TK_EDGE: '0.12' }); }
+      const [, w, p] = k; if (p == 'head') { if (!PHOTO.test(w)) m.map = pic(w + '_c'); return touch(skin(m), { TK_SHADE: DRAWN.test(w) ? SOFT : SCARF, TK_EDGE: DRAWN.test(w) ? '0.02' : '0.12' }); } if (p == 'skin') { m.map = pic(w + '_b'); return touch(skin(m), { TK_SHADE: WARM, TK_EDGE: '0.12' }); }
       if (p == 'belt') { m.map = pic('belt_' + w); return cloth(m, .035); }
-      if (DRAWN.test(w)) { m.map = pic(w + '_hair'); m.alphaTest = .5; m.alphaToCoverage = true; m.side = THREE.DoubleSide; return touch(m, { TK_SHADE: 'vec3(0.6, 0.6, 0.75)', TK_EDGE: '-0.1' }); }
+      if (DRAWN.test(w)) { m.map = pic(w + '_hair'); m.alphaTest = .5; m.alphaToCoverage = true; m.side = THREE.DoubleSide; return touch(m, { TK_KEY: KEY, TK_SHADE: 'vec3(0.6, 0.6, 0.75)', TK_EDGE: '-0.1' }); }
       // drawn hair is nine thin layers, the outer ones keep only the thickest strands; the six people of the club have locks (hair3) over a dark cap (hair0)
       const t = (+p.slice(-1) + .5) / 9; m.map = pic(w + '_' + (TRAINERS.test(w) ? 'hair' : p.slice(0, -1))); m.alphaTest = .16 + .62 * t; m.alphaToCoverage = true; m.color.setScalar(Math.min(1.35, .6 + .8 * t)); m.side = THREE.DoubleSide; m.roughness = .64; return touch(m, { TK_BLEED: 'vec3(0.2)' });
     }
     if (/^vest_/.test(n)) { m.map = pic(n); bump(m, 'vest_n', .8); m.roughness = .5; return cloth(m); } if (/^helmet_/.test(n)) { m.roughness = .42; return cloth(m); }
-    if (n == 'cloth' || n == 'clothD') { m.color.set('#fbfbff'); pic('folds', false); return touch(cloth(m), { TK_FOLD: '0.0240', TK_SHADE: VIOLET, TK_EDGE: '0.20' }, { folds: 'folds' }); }
+    if (n == 'cloth' || n == 'clothD') { m.color.set('#fbfbff'); pic('drawn', false); return touch(cloth(m), { TK_FOLD: '', TK_SHADE: VIOLET, TK_EDGE: '0.36' }, { folds: 'drawn' }); }
     if (n == 'ref_cloth' || n == 'coach_cloth') { if (n == 'coach_cloth') m.map = pic(n); bump(m, 'ref_cloth_n', 1); fine(m, 'weave_n', 32, n == 'ref_cloth' ? .03 : .1); m.roughness = .76; return cloth(m); }
     if (n == 'sock') { m.map = pic(n); return cloth(m); }
     if (/^coach_(shirt|stand|badge)$/.test(n)) { m.map = pic(n == 'coach_badge' ? 'logo' : n); m.alphaTest = .45; return cloth(m); }
@@ -138,6 +141,14 @@ export function buildPicture(canvas) {
   const J = {}, files = {}, shapes = {}, inverse = {}; let list = null;
   // the skin of the chest takes over the slope of the neck where the two meet, so that no line shows
   const neck = ([hn, HP, HN], [n, P, N]) => { for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x) > .2 || y < 1.2) continue; let best = 1, k = -1; for (let j = 0; j < hn; j++) { const a = HP[j * 3] - x, b = HP[j * 3 + 1] - y, c = HP[j * 3 + 2] - z, q = a * a + b * b + c * c; if (q < best) { best = q; k = j; } } const u = Math.min(1, Math.max(0, (.085 - Math.sqrt(best)) / .07)), w = u * u * (3 - 2 * u); if (!w) continue; let s = 0; for (let c = 0; c < 3; c++) { N[i * 3 + c] += (HN[k * 3 + c] - N[i * 3 + c]) * w; s += N[i * 3 + c] ** 2; } s = Math.sqrt(s) || 1; for (let c = 0; c < 3; c++) N[i * 3 + c] /= s; } };
+  // every point moves with its bones to the drawn proportions (build.js)
+  function drawnBody(id, raw) {
+    const { joints, move } = reshape(J[id]), mv = ALL.map(b => move[b]), v = [0, 0, 0], s = [0, 0, 0];
+    for (const nm in raw) { const [n, P, S, , B, W] = raw[nm]; for (let i = 0; i < n; i++) {
+      const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = [S[i * 3], S[i * 3 + 1], S[i * 3 + 2]]; v.fill(0); s.fill(0);
+      for (let j = 0; j < 4; j++) { const w = W[i * 4 + j] / 65535, f = mv[B[i * 4 + j]]; if (!w) continue; const a = f ? f(p) : p, b = f ? f(q, true) : q; for (let c = 0; c < 3; c++) { v[c] += a[c] * w; s[c] += b[c] * w; } }
+      const l = Math.hypot(...s) || 1; for (let c = 0; c < 3; c++) { P[i * 3 + c] = v[c]; S[i * 3 + c] = s[c] / l; } } } J[id] = joints;
+  }
   // a file: number of parts, then for each its name, points (place, slope, picture place), bones with weights, and triangles. Left and right are the other way round in the files
   function shape(id) {
     if (shapes[id]) return shapes[id]; const u8 = files[id]; if (!u8) return null; const d = new DataView(u8.buffer, u8.byteOffset), raw = {}, out = {}, I = () => (o += 4, d.getInt32(o - 4, true)); let o = 0;
@@ -147,8 +158,8 @@ export function buildPicture(canvas) {
       for (let i = 0; i < n; i++) { const k = u8[o++], w = []; for (let j = 0; j < k; j++, o += 5) w.push([u8[o], d.getFloat32(o + 1, true)]); w.sort((a, b) => b[1] - a[1]); w.length = Math.min(4, w.length); const s = w.reduce((a, b) => a + b[1], 0); w.forEach((x, j) => { B[i * 4 + j] = x[0]; W[i * 4 + j] = Math.round(x[1] / s * 65535); }); }
       for (let i = 0; i < ni; i += 3, o += 6) { ix[i] = d.getUint16(o, true); ix[i + 1] = d.getUint16(o + 4, true); ix[i + 2] = d.getUint16(o + 2, true); } raw[nm] = [n, P, S, U, B, W, ix];
     }
-    if (raw.head && raw.skin) neck(raw.head, raw.skin);
-    for (const nm in raw) { const [, P, S, U, B, W, ix] = raw[nm], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(S, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(B, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(V3(0, 1, 0), 1.2); g.userData.of = id; out[nm] = g; }
+    const rest = {}; for (const nm in raw) if (/^cloth/.test(nm)) rest[nm] = raw[nm][1].slice(); if (raw.head && raw.skin) neck(raw.head, raw.skin); drawnBody(id, raw);
+    for (const nm in raw) { const [, P, S, U, B, W, ix] = raw[nm], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); if (rest[nm]) g.setAttribute('tkRest', new THREE.BufferAttribute(rest[nm], 3)); g.setAttribute('normal', new THREE.BufferAttribute(S, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(B, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(V3(0, 1, 0), 1.2); g.userData.of = id; out[nm] = g; }
     delete files[id]; inverse[id] = ALL.map(b => new THREE.Matrix4().makeTranslation(...J[id][b].map(v => -v))); return shapes[id] = out;
   }
   const unzip = async u => new Uint8Array(await new Response((await fetch(u)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -163,10 +174,12 @@ export function buildPicture(canvas) {
   R.settled = async () => { const till = performance.now() + 20000; while (waiting.size && performance.now() < till) await Promise.race([Promise.all(waiting), new Promise(r => setTimeout(r, 100))]); };
 
   const people = new Map(), crew = new THREE.Group(), SHADOWS = /^(cloth|clothV|clothD|skin|arms|head|capped|vest|helmet|belt|sock|glove|hair0)$/, LINES = /^(cloth|clothV|clothD|skin|arms|head|capped|vest|helmet|belt|sock|glove|sensor|hair0|shirt|stand)$/, one = new THREE.Matrix4(), pos = V3(), size = V3(), eye = V3(), frustum = new THREE.Frustum(), ball = new THREE.Sphere(V3(), 1.5), m4 = new THREE.Matrix4(); crew.matrixAutoUpdate = false;
+  // the line round a head leaves out eyes, mouth and what lies inside: those are drawn in the picture of the face
+  const plainFace = g => g.userData.outline ??= (() => { const U = g.attributes.uv, ix = g.index.array, on = [], hid = i => { const x = U.getX(i), y = 1 - U.getY(i); return x < .36 && y > .60 || Math.abs(x - .5) < .075 && y > .372 && y < .435 || Math.abs(Math.abs(x - .5) - .0708) < .036 && y > .262 && y < .302; }; for (let i = 0; i < ix.length; i += 3) if (!(hid(ix[i]) && hid(ix[i + 1]) && hid(ix[i + 2]))) on.push(ix[i], ix[i + 1], ix[i + 2]); const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(on); o.boundingSphere = g.boundingSphere; return o; })();
   const leave = g => { const b = people.get(g); if (!b) return; crew.remove(b.o); b.skeleton.dispose(); people.delete(g); };
   function enter(g, a) {
     const S = shape(a.ch); if (!S) return null; const bones = ALL.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }), skeleton = new THREE.Skeleton(bones, inverse[a.ch]), o = new THREE.Group(), parts = {}, around = new THREE.Sphere(V3(), 1); o.matrixAutoUpdate = false;
-    for (const p in S) { const m = new THREE.SkinnedMesh(S[p]); m.matrixAutoUpdate = false; m.frustumCulled = false; m.boundingSphere = around; m.bind(skeleton, one); m.castShadow = SHADOWS.test(p); m.receiveShadow = true; parts[p] = m; o.add(m); if (LINES.test(p)) { const l = new THREE.SkinnedMesh(S[p], line); l.matrixAutoUpdate = false; l.frustumCulled = false; l.boundingSphere = around; l.bind(skeleton, one); m.userData.line = l; o.add(l); } } crew.add(o);
+    for (const p in S) { const m = new THREE.SkinnedMesh(S[p]); m.matrixAutoUpdate = false; m.frustumCulled = false; m.boundingSphere = around; m.bind(skeleton, one); m.castShadow = SHADOWS.test(p); m.receiveShadow = true; parts[p] = m; o.add(m); if (LINES.test(p) && (p != 'hair0' || DRAWN.test(a.ch))) { const l = new THREE.SkinnedMesh(p == 'head' && !DRAWN.test(a.ch) ? plainFace(S[p]) : S[p], line); l.matrixAutoUpdate = false; l.frustumCulled = false; l.boundingSphere = around; l.bind(skeleton, one); m.userData.line = l; o.add(l); } } crew.add(o);
     const b = { id: a.ch, o, bones, skeleton, parts, around, on: '', far: false }; people.set(g, b); clothe(g, b, a); return b;
   }
   // which surface every part of one person has: the usual one, or one of their own
@@ -176,7 +189,7 @@ export function buildPicture(canvas) {
     let b = people.get(g); if (b && b.id != a.ch) { leave(g); b = null; } if (!a.p.pelvis) return; ball.center.copy(a.p.pelvis); if (b && !frustum.intersectsSphere(ball)) { b.o.visible = false; return; } b ??= enter(g, a); if (!b) return; b.seen = true; b.o.visible = true;
     const far = a.p.pelvis.distanceTo(eye); b.far = far > (b.far ? 2.3 : 2.7); let on = a.worn(); if (b.far) on = on.replace(/(hair|beard)\*/g, (_, h) => h == 'hair' && b.parts.farhair ? 'hair0 farhair' : `${h}0 ${h}3 ${h}6`); /* from afar three layers of hair look like nine, and fewer, wider locks like all */
     // black lines cost as much as the body itself: the two in the fight always have them, the others only near by
-    const lined = a.kit || far < (b.lined ? 5.2 : 4.8);
+    const lined = a.kit || a.official || far < (b.lined ? 5.2 : 4.8);
     if (on !== b.on || lined != b.lined) { b.on = on; b.lined = lined; const l = on.split(' '); for (const p in b.parts) { const m = b.parts[p]; m.visible = l.some(x => x == p || x.endsWith('*') && p.startsWith(x.slice(0, -1))); if (m.userData.line) m.userData.line.visible = m.visible && lined; } }
     size.setScalar(a.S); ALL.forEach((n, i) => { pos.copy(a.p[n]); if (i >= BONES.length) pos.add(a.lag[BONES.indexOf(n)]); b.bones[i].matrixWorld.compose(pos, a.q[n], size); }); b.around.center.copy(a.p.pelvis); here.push(a);
   }

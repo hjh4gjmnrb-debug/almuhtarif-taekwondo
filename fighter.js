@@ -1,5 +1,6 @@
 // People: who they are, their joints, what they wear and the pose solver. draw.js gives them bodies.
 import * as THREE from './three.module.min.js';
+import { reshape } from './build.js';
 const A = window.ATHLETE;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 export const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -13,7 +14,7 @@ export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id
 
 const RIGS = {}, piece = (ch, part, b) => { const g = new THREE.BufferGeometry(); g.userData.piece = { ch, part, kit: 'blue' }; g.boundingBox = new THREE.Box3(V3(...b[0]), V3(...b[1])); g.computeBoundingBox = () => { }; return g; };
 function rig(id) {
-  const C = A.chars[id]; if (RIGS[id]?.C === C) return RIGS[id]; const J = {}, GEO = {}; for (const k in C.joints) J[k] = V3(...C.joints[k]); for (const n in C.pieces) GEO[n] = piece(id, n, C.pieces[n]);
+  const C = A.chars[id]; if (RIGS[id]?.C === C) return RIGS[id]; const J = {}, GEO = {}, bent = reshape(C.joints).joints; for (const k in bent) J[k] = V3(...bent[k]); for (const n in C.pieces) GEO[n] = piece(id, n, C.pieces[n]);
   const REST = {}, off = (a, b) => J[b].clone().sub(J[a]);
   for (const s of ['L', 'R']) {
     const dir = (a, b) => off(a, b).normalize(), set = (n, d, p) => REST[n] = { inv: basis(d, p, new THREE.Quaternion()).clone().invert() };

@@ -1,9 +1,12 @@
-// The proportions of the drawn people: broad shoulders, long legs, a slightly smaller head. The resting bodies in the files are changed to these when they are loaded.
+// The proportions of the drawn people: a head a little larger than in life and a slim, neat body under it, so that the two are in balance. The resting bodies in the files are changed to these when they are loaded.
 // For the trunk, the head, the feet: width, height, depth. For arms, hands and legs: thickness and length.
-const BODY = { head: [.94, .94, .94], headTop: [.94, .94, .94], neck: [.96, 1.02, .96], chest: [1.05, 1, 1], clav: [1.16, 1, 1], uarm: [1, 1.02], farm: [.92, 1.02], hand: [1.06, 1.06], thigh: [.98, 1.05], shin: [.97, 1.07], foot: [1.03, 1, 1.03] };
+const BODY = { head: [1.16, 1.16, 1.16], headTop: [1.16, 1.16, 1.16], neck: [1, .98, 1], chest: [.93, .98, .95], spine: [.92, 1, .94], pelvis: [.92, 1, .94], clav: [.97, 1, 1], uarm: [.86, .98], farm: [.82, .98], hand: [.98, .98], thigh: [.9, 1], shin: [.88, 1.02], foot: [.96, 1, .96] };
+// a light man: the same, narrower
+const LEAN = { ...BODY, chest: [.87, .98, .91], spine: [.86, 1, .9], pelvis: [.87, 1, .9], clav: [.94, 1, .96], uarm: [.8, .98], farm: [.77, .98], hand: [.95, .97], thigh: [.85, 1], shin: [.83, 1.02] };
 // women: narrow shoulders, slim arms and legs, small hands. The dobok stays loose
-const SLIM = { ...BODY, neck: [.9, 1.02, .9], chest: [.85, 1, .87], spine: [.88, 1, .88], pelvis: [.92, 1, .92], clav: [.9, 1, .94], uarm: [.72, 1.02], farm: [.68, 1.02], hand: [.8, .92], thigh: [.87, 1.06], shin: [.82, 1.07], foot: [.87, 1, .92] };
-export const buildOf = id => window.ATHLETE.chars[id]?.sex == 'f' ? SLIM : BODY;
+const SLIM = { ...BODY, head: [1.1, 1.1, 1.1], headTop: [1.1, 1.1, 1.1], neck: [.92, .98, .92], chest: [.8, .98, .84], spine: [.84, 1, .85], pelvis: [.88, 1, .89], clav: [.84, 1, .92], uarm: [.68, .98], farm: [.65, .98], hand: [.79, .89], thigh: [.83, 1.02], shin: [.79, 1.03], foot: [.85, 1, .9] };
+// the player's own athlete gets the width from made.js, by height and weight
+export const buildOf = id => { const c = window.ATHLETE.chars[id] || {}; return c.sex == 'f' ? SLIM : c.kg && !c.made && c.kg / c.h ** 2 < 24 ? LEAN : BODY; };
 const PARENT = { spine: 'pelvis', chest: 'spine', neck: 'chest', head: 'neck', headTop: 'head' };
 for (const s of ['L', 'R']) Object.assign(PARENT, { ['clav' + s]: 'chest', ['uarm' + s]: 'clav' + s, ['farm' + s]: 'uarm' + s, ['hand' + s]: 'farm' + s, ['fist' + s]: 'hand' + s, ['thigh' + s]: 'pelvis', ['shin' + s]: 'thigh' + s, ['foot' + s]: 'shin' + s, ['toe' + s]: 'foot' + s, ['toeEnd' + s]: 'toe' + s });
 const TIP = { uarm: 'farm', farm: 'hand', hand: 'fist', thigh: 'shin', shin: 'foot' };

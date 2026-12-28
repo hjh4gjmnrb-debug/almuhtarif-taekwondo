@@ -30,14 +30,14 @@ function clean(s) { // a bracket from another phone, or null
   if (!s || !int(s.e, 0, 1e6) || !int(s.v, 0, 1e9) || !okId(s.d) || ![4, 8, 16].includes(s.size) || !PLAY.includes(s.st) || !Array.isArray(s.P) || s.P.length > 17 || !Array.isArray(s.M) || s.M.length > 15) return null;
   const P = s.P.map(p => okId(p?.id) && { id: p.id, n: txt(p.n, 18) || 'Player', c: txt(p.c, 20), k: txt(p.k, 20), x: p.x ? 1 : 0, o: p.o ? 1 : 0 }), has = v => P.some(p => p.id === v) ? v : null; if (P.some(p => !p)) return null;
   const M = s.M.map(m => /^(r[1-8]|q[1-4]|s[12]|f)$/.test(m?.id) && { id: m.id, a: has(m.a), b: has(m.b), fa: /^(r[1-8]|[qs][1-4])$/.test(m.fa) ? m.fa : null, fb: /^(r[1-8]|[qs][1-4])$/.test(m.fb) ? m.fb : null, w: m.w && (m.w === m.a || m.w === m.b) ? has(m.w) : null, h: HOWS.includes(m.h) ? m.h : null }); if (M.some(m => !m)) return null;
-  return { e: s.e, v: s.v, d: s.d, own: okId(s.own) ? s.own : s.d, size: s.size, st: s.st, hall: txt(s.hall, 12), secs: s.secs === 60 ? 60 : 120, P, M };
+  return { e: s.e, v: s.v, d: s.d, own: okId(s.own) ? s.own : s.d, size: s.size, st: s.st, secs: s.secs === 60 ? 60 : 120, P, M };
 }
 export const cup = {
   on: false, code: '', id: '', card: null, S: null, seen: new Map(), relays: [], echo: -99, since: 0, okAt: 0, res: {}, away: {}, live: null, at: null, look: null, cb: () => { }, lines: null,
-  // card: { n: name, c: athlete, k: coach }; opts for the creator: { size, hall, secs }
+  // card: { n: name, c: athlete, k: coach }; opts for the creator: { size, secs }
   async join(code, card, cb, opts, back) {
     this.close(); const run = this.run = rid(); Object.assign(this, { code, card, cb, id: back?.id || rid(), S: back?.S ? clean(back.S) : null, res: back?.res || {}, away: back?.away || {}, live: back?.live || null, seen: new Map(), echo: -99, okAt: 0, on: true, since: now(), at: null, gone: false, full: false }); // `live`: the match this phone was running when the page closed
-    if (opts) this.S = { e: 0, v: 1, d: this.id, own: this.id, size: opts.size || 8, st: 'lobby', hall: opts.hall, secs: opts.secs, P: [{ id: this.id, ...card, x: 0, o: 0 }], M: [] };
+    if (opts) this.S = { e: 0, v: 1, d: this.id, own: this.id, size: opts.size || 8, st: 'lobby', secs: opts.secs, P: [{ id: this.id, ...card, x: 0, o: 0 }], M: [] };
     const L = await lock('cup|' + code); if (this.run != run) return; this.lock = L; this.relays = RELAYS.map(u => new Relay(u, L.base + 'c', d => this.open(d, run), () => { if (this.run == run) { this.beat(); this.cb(); } })); this.clock = setInterval(() => this.tick(), 1000); this.save(); this.cb();
   },
   async open(d, run) { const o = await this.lock.open(d); if (o && this.run == run && okId(o.id)) this.hear(o); },

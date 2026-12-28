@@ -1,9 +1,8 @@
-// The halls and their light. The club hall is built here; the two championship halls come from venues.js.
+// The club hall and its light.
 import * as THREE from './three.module.min.js';
 import { touch } from './draw.js';
-import { MOOD } from './venues.js';
-export function buildArena(root, R, venues) {
-  let now = null; R.stage(root);
+export function buildArena(root, R) {
+  R.stage(root); root.background = new THREE.Color(.03, .035, .05);
   // the contest line of the club hall: one white line and nothing beside it, as the coach asked; only while there is a match
   const court = new THREE.Mesh(new THREE.RingGeometry(3.99 / Math.cos(Math.PI / 8), 4.12 / Math.cos(Math.PI / 8), 8, 1, Math.PI / 8).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .7 })); court.position.y = .008; court.receiveShadow = true; court.visible = false; root.add(court);
   // the club hall as it is: two red walls with the name and the logo, two white walls with the long banner. Its light was worked out beforehand (Blender), so walls and props carry it in their pictures
@@ -22,18 +21,12 @@ export function buildArena(root, R, venues) {
     // the mats: real light and shadows, and the light map of the lamps in the colour of each point
     const mat = pic('mat.webp', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); mat.repeat.set(X, Z); const relief = L.load('tex/h_mat_n.webp'); relief.wrapS = relief.wrapT = THREE.RepeatWrapping; relief.repeat.set(X, Z); relief.anisotropy = 8; const g = new THREE.PlaneGeometry(2 * X, 2 * Z, 80, 65).rotateX(-Math.PI / 2), c = new Float32Array(g.attributes.position.count * 3).fill(1); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const floor = new THREE.Mesh(g, touch(new THREE.MeshStandardMaterial({ map: mat, vertexColors: true, roughness: .48, normalMap: relief, normalScale: new THREE.Vector2(.7, .7) }), { TK_HALL: '', TK_FLOOR: '', TK_MIRROR: '', TK_DEEP: '0.75' })); floor.receiveShadow = true; club.add(floor);
     const im = new Image(); im.onload = () => { const k = document.createElement('canvas'); k.width = im.width; k.height = im.height; const x = k.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height).data, P = g.attributes.position; for (let i = 0; i < P.count; i++) { const at = (Math.min(im.height - 1, (P.getZ(i) + Z) / (2 * Z) * im.height | 0) * im.width + Math.min(im.width - 1, (P.getX(i) + X) / (2 * X) * im.width | 0)) * 4; for (let j = 0; j < 3; j++) c[i * 3 + j] = d[at + j] / 255; } g.attributes.color.needsUpdate = true; }; im.src = 'club/floor_light.png'; }
-  const back = new THREE.Color(.03, .035, .05);
   const A = {
-    id: 'hall', court(on) { court.visible = on && A.id == 'hall'; }, key: { position: new THREE.Vector3(-3.5, 8, 2.5), target: { position: new THREE.Vector3() } },
+    court(on) { court.visible = on; }, key: { position: new THREE.Vector3(-3.5, 8, 2.5), target: { position: new THREE.Vector3() } },
     // the main light comes from the side of the camera
     shine() { const p = A.key.position, t = A.key.target.position; R.sunAt(p.x - t.x, p.y - t.y, p.z - t.z); },
-    set(v) {
-      const q = MOOD[v]; A.id = q ? v : 'hall'; if (now) root.remove(now); now = q ? venues.get(v) : null; if (now) root.add(now); club.visible = !q; root.environment = R.hall || null;
-      if (!q) { root.background = back; root.fog = null; root.environmentIntensity = .4; R.sun.intensity = 5.5; R.fill.intensity = .38; R.rim.intensity = 2.5; R.sky.intensity = 0; R.toneMappingExposure = .9; return; }
-      // the stage under the athletes gets the soft shade and the dull mirror picture as well
-      now.traverse(o => { const m = o.receiveShadow && o.material; if (m && !m.defines?.TK_STAGE) touch(m, { TK_STAGE: '', TK_MIRROR: '', TK_DEEP: '0.75' }); });
-      root.background = new THREE.Color(q.back); root.fog = new THREE.Fog(q.back, ...q.fog); root.environmentIntensity = .22; R.sun.intensity = q.key * 1.35; R.fill.intensity = .3; R.rim.intensity = q.rim * 1.4; R.sky.intensity = q.hemi; R.sky.color.set(q.sky); R.sky.groundColor.set(q.ground); R.toneMappingExposure = .95;
-    },
+    // called again when the pictures have arrived, because R.hall comes with them
+    light() { root.environment = R.hall || null; root.environmentIntensity = .4; R.sun.intensity = 5.5; R.fill.intensity = .38; R.rim.intensity = 2.5; R.toneMappingExposure = .9; },
   };
   return A;
 }

@@ -52,13 +52,8 @@ C.opaque_fragment = `
   #ifdef TK_SHINE
     outgoingLight = mix( outgoingLight, vec3( 1.0 ), tkGlint );
   #endif
-  // the big arenas (the ones with haze): light on the court, the stands further back stay dimmer
-  #if defined( USE_FOG ) && !defined( TK_KEY )
-    { float r = length( vTkAt.xz ); outgoingLight *= mix( 0.84, 1.10, smoothstep( 10.0, 3.5, r ) ) * mix( vec3( 1.0 ), vec3( 0.46, 0.51, 0.70 ), smoothstep( 13.0, 23.0, r ) ); }
-  #endif
 #endif
 ` + C.opaque_fragment;
-C.fog_pars_vertex += '\n#ifdef USE_FOG\nvarying vec3 vTkAt;\n#endif\n'; C.fog_vertex += '\n#ifdef USE_FOG\nvTkAt = ( inverse( viewMatrix ) * mvPosition ).xyz;\n#endif\n'; C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying vec3 vTkAt;\n#endif\n';
 
 // the black line: the same shape once more from inside, a little thicker; as wide on the screen as a pen stroke, thinner far away and where `tkThin` says so
 export const line = new THREE.MeshBasicMaterial({ color: '#16131c', side: THREE.BackSide }); line.name = 'line';

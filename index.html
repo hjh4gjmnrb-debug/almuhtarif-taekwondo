@@ -30,13 +30,13 @@
 <div id="meCard" hidden><i id="meBelt"></i><div><b id="meName"></b><small id="meInfo"></small></div></div>
 
 
-<div id="wait" role="status" hidden>Loading arena…</div>
+<div id="wait" role="status" hidden>Loading…</div>
 <section id="pick" class="panel" hidden><div id="pickL"><div id="tabs" role="tablist"></div>
 <div data-step="nm"><h2><label for="name">Who is playing?</label></h2><input type="text" id="name" maxlength="18" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" placeholder="Write your name"><p>This is the player’s own name, not the athlete’s. Everyone sees it in the draw, on the scoreboard and on the podium.</p></div>
 <div data-step="me"><h2>Choose your athlete</h2><div class="faces" id="athletes"></div></div>
 <div data-step="op"><h2>Choose the opponent</h2><div class="faces" id="athletes2" data-foe></div></div>
 <div data-step="co"><h3 id="coYou" class="bar2">Your coach</h3><div class="faces" id="coaches"></div><div id="coFoe"><h3 class="bar2">Opponent’s coach</h3><div class="faces" id="coaches2" data-foe></div></div></div>
-<div data-step="ar"><h2>Choose the arena</h2><div id="ven"></div><small id="venBy"></small><div id="lvlBox"><h3>Computer level</h3><div class="seg" id="lvl"><button data-v="0">Beginner</button><button data-v="1">Medium</button><button data-v="2">Strong</button></div></div></div></div>
+<div data-step="lv"><h2>Choose the level</h2><div id="lvl"><button data-v="0"><b>Beginner<small>For your first matches</small></b></button><button data-v="1"><b>Medium<small>Defends and counters</small></b></button><button data-v="2"><b>Strong<small>The hardest opponent</small></b></button></div></div></div>
 <div id="pickR"><div id="chips"><div class="b"><b></b><small></small></div><div class="r"><b></b><small></small></div></div><div id="bio"></div><p id="pickMsg" role="status"></p><div class="last"><button id="pickX">Back</button><button class="main" id="ready">Confirm</button></div></div></section>
 <section id="net" class="panel" hidden><h2>Play online</h2><p id="netMsg" role="status"></p><div id="netList"></div><button id="netX">Back</button></section>
 
@@ -57,7 +57,7 @@
 <div class="last two"><button id="lifeX">Main menu</button><button id="lifeF">Friendly</button><button class="main" id="lifeGo">Train</button></div></section>
 <section id="brief" class="panel" hidden><h2 id="brT"></h2><h3 id="brS"></h3><p id="brH"></p><div id="brA" class="bars box"></div><div class="last two"><button id="brX">Back</button><button class="main" id="brGo">Start</button></div></section>
 <section id="award" class="panel" hidden><h2 id="awT"></h2><p>Awarded by Grandmaster Abdulhameed</p><ul id="awL" class="tick box"></ul><h3>New for you</h3><div id="awN" class="box"></div><div id="awB" aria-hidden="true"></div><div class="last"><button class="main" id="awGo">Continue</button></div></section>
-<section id="rest2" class="panel" hidden><h2>Good work today!</h2><p>“That is enough for today. Rest, do your homework, and come back tomorrow.”</p><ul id="reL" class="tick box"></ul><p>Miss a day? You lose nothing.</p><div class="last"><button class="main" id="reX">Main menu</button></div></section>
+<section id="rest2" class="panel" hidden><h2>Good work!</h2><p>“You finished this day. The next step is open for you.”</p><ul id="reL" class="tick box"></ul><div class="last"><button class="main" id="reX">Main menu</button></div></section>
 <section id="events" class="panel" hidden><h2>Tournaments</h2><p id="evP"></p><div id="evL"></div><div class="last"><button id="evX">Back</button></div></section>
 <div id="tr" hidden><div id="trC"><button id="trX" aria-label="Leave the training">✕</button><div class="box"><div><small id="trT"></small><b id="trN"></b></div><div><small id="trTL"></small><b id="trL"></b></div></div><div id="trBars" class="bars box"></div></div><div id="bub" role="status"><b></b><small></small></div><div id="beat"><i></i></div><div id="gauge"><u></u><i></i></div><button id="act"></button></div>
 <section id="tour" class="panel" hidden><div id="tourTop"><h2 id="tourT">Tournament draw</h2><span id="tourI"></span></div><div id="tourTree"></div><div id="tourEnd"><button id="tourX">Main menu</button><p id="tourMsg" role="status"></p><button id="tourNew">New draw</button><button class="main" id="tourGo">Start match</button></div></section>
@@ -93,7 +93,6 @@
 <section id="paused" class="panel" hidden><h2>Paused</h2><button class="main" id="resume">Continue</button><div class="two"><button id="mute" aria-pressed="false">Sound on</button><button id="quit">Leave match</button></div></section>
 <div id="vs" aria-hidden="true" hidden><div class="b"><b></b><i></i><span></span></div><img src="logo.png" alt=""><div class="r"><b></b><i></i><span></span></div></div>
 <div id="party" aria-hidden="true"></div>
-<form id="lock" hidden><img src="logo.png" alt="Al Muhtarif club logo"><h2><label for="pass">Enter the password</label></h2><div><input type="password" id="pass" inputmode="numeric" autocomplete="current-password" enterkeyhint="go"><button type="button" id="unlock" class="main">Open</button></div><p id="lockMsg" role="status"></p></form>
 <div id="load"><div class="ring"><img src="logo.png" alt="Al Muhtarif club logo"></div><b>AL MUHTARIF TAEKWONDO</b><div class="bar"><i id="loadBar"></i></div><span id="loadMsg">Preparing the match…</span></div>
 </div>
-<script src="screen.js"></script><script src="lock.js"></script></body></html>
+<script src="screen.js"></script><script src="athlete.js" defer></script><script type="module" src="game.js"></script></body></html>

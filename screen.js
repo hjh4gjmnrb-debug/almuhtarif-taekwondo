@@ -1,14 +1,16 @@
 // The game is always drawn sideways. A phone held upright gets the whole page turned by 90 degrees, so it is ready for the hands.
+// From the Home Screen icon an iPhone first gives a page that is one status bar too short, and lets it grow when html and body are 100vh high.
+// So '.icon' in style.css keeps that height for good: taking it away again makes the page shrink, and a black strip flickers at the bottom.
 (() => {
   const app = document.getElementById('app'), root = document.documentElement, bar = document.getElementById('loadBar'); let n = 0;
   const icon = () => navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-  const room = () => { let w = innerWidth, h = innerHeight; if (icon() && matchMedia('(pointer: coarse)').matches) { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), [x, y] = h > w ? [a, b] : [b, a]; if (x > w && x - w < 130) w = x; if (y > h && y - h < 130) h = y; } return [w, h]; };
+  const room = () => { let w = innerWidth, h = innerHeight; if (icon() && matchMedia('(pointer: coarse)').matches) { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), [x, y] = h > w ? [a, b] : [b, a]; if (w > x || h > y) return [x, y]; if (x > w && x - w < 130) w = x; if (y > h && y - h < 130) h = y; } return [w, h]; };
   const S = window.SCREEN = {
     room,
     turned: false,
     fit() {
       if (document.activeElement?.tagName == 'INPUT' && /^(text|password)$/.test(document.activeElement.type)) return; // the keyboard changes the page's size for a moment
-      const [w, h] = room(), more = h > innerHeight || w > innerWidth; for (const e of [root, document.body]) { e.style.height = more ? h + 'px' : ''; e.style.width = more ? w + 'px' : ''; } app.style.position = more ? 'absolute' : ''; S.turned = h > w && (matchMedia('(pointer: coarse)').matches || w < 700); const W = S.turned ? h : w, H = S.turned ? w : h;
+      const [w, h] = room(); root.classList.toggle('icon', icon()); S.turned = h > w && (matchMedia('(pointer: coarse)').matches || w < 700); const W = S.turned ? h : w, H = S.turned ? w : h;
       root.classList.toggle('turned', S.turned); root.classList.toggle('low', H < 520); app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = S.turned ? `translateX(${w}px) rotate(90deg)` : ''; scrollTo(0, 0);
     },
     at: e => S.turned ? [e.clientY, -e.clientX] : [e.clientX, e.clientY], // a touch in the game's own directions

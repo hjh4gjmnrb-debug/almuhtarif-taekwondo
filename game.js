@@ -483,11 +483,11 @@ function camera(dt) {
   const c0 = f => f.down ? f.a.p.chest.clone().setY(0) : f.pos, mid = c0(blue).clone().add(c0(red)).multiplyScalar(.5), d = red.pos.clone().sub(blue.pos), sep = c0(blue).distanceTo(c0(red)) + (blue.down || red.down ? .9 : 0); let a = Math.atan2(d.x, d.z) - Math.PI / 2;
   if (G.phase == 'podium') a = -Math.PI / 2; else a += .20;
   const snap = G.camA === undefined; if (snap) G.camA = a;
-  const half = Math.tan(cam.fov / 2 * D), want = Math.max(sep * .5 + .8, 1.35); const tall = 1.8 * Math.max(blue.a.S, red.a.S), dist = Math.max(want / (half * wide()) * 1.1, Math.max(1.58 * tall, 2.3) / (2 * half));
-  calm(mid.setY(.57 * tall), a, dist, snap, half, dt); cam.position.set(camAt.x + Math.sin(G.camA) * G.dist, .57 * tall + .42, camAt.z + Math.cos(G.camA) * G.dist);
+  const half = Math.tan(cam.fov / 2 * D), want = Math.max(sep * .5 + .8, 1.35); const tall = 1.8 * Math.max(blue.a.S, red.a.S), far = G.phase == 'podium' ? 1 : 1.2, dist = far * Math.max(want / (half * wide()) * 1.1, Math.max(1.58 * tall, 2.3) / (2 * half)); // a fifth further away than what just fits: the coach likes to see the space round the athletes
+  calm(mid.setY(.57 * tall), a, dist, snap, half, dt); cam.position.set(camAt.x + Math.sin(G.camA) * G.dist, .57 * tall + .42 * far, camAt.z + Math.cos(G.camA) * G.dist);
   cam.lookAt(camAt);
   // nothing may stand between the camera and the two athletes: walls and stands are cut away, the referee steps out of view
-  near(clamp(G.dist - 1.9, .1, 3)); const vx = Math.sin(G.camA), vz = Math.cos(G.camA); ref.a.group.visible = G.phase == 'podium' || (ref.pos.x - camAt.x) * vx + (ref.pos.z - camAt.z) * vz < .35;
+  near(clamp(G.dist - 1.9, .1, 3.8)); const vx = Math.sin(G.camA), vz = Math.cos(G.camA); ref.a.group.visible = G.phase == 'podium' || (ref.pos.x - camAt.x) * vx + (ref.pos.z - camAt.z) * vz < .35;
   arena.key.target.position.copy(camAt).setY(0); arena.key.position.copy(camAt).add(V3(-3.5, 8, 2.5));
 }
 /* ---------- technique viewer ---------- */
@@ -507,7 +507,7 @@ function labStep(dt) {
 const fmt = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 // a scoring hit: a quick ring of light on the protector
 const ring = new THREE.Mesh(new THREE.RingGeometry(.055, .085, 36), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); ring.visible = false; ring.renderOrder = 5; scene.add(ring);
-function reading(side, zone, n) { tellFoe('hit', side, zone, n); { const a = F[1 - side].a; R.hit(zone == 'head' ? a.headPoint() : a.trunkPoint(.35), n > 0 ? 1 : .25); } if (n <= 0) return; const a = F[1 - side].a; ring.position.copy(zone == 'head' ? a.headPoint() : a.trunkPoint(.35)); ring.material.color.set(side ? '#ff6a5c' : '#6aa5ff'); ring.life = 1; }
+function reading(side, zone, n) { tellFoe('hit', side, zone, n); if (n <= 0) return; const a = F[1 - side].a; ring.position.copy(zone == 'head' ? a.headPoint() : a.trunkPoint(.35)); ring.material.color.set(side ? '#ff6a5c' : '#6aa5ff'); ring.life = 1; }
 function glow(dt) { if (!(ring.life > 0)) { ring.visible = false; return; } ring.life -= dt * 3.2; const k = 1 - Math.max(0, ring.life); ring.visible = true; ring.quaternion.copy(cam.quaternion); ring.scale.setScalar(1 + 4.5 * k); ring.material.opacity = .95 * (1 - k); }
 function hud() {
   const m = G.match; if (!m) return;

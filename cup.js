@@ -62,7 +62,7 @@ export const cup = {
   admit(o) { const S = this.S; if (S.st != 'lobby') return; const p = this.who(o.id), q = { id: o.id, n: txt(o.n, 18) || 'Player', c: txt(o.c, 20), k: txt(o.k, 20), x: 0, o: 0 }; if (!p && S.P.length < S.size) this.change(s => s.P.push(q)); else if (p && (p.n != q.n || p.c != q.c || p.k != q.k)) this.change(() => Object.assign(p, q)); },
   drop(id) { const S = this.S, p = this.who(id); if (!p || p.o || S.st == 'done') return; this.change(s => { if (s.st == 'lobby') s.P = s.P.filter(x => x !== p); else p.o = 1; }); },
   resize(n) { if (this.boss && this.S.st == 'lobby' && this.S.P.length <= n) this.change(s => s.size = n); },
-  start() { const S = this.S, n = S?.P.length; if (!this.boss || S.st != 'lobby' || n < 3) return; const r = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32; this.change(s => { if (n % 2) s.P.push({ id: 'bot', n: 'Computer', c: ['ahmed', 'mohammed', 'alhooti'][Math.floor(r() * 3)], k: 'raheem', x: 1, o: 0 }); s.M = draw(s.P.map(p => p.id), r); s.st = 'play'; }); },
+  start() { const S = this.S, n = S?.P.length; if (!this.boss || S.st != 'lobby' || n < 3) return; const r = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32; this.change(s => { if (n % 2) s.P.push({ id: 'bot', n: 'Computer', c: ['ahmed', 'mohammed', 'alhooti', 'noor', 'fatima'][Math.floor(r() * 5)], k: 'raheem', x: 1, o: 0 }); s.M = draw(s.P.map(p => p.id), r); s.st = 'play'; }); },
   score(m, w, h, from) { const x = this.S.M.find(q => q.id === m); if (!x || x.w || !x.a || !x.b || w !== x.a && w !== x.b || from !== x.a && from !== x.b) return; this.change(() => { x.w = w; x.h = HOWS.includes(h) ? h : 'pts'; }); },
   tick() {
     this.beat(); if (!this.S) return this.cb(); const t = now();

@@ -1,5 +1,6 @@
 // People: who they are, their joints, what they wear and the pose solver. draw.js gives them bodies.
 import * as THREE from './three.module.min.js';
+import { reshape, buildOf } from './build.js';
 const A = window.ATHLETE;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 export const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -8,12 +9,12 @@ export const wrap = a => { a = (a + 180) % 360; return a < 0 ? a + 180 : a - 180
 const BI = Object.fromEntries(A.bones.map((n, i) => [n, i]));
 
 
-const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 } };
+const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 }, noor: { age: 22, sex: 'Female', cm: 162, dan: 5 }, fatima: { age: 27, sex: 'Female', cm: 174, dan: 4 } };
 export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }));
 
 const RIGS = {}, piece = (ch, part, b) => { const g = new THREE.BufferGeometry(); g.userData.piece = { ch, part, kit: 'blue' }; g.boundingBox = new THREE.Box3(V3(...b[0]), V3(...b[1])); g.computeBoundingBox = () => { }; return g; };
 function rig(id) {
-  const C = A.chars[id]; if (RIGS[id]?.C === C) return RIGS[id]; const J = {}, GEO = {}; for (const k in C.joints) J[k] = V3(...C.joints[k]); for (const n in C.pieces) GEO[n] = piece(id, n, C.pieces[n]);
+  const C = A.chars[id]; if (RIGS[id]?.C === C) return RIGS[id]; const J = {}, GEO = {}, bent = reshape(C.joints, buildOf(id)).joints; for (const k in bent) J[k] = V3(...bent[k]); for (const n in C.pieces) GEO[n] = piece(id, n, C.pieces[n]);
   const REST = {}, off = (a, b) => J[b].clone().sub(J[a]);
   for (const s of ['L', 'R']) {
     const dir = (a, b) => off(a, b).normalize(), set = (n, d, p) => REST[n] = { inv: basis(d, p, new THREE.Quaternion()).clone().invert() };
@@ -65,7 +66,7 @@ export class Athlete {
   }
   // 'match' full gear, 'bow' everything but the head guard, 'dobok' uniform and belt only
   dress(d) { this.wears = d; }
-  worn() { if (this.coach) return 'cloth shirt stand badge skin sock head hair*'; if (this.official) return 'cloth skin arms shirt neckband tie sock head hair*'; const m = this.kit && this.wears == 'match', g = this.kit && this.wears != 'dobok'; return (g ? 'clothV marksV' : 'clothD marksD') + ' belt collar skin ' + (this.made && m ? 'capped ' : 'head ') + (g ? 'vest trim glove sensor ' : '') + (m ? 'helmet beard*' : 'hair*' + (this.parts.glasses?.visible ? ' glasses' : '')); }
+  worn() { if (this.coach) return 'cloth shirt stand badge skin sock head hair* beard*'; if (this.official) return 'cloth skin arms shirt neckband tie sock head hair*'; const m = this.kit && this.wears == 'match', g = this.kit && this.wears != 'dobok'; return (g ? 'clothV marksV' : 'clothD marksD') + ' belt collar skin ' + (this.parts.capped && m ? 'capped ' : 'head ') + (g ? 'vest trim glove sensor ' : '') + (m ? 'helmet beard*' : (this.made ? 'hair*' : 'hair* beard*') + (this.parts.glasses?.visible ? ' glasses' : '')); }
   dispose() { this.scene.remove(this.group); this.finger.geometry.dispose(); this.finger.material.dispose(); }
 
   /* solve one pose; sgn=1 left foot in front, -1 right foot in front */
@@ -86,12 +87,12 @@ export class Athlete {
     const loc = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), this.hy * D).premultiply(q.chest); q.head.slerpQuaternions(loc, free, P.floor ? .1 : .72);
     q.neck.slerpQuaternions(q.chest, q.head, .45); next('neck', 'chest'); next('head', 'neck');
     // arms
-    for (const [c, side, inn] of [['AF', FS, 1], ['AB', BS, -1]]) {
-      const m = side == 'L' ? 1 : -1; q['clav' + side].copy(q.chest); next('clav' + side, 'chest'); next('uarm' + side, 'clav' + side);
-      const t = V3(P[c + 'x'] * s, P[c + 'y'] + K.sh - .011, P[c + 'z']).applyQuaternion(q.chest).add(p.chest);
+    for (const [c, side] of [['AF', FS], ['AB', BS]]) {
+      const m = side == 'L' ? 1 : -1, rest = K.C.sex == 'f' ? clamp((-.48 - P[c + 'y']) / .12) : 0; /* the arms of women hang close to the body, not held out */ q['clav' + side].copy(q.chest); next('clav' + side, 'chest'); next('uarm' + side, 'clav' + side);
+      const t = V3(P[c + 'x'] * s * (1 - .27 * rest), P[c + 'y'] + K.sh - .011, P[c + 'z']).applyQuaternion(q.chest).add(p.chest);
       // drinking: the bottle is held where its top meets the lips, whatever the size of the athlete
       if (c == 'AB') { this.sip = null; const w = this.sips ? clamp((P.ABy + .22) / .30) : 0; if (w > 0) { const k = w * w * (3 - 2 * w), lip = V3(...K.lip).applyQuaternion(q.head).add(p.head), out = V3(0, .42, .907).applyQuaternion(q.head), mid = lip.clone().addScaledVector(out, .118 / this.S), fist = J['fist' + side].clone().sub(J['hand' + side]).multiplyScalar(.8).applyQuaternion(q['hand' + side]); t.lerp(mid.clone().sub(fist), k); this.sip = { w: k, at: mid.sub(this.root).multiplyScalar(this.S).add(this.root), q: new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), out) }; } }
-      const e = P[c + 'e'] * D, pole = V3(m * Math.sin(e), -Math.cos(e), -.35).applyQuaternion(q.chest);
+      const e = P[c + 'e'] * D * (1 - .7 * rest), pole = V3(m * Math.sin(e), -Math.cos(e), -.35).applyQuaternion(q.chest);
       this.limb('uarm' + side, 'farm' + side, 'hand' + side, t, pole, L.u, L.f);
       q['hand' + side].copy(q['farm' + side]);
     }

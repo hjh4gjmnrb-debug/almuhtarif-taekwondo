@@ -4,7 +4,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 
 ## How it runs
 - Plain ES modules and Three.js r170 (`three.module.min.js`). There is no build step: these files are the site.
-- The repository is private, so GitHub Pages is off and `main` has no link of its own. A try-out link is a copy of these files on the coach’s own Cloudflare account, open to him only.
+- The repository is public, and GitHub Pages serves `main` at https://hjh4gjmnrb-debug.github.io/almuhtarif-taekwondo/ : whatever is merged is live for everyone within minutes, so merge only what the coach has approved. A try-out link is a copy of these files on the coach’s own Cloudflare account, open to him only.
 - To run it locally, serve this folder over HTTP and open `index.html`. Adding `?test` keeps `window.game` handy for scripted checks.
 
 ## Files
@@ -17,6 +17,8 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | `menus.js`, `m_*.webp` | The four menu cards, name cards for athletes and coaches, details, tips. The card pictures are still lifes made in Blender, without people |
 | `ph_*.webp` | Faces beside the names of athletes and coaches: drawn portraits given for the game |
 | `draw.js` | The renderer: skin, cloth, hair and floor surfaces, light, shadow, the bodies’ meshes. `R.problems` lists what could not be drawn |
+| `ink.js` | The anime look: two-tone shade, black lines round people (`line`, `plainFace`), drawn folds from `tex/drawn.webp` |
+| `build.js` | Proportions of the drawn bodies, one set for men and one for women (`buildOf`) |
 | `models/`, `tex/`, `*_head.webp`, `cloth*.webp`, `club/` | Generated meshes and pictures for `draw.js` and `arena.js`. Do not edit by hand |
 | `career.js`, `made.js`, `heads/` | The career from white belt on, and the player’s own athlete: heads, hair, skin colours |
 | `tour.js` | Tournament against the computer |
@@ -57,12 +59,18 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - During the fight the referee stays at the side and goes round the end of the athletes, never between them (`moveRef` in `game.js`). At kal-yeo he may step in between to stop them, and at kye-sok he steps back facing them before the fight goes on.
 - The water bottle must reach the mouth at every height (`K.lip` in `fighter.js`). The coach claps for points and stands with a raised fist for 3 or more (`joy()` in `corner.js`).
 - The host's phone decides positions, hits and score. The guest only predicts its own athlete. Keep new scenes and messages working on both.
+- The look is anime, chosen by the coach out of ten: black outlines, hard two-tone shade, strong colours. Heads of athletes and coaches carry the drawn portrait itself (`<id>_head.webp`, `tex/<id>_c.webp`). Everything new follows this look, without copying another game’s characters or screens.
+- No sweat on hits. Referee words and points are small and stand at the left edge only, never over the fight.
+- Opened from the Home Screen icon, the page must keep a height of 100vh (`.icon` in `style.css`, set by `screen.js`), or a black strip flickers at the bottom of an iPhone.
 - Keep it light enough for an iPhone. The picture is drawn as sharp as the screen allows, up to 4K, and `pace()` in `game.js` lowers that when a device is slow.
+- The fight camera stands a fifth further away than what just fits the two athletes (`far` in `camera()`, `game.js`): the coach asked for that. The podium keeps its own distance.
+- Women have a slim build (`SLIM` in `build.js`) and let their arms hang close to the body (`rest` in `fighter.js`), in the same loose dobok: they should never look like bodybuilders.
 - People walk facing the way they go (`steerOn` and `runWalk` in `game.js`); do not slide them sideways over long ways.
-- Playable athletes: Ahmed Moosa (-87 kg), Mohammed Abdulhameed (-58 kg) and Mohammed Alhooti (-74 kg, 187 cm), who agreed to be in the game. Two share a first name, so always show full names. Weight sets size, power and speed. Coaches to choose from, not playable: Grandmaster Abdulhameed, Sabumnim Abdulraheem, Sabumnim Ebrahim, always in this order. Against the computer the player also picks the opponent and the opponent's coach; online each player picks their own. The venue is picked on the same screen; online only the room's creator picks it. The same athlete may stand on both sides.
+- Playable athletes: Ahmed Moosa (-87 kg), Mohammed Abdulhameed (-58 kg), Mohammed Alhooti (-74 kg, 187 cm), Noor Abdulhameed (-46 kg, 162 cm) and Fatima Kalawadh (-49 kg, 174 cm), who agreed to be in the game. Noor always wears a dark grey hijab and Fatima a black one, also under the head guard (part `capped`): never draw either without it. Two share a first name, so always show full names. Weight sets size, power and speed. Coaches to choose from, not playable: Grandmaster Abdulhameed, Sabumnim Abdulraheem, Sabumnim Ebrahim, always in this order. Against the computer the player also picks the opponent and the opponent's coach; online each player picks their own. The venue is picked on the same screen; online only the room's creator picks it. The same athlete may stand on both sides.
+- The contest line of the club hall is one white line on the mats, without a coloured band or a darker outside beside it: the coach asked for that.
 - No chairs on the mat. The coach boxes stand about 1 m outside the contest line. Each athlete's chair is next to the coach box on its outer side, and the coach comes round to talk. No club logo on the protectors. In a fight athletes wear white and grey foot sensors and open-finger gloves without a brand name; shin and forearm guards are under the uniform and not drawn. The uniform is plain and loose with a black V collar, the club logo on the wearer’s left chest and BRN on the back below the belt. The referee wears white shoes. The three coaches wear the club jacket (no sports brand marks). Ahmed Moosa's glasses come off before the head guard and wait on the chair during the fight.
 - The game is closed with a password at the coach's request, also for room and tournament links. Never write the password in this repository or in a commit message. `lock.js` holds a random `SALT` and `CHECK`, the SHA-256 of the PBKDF2 key (SHA-256, 600000 rounds, 32 bytes) of the password; to change the password make both again. A device that got in stays in until `CHECK` changes. For scripted checks put the key in `localStorage['tkd-key']`.
-- Treat this repository as public, although it is private now. Do not add photos, personal details, passwords or keys. Do not add anyone's face or name without their consent.
+- This repository is public, its history too. Do not add photos, personal details, passwords or keys. Do not add anyone's face or name without their consent.
 - Do not add logos of sports brands or federations. The club logo is fine.
 - The main menu has four cards, in this order: Match, Online, Tournament, Career. No pictures of people on these cards: the coach asked for that.
 - Selection screen: cards with face and name on the left, the chosen one standing in the middle in 3D, details on the right, one step at a time (you, opponent, coaches, arena) with Confirm. Details and dan come from `BIO` in `fighter.js`; coaches show name and title only. Show only details the person gave for the game.

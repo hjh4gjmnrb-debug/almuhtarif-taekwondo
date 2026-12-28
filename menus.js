@@ -17,9 +17,9 @@ export function dressMenus({ $, remote, who, trainer, kilos, F, corner, show, ow
     $('chips').classList.toggle('two2', [...$('chips').children].every(c => !c.hidden));
     back.hidden = p.step != 'ar'; back.style.setProperty('--v', `url(v_${p.venue}.webp)`); pick.querySelector('[data-step=co]').classList.toggle('one', $('coFoe').hidden); pick.querySelector('[data-step=co] h2').textContent = $('coFoe').hidden ? 'Choose your coach' : 'Choose the coaches';
     if (d) { $('bio').innerHTML = `<h3 class="${d.name.length > 16 ? 'long' : ''}">${d.name}</h3><div class="tiles">${[['Age', d.age], ['Height', d.cm && d.cm + ' cm'], ['Weight', kilos(d.id)], ['Belt', d.dan && d.dan + ' Dan']].filter(r => r[1]).map(r => `<span><small>${r[0]}</small>${r[1]}</span>`).join('')}</div>` + stats(d).map(([k, v]) => `<div class="st">${k}<div>${'<i class="f"></i>'.repeat(v)}${'<i></i>'.repeat(10 - v)}</div></div>`).join(''); }
-    if (p.solo && p.step == 'ar') [...$('chips').children].forEach((c, i) => c.querySelector('small').textContent = kilos(F[i].ch)); for (const c of $('chips').children) c.classList.toggle('long', c.querySelector('b').textContent.length > 17);
+    if (p.solo && p.step == 'ar') [...$('chips').children].forEach((c, i) => c.querySelector('small').textContent = kilos(F[i].ch)); for (const c of $('chips').children) c.classList.toggle('long', c.querySelector('b').textContent.length > 13);
     below();
   };
   addEventListener('resize', () => setTimeout(() => remote.pick && remote.showPick(), 80));
-  for (const f of ['v_hall', 'v_fujairah', 'v_qatar', 'b_qatar']) new Image().src = f + '.webp'; // ready before they are asked for
+  for (const f of ['v_hall', 'v_fujairah', 'v_qatar', 'b_qatar']) new Image().src = f + '.webp'; // ready before anybody asks for them
 }

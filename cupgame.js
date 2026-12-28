@@ -91,8 +91,8 @@ export function cupGame(g) { setTimeout(pictures, 5000);
     },
     get stage() { return pod; },
     camera(cam, wide) { // first the winner's medal from close, then back to the four of them, straight on, with room for the names below
-      const half = Math.tan(cam.fov / 2 * D), w = Math.max(1.6 / half, 2.15 / (half * wide)), a = Math.sin(pod.t * .25) * .05; const k = Math.min(1, Math.max(0, (pod.t - 2.6) / 1.9)), s = k * k * (3 - 2 * k), at = pod.men[0].a.p.chest, to = V3(0, .92, .5).lerp(V3(at.x, at.y + .1, at.z), 1 - s);
-      cam.position.set(-w * Math.cos(a), 1.5, .5 + w * Math.sin(a)).lerp(V3(at.x - .5 / half, at.y + .1, at.z + .3 - pod.t * .06), 1 - s); cam.lookAt(to); $('podium').style.opacity = k < 1 ? 0 : 1;
+      const half = Math.tan(cam.fov / 2 * D), w = Math.max(1.6 / half, 2.15 / (half * wide)), a = Math.sin(pod.t * .25) * .05; const k = Math.min(1, Math.max(0, (pod.t - 2.6) / 1.9)), s = k * k * (3 - 2 * k), at = pod.men[0].a.p.chest, to = V3(0, .92, .5).lerp(V3(at.x, at.y + .2, at.z), 1 - s);
+      cam.position.set(-w * Math.cos(a), 1.5, .5 + w * Math.sin(a)).lerp(V3(at.x - .58 / half, at.y + .2, at.z + .3 - pod.t * .06), 1 - s); cam.lookAt(to); $('podium').style.opacity = k < 1 ? 0 : 1;
       const e = $('podium'), W = $('stage').clientWidth; cam.updateMatrixWorld(); const x = [-1, 0, 1, 2].map(z => (V3(-.4, 0, z).project(cam).x + 1) / 2 * W); x.forEach((x, i) => e.children[i].style.left = x + 'px'); e.style.setProperty('--w', x[1] - x[0] - 6 + 'px');
     },
     tick(dt) { if (!pod) return; pod.t += dt; pod.extra.forEach(f => { f.a.look = V3(-6, 1.6, f.pos.z); f.update(dt, null, false); }); pod.men.forEach((f, i) => { const a = f.a, body = pod.medals[i] || g.R.body(a.ch); if (!body || !pictures().every(t => t.image)) return; const o = pod.medals[i] ??= medal(i, body, a.S); if (!o.parent) { g.scene.add(o); pod.things.push(o); } o.quaternion.copy(a.q.chest); o.position.copy(a.p.chest); o.scale.setScalar(a.S); }); },

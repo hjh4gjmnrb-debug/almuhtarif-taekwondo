@@ -185,7 +185,7 @@ function ground() { soles.forEach((m, i) => { const f = [blue, red, ref, ...corn
 // a match inside a tournament: { id, side, foe, bot, watch, names }; `lvl` overrides the computer's level
 let life = null, cups = { clear() { }, tick() { }, share() { }, stage: null }; const T = { bout: null, lvl: null }, level = () => T.lvl ?? cfg.level, title = i => T.bout?.names[i] || who(F[i].ch).name;
 const F = [blue, red], NAME = ['Blue', 'Red'];
-const wall = Math.max(screen.width, screen.height), finest = Math.max(1, matchMedia('(pointer: fine)').matches ? Math.min(3, 3840 / wall, Math.max(2, devicePixelRatio)) : Math.min(2, devicePixelRatio || 1)); let ratio = Math.min(finest, +cfg.crisp || 9);
+const wall = Math.max(screen.width, screen.height), finest = Math.max(1, matchMedia('(pointer: fine)').matches ? Math.min(3, 3840 / wall, Math.max(2, devicePixelRatio)) : Math.min(2.5, devicePixelRatio || 1)); let ratio = Math.min(finest, +cfg.sharp || 9);
 // the part of the screen that panels and buttons leave free; the picture is centred there
 const free = { l: 0, r: 0, off: 0, on: null }, wide = () => { const e = $('stage'); return Math.max(.6, (e.clientWidth - free.l - free.r) / (e.clientHeight || 1)); };
 function resize() { const e = $('stage'), w = e.clientWidth || 1, h = e.clientHeight || 1; R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; free.on = null; clear(1); }
@@ -528,8 +528,8 @@ let prev = 0;
 const speed = { n: 0, t: 0, was: 0, from: 0, off: 0 };
 function pace(dt) {
   if (dt > .3) return; speed.t += dt; if (++speed.n < 50) return; const ms = speed.t / speed.n * 1000; speed.n = speed.t = 0; speed.fps = Math.round(1000 / ms); if (G.mode != 'fight' && G.mode != 'train') return; if (speed.off > 0) { speed.off--; return; } // a phone that gets warm slows down later: look again after a while
-  if (speed.from && ms > speed.was * .93) { [ratio, speed.plain] = speed.from; speed.from = 0; speed.off = 24; } else if (ms > 21 && (ratio > 1.1 || !speed.plain)) { speed.was = ms; speed.from = [ratio, speed.plain]; if (ratio > 1.5 || speed.plain) ratio = Math.max(1, ratio * .82); else speed.plain = true; } else { speed.from = 0; return; }
-  R.plain = speed.plain; cfg.crisp = round(ratio, 2); save(); resize();
+  if (speed.from && ms > speed.was * .93) { [ratio, speed.plain] = speed.from; speed.from = 0; speed.off = 24; } else if (ms > 21 && (ratio > 1.5 || !speed.plain)) { speed.was = ms; speed.from = [ratio, speed.plain]; if (ratio > 2 || speed.plain) ratio = Math.max(1.5, ratio * .85); else speed.plain = true; } else { speed.from = 0; return; }
+  R.plain = speed.plain; cfg.sharp = round(ratio, 2); save(); resize();
 }
 function frame(now) {
   requestAnimationFrame(frame); arena.court(G.mode == 'fight'); R.focus = [(blue.pos.x + red.pos.x) / 2, 1, (blue.pos.z + red.pos.z) / 2]; arena.shine(); const real = (now - prev) / 1000 || .016; let dt = Math.min(net.on ? .15 : .05, real); prev = now; if (document.hidden) return; tickAll(dt); ground(); R.render(scene, cam);

@@ -507,7 +507,7 @@ function labStep(dt) {
 const fmt = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 // a scoring hit: a quick ring of light on the protector
 const ring = new THREE.Mesh(new THREE.RingGeometry(.055, .085, 36), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); ring.visible = false; ring.renderOrder = 5; scene.add(ring);
-function reading(side, zone, n) { tellFoe('hit', side, zone, n); { const a = F[1 - side].a; R.hit(zone == 'head' ? a.headPoint() : a.trunkPoint(.35), n > 0 ? 1 : .25); } if (n <= 0) return; const a = F[1 - side].a; ring.position.copy(zone == 'head' ? a.headPoint() : a.trunkPoint(.35)); ring.material.color.set(side ? '#ff6a5c' : '#6aa5ff'); ring.life = 1; }
+function reading(side, zone, n) { tellFoe('hit', side, zone, n); if (n <= 0) return; const a = F[1 - side].a; ring.position.copy(zone == 'head' ? a.headPoint() : a.trunkPoint(.35)); ring.material.color.set(side ? '#ff6a5c' : '#6aa5ff'); ring.life = 1; }
 function glow(dt) { if (!(ring.life > 0)) { ring.visible = false; return; } ring.life -= dt * 3.2; const k = 1 - Math.max(0, ring.life); ring.visible = true; ring.quaternion.copy(cam.quaternion); ring.scale.setScalar(1 + 4.5 * k); ring.material.opacity = .95 * (1 - k); }
 function hud() {
   const m = G.match; if (!m) return;

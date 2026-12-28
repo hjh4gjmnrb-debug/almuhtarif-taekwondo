@@ -21,7 +21,7 @@ kbd{display:none;font:700 11px/1 inherit;font-family:inherit;opacity:.75}@media(
 .net .own .nm::before{content:'';display:inline-block;border:solid #0000;border-width:5px 0 5px 7px;border-left-color:#fff;margin-right:5px}
 
 .pop{position:absolute;z-index:2;top:70px;opacity:0;text-align:center;pointer-events:none;padding:4px 14px;border-radius:10px;line-height:1.15}.pop.b{left:27%;background:var(--b)}.pop.r{right:33%;background:var(--r)}.pop b{display:block;font-size:32px;font-weight:800;line-height:1}.pop span{font-size:13px;font-weight:600;display:block}.pop.txt b{font-size:19px}.pop.go{animation:pop 1.3s both}body:not([data-panel=""]) .call{display:none}
-@keyframes pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.14)}22%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
+@keyframes pop{0%{opacity:0;transform:translateX(-10px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 .call{position:absolute;z-index:2;top:8px;left:336px;right:172px;margin:auto;width:fit-content;text-align:center;background:#05070fe0;border-radius:10px;padding:5px 20px;opacity:0;transition:opacity .15s;pointer-events:none;line-height:1.15}.call.show{opacity:1}.call b{display:block;font-size:24px;font-weight:800}.call span{font-size:14px;color:var(--dim)}.call.b{background:var(--b)}.call.r{background:var(--r)}.call.b span,.call.r span{color:#fff}
 #netBad{position:absolute;z-index:2;inset:45% 0 auto;margin:auto;width:fit-content;background:var(--gold);color:#0b1020;font-weight:600;border-radius:10px;padding:8px 18px}
 

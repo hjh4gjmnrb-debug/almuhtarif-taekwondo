@@ -195,22 +195,12 @@ export function buildPicture(canvas) {
     side.set(0, 0, 1).cross(from).normalize(); up.crossVectors(from, side); const d = 10 / dots, snap = v => Math.round(v / d) * d; mid.set(...R.focus).setY(.8); const x = snap(mid.dot(side)), y = snap(mid.dot(up)), z = mid.dot(from); mid.set(0, 0, 0).addScaledVector(side, x).addScaledVector(up, y).addScaledVector(from, z);
     sun.target.position.copy(mid); sun.position.copy(mid).addScaledVector(from, 11); cam.getWorldDirection(side); fill.position.copy(cam.position).sub(side).add(V3(0, .25, 0)); fill.target.position.copy(cam.position); rim.position.set(mid.x + side.x * 4 + side.z * 1.6, 4.2, mid.z + side.z * 4 - side.x * 1.6); rim.target.position.set(mid.x, 1, mid.z); for (const l of [sun, fill, rim]) { l.updateMatrixWorld(); l.target.updateMatrixWorld(); }
   }
-
-  /* ---- sweat that flies off when a kick lands: short streaks that face the camera, all in one shape */
-  const drops = (() => {
-    const n = 90, P = new Float32Array(n * 12), U = new Float32Array(n * 8), ix = new Uint16Array(n * 6), D = Array.from({ length: n }, () => ({ t: 9, life: 1, p: V3(), v: V3(), r: 0 })), a = V3(), s = V3(), q = V3(), any = () => Math.random() * 2 - 1; let next = 0; for (let i = 0; i < n; i++) { U.set([0, 0, 1, 0, 0, 1, 1, 1], i * 8); ix.set([0, 1, 2, 2, 1, 3].map(k => k + i * 4), i * 6); }
-    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), k = x.createRadialGradient(16, 16, 0, 16, 16, 16); k.addColorStop(0, '#fff'); k.addColorStop(.45, '#aaa'); k.addColorStop(1, '#000'); x.fillStyle = k; x.fillRect(0, 0, 32, 32); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1));
-    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#dfe6ff', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide })); o.frustumCulled = false; o.visible = false; o.renderOrder = 5;
-    return { o, hit(p, power) { for (let i = 8 + 60 * Math.min(1, power) | 0; i--;) { const d = D[next = (next + 1) % n]; d.t = 0; d.life = .3 + Math.random() * .4; d.p.set(p.x + any() * .06, p.y + any() * .06, p.z + any() * .06); d.v.set(any(), any() * .7 + .55, any()).normalize().multiplyScalar((.8 + Math.random() * 2.4) * (.7 + power * .7)); d.r = .0035 + Math.random() * .0045; } },
-      move(dt) { let live = 0; for (let i = 0; i < n; i++) { const d = D[i], at = i * 12; if (d.t >= d.life) { P.fill(0, at, at + 12); continue; } live++; d.t += dt; d.v.y -= 7 * dt; d.v.multiplyScalar(1 - 1.4 * dt); d.p.addScaledVector(d.v, dt); const w = d.r * (1 - (d.t / d.life) ** 3); a.copy(d.v).normalize(); s.crossVectors(q.copy(eye).sub(d.p), a).normalize().multiplyScalar(w); a.multiplyScalar(w + d.v.length() * .009); const { x, y, z } = d.p; P.set([x - s.x - a.x, y - s.y - a.y, z - s.z - a.z, x + s.x - a.x, y + s.y - a.y, z + s.z - a.z, x - s.x + a.x, y - s.y + a.y, z - s.z + a.z, x + s.x + a.x, y + s.y + a.y, z + s.z + a.z], at); } if (live || o.visible) g.attributes.position.needsUpdate = true; o.visible = live > 0; } };
-  })(); R.hit = drops.hit;
-
-  let last = 0, main = null; R.stage = scene => { main = scene; scene.add(crew, drops.o, sun, sun.target, fill, fill.target, rim, rim.target, sky); };
+  let last = 0, main = null; R.stage = scene => { main = scene; scene.add(crew, sun, sun.target, fill, fill.target, rim, rim.target, sky); };
   R.render = (scene, cam) => {
     if (scene !== main) return draw(scene, cam); const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; scene.updateMatrixWorld(); cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld); frustum.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const b of people.values()) b.seen = false; here = []; walk(scene); for (const [g, b] of people) if (!b.seen) { b.o.visible = false; let o = g; while (o && o !== scene) o = o.parent; if (!o) leave(g); }
     near.c.fill(0); near.k.fill(0); here.map(a => [(a.p.pelvis.x - R.focus[0]) ** 2 + (a.p.pelvis.z - R.focus[2]) ** 2, a]).sort((x, y) => x[0] - y[0]).slice(0, MEN).forEach(([, a], m) => { const s = a.S || 1; LIMB.forEach(([f, t, r], i) => { const p = a.p[f], q = a.p[t], o = (m * SEG + i) * 4, h = i == 1 ? .09 * s : 0; near.a.set([p.x, p.y + h, p.z, r * s], o); near.b.set([q.x, q.y + h + (i == 1 ? .03 : 0), q.z, 0], o); }); const c = a.p.pelvis; near.c.set([c.x, c.y, c.z, (1.75 * s) ** 2], m * 4); near.k.set(KIT[a.kitName] || (a.official || a.coach ? [.06, .06, .08, 1] : [.6, .6, .63, 1]), m * 4); });
-    drops.move(dt); lights(cam, dt); draw(scene, cam);
+    lights(cam, dt); draw(scene, cam);
   };
   return R;
 }

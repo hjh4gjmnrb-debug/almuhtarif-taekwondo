@@ -202,7 +202,7 @@ export function buildPicture(canvas) {
   let here = []; const walk = o => { if (!o.visible) return; const a = o.userData.athlete; if (a) person(o, a); if (o.isMesh && o.geometry.userData.piece) piece(o); for (const c of o.children) walk(c); };
 
   /* ---- light */
-  const light = (c, k) => { const l = new THREE.DirectionalLight(c, k); return l; }, sun = R.sun = light('#fff7ec', 5.5), fill = R.fill = light('#fff8f2', .38), rim = R.rim = light('#eef4ff', 2.5), sky = R.sky = new THREE.HemisphereLight('#fff', '#888', 0);
+  const light = (c, k) => { const l = new THREE.DirectionalLight(c, k); return l; }, sun = R.sun = light('#fff7ec', 5.5), fill = R.fill = light('#fff8f2', .38), rim = R.rim = light('#eef4ff', 2.5);
   sun.castShadow = true; sun.shadow.intensity = .86; sun.shadow.bias = -.0004; sun.shadow.normalBias = .012; sun.shadow.radius = 1.6; sun.shadow.mapSize.set(2048, 2048); { const c = sun.shadow.camera, w = 5; c.left = c.bottom = -w; c.right = c.top = w; c.near = 1; c.far = 22; }
   const from = V3(-3.5, 9, 2.5).normalize(), want = V3(), side = V3(), up = V3(), mid = V3(); let first = true;
   // where the main light stands, seen from the fight. It glides, and its shadow picture moves in whole dots, so that shadows never shake
@@ -212,7 +212,7 @@ export function buildPicture(canvas) {
     side.set(0, 0, 1).cross(from).normalize(); up.crossVectors(from, side); const d = 10 / dots, snap = v => Math.round(v / d) * d; mid.set(...R.focus).setY(.8); const x = snap(mid.dot(side)), y = snap(mid.dot(up)), z = mid.dot(from); mid.set(0, 0, 0).addScaledVector(side, x).addScaledVector(up, y).addScaledVector(from, z);
     sun.target.position.copy(mid); sun.position.copy(mid).addScaledVector(from, 11); cam.getWorldDirection(side); fill.position.copy(cam.position).sub(side).add(V3(0, .25, 0)); fill.target.position.copy(cam.position); rim.position.set(mid.x + side.x * 4 + side.z * 1.6, 4.2, mid.z + side.z * 4 - side.x * 1.6); rim.target.position.set(mid.x, 1, mid.z); for (const l of [sun, fill, rim]) { l.updateMatrixWorld(); l.target.updateMatrixWorld(); }
   }
-  let last = 0, main = null; R.stage = scene => { main = scene; scene.add(crew, sun, sun.target, fill, fill.target, rim, rim.target, sky); };
+  let last = 0, main = null; R.stage = scene => { main = scene; scene.add(crew, sun, sun.target, fill, fill.target, rim, rim.target); };
   R.render = (scene, cam) => {
     if (scene !== main) return draw(scene, cam); const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; scene.updateMatrixWorld(); cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld); frustum.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const b of people.values()) b.seen = false; here = []; walk(scene); for (const [g, b] of people) if (!b.seen) { b.o.visible = false; let o = g; while (o && o !== scene) o = o.parent; if (!o) leave(g); }

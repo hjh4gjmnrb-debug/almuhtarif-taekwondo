@@ -10,7 +10,7 @@ export function cupGame(g) { setTimeout(pictures, 5000);
   const C = {
     active: () => cup.on, name: i => T.bout?.names[i],
     open(code, make) { // from the name, athlete and coach screen into the waiting room
-      note = ''; key = ''; due = null; C.clear(); const { nick, me, coach, venue, secs } = g.cfg; cup.join(code, { n: nick, c: me, k: coach }, C.draw, make ? { size: 8, hall: venue, secs } : null); C.lobby();
+      note = ''; key = ''; due = null; C.clear(); const { nick, me, coach, secs } = g.cfg; cup.join(code, { n: nick, c: me, k: coach }, C.draw, make ? { size: 8, secs } : null); C.lobby();
     },
     back(o) { note = ''; key = ''; cup.join(o.code, o.card, C.draw, null, o); C.lobby(); }, // the page was closed in the middle of a tournament
     lobby() { g.idle(); g.show('cup'); C.draw(); },
@@ -20,7 +20,7 @@ export function cupGame(g) { setTimeout(pictures, 5000);
     /* matches */
     enter(m) {
       const S = cup.S, side = m.a === cup.id ? 0 : 1, P = [cup.who(m.a), cup.who(m.b)], foe = P[1 - side]; if (T.bout?.watch) C.unwatch(); due = null; note = '';
-      T.bout = { id: m.id, side, foe: foe.id, bot: !!foe.x, names: P.map(p => p.n), secs: S.secs, gap: /[rq]/.test(m.id[0]), since: clock() }; cup.at = m.id; if (cup.live?.id !== m.id) cup.keep({ id: m.id }); T.lvl = foe.x ? 0 : null; g.setVenue(S.hall); remote.pick = null;
+      T.bout = { id: m.id, side, foe: foe.id, bot: !!foe.x, names: P.map(p => p.n), secs: S.secs, gap: /[rq]/.test(m.id[0]), since: clock() }; cup.at = m.id; if (cup.live?.id !== m.id) cup.keep({ id: m.id }); T.lvl = foe.x ? 0 : null; remote.pick = null;
       const old = cup.live?.id === m.id ? cup.live.match : null, go = () => { g.newMatch(); if (old) C.restore(old); };
       if (foe.x) { F.forEach((f, i) => f.wear(P[i].c)); g.cast(P[0].k, P[1].k); g.names(); g.fresh(); document.body.classList.add('net'); F.forEach((f, i) => $('n' + i).parentNode.classList.toggle('own', i == side)); return go(); }
       const began = (s, n, ch) => { remote.pick = { me: P[side].c, coach: P[side].k, foeCoach: foe.k }; remote.start(s, foe.n, foe.c); if (!s && old) C.restore(old); };
@@ -53,7 +53,7 @@ export function cupGame(g) { setTimeout(pictures, 5000);
 
     /* watching */
     watch(m) {
-      const P = [cup.who(m.a), cup.who(m.b)]; g.setVenue(cup.S.hall); T.bout = { id: m.id, watch: 1, side: 2, names: P.map(p => p.n) }; net.close(true); remote.pick = { me: P[1].c, coach: P[1].k, foeCoach: P[0].k }; Object.assign(net, { on: true, side: 2, watching: m.id, lastN: null, seen: performance.now() }); remote.start(2, '', P[0].c); document.body.classList.add('watch');
+      const P = [cup.who(m.a), cup.who(m.b)]; T.bout = { id: m.id, watch: 1, side: 2, names: P.map(p => p.n) }; net.close(true); remote.pick = { me: P[1].c, coach: P[1].k, foeCoach: P[0].k }; Object.assign(net, { on: true, side: 2, watching: m.id, lastN: null, seen: performance.now() }); remote.start(2, '', P[0].c); document.body.classList.add('watch');
       cup.watch(m.id, d => { if (net.watching === m.id) { delete d.q; net.take(d); } });
     },
     unwatch() { cup.unwatch(); C.exit(); },
@@ -82,8 +82,8 @@ export function cupGame(g) { setTimeout(pictures, 5000);
     },
 
     /* the podium: first in the middle, second beside, and both third places */
-    podium(P, hall) { // P: first, second and both thirds of the tournament against the computer
-      const S = P ? { hall } : cup.S, l = P || places(S.M)?.map(i => cup.who(i)); if (!l) return; g.idle(); g.setVenue(S.hall); const Z = [0, -1, 1, 2], H = [.56, .38, .24, .24], things = [], scene = g.scene, add = o => { scene.add(o); things.push(o); return o; }, mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, ...o });
+    podium(P) { // P: first, second and both thirds of the tournament against the computer
+      const l = P || places(cup.S.M)?.map(i => cup.who(i)); if (!l) return; g.idle(); const Z = [0, -1, 1, 2], H = [.56, .38, .24, .24], things = [], scene = g.scene, add = o => { scene.add(o); things.push(o); return o; }, mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, ...o });
       F.forEach((f, i) => f.wear(l[i].c)); const extra = [2, 3].map(i => { const f = new g.Fighter(scene, i - 2, { kit: 'blue', ch: g.who(l[i].c) ? l[i].c : 'ahmed' }); f.ch = l[i].c; f.a.dress('dobok'); return f; }), men = [...F, ...extra]; g.dress('dobok');
       men.forEach((f, i) => { f.base = g.full(g.POSE.stand); f.reset(0, Z[i], -Math.PI / 2); f.a.lift = H[i]; if (!i) f.play([{ p: g.full(g.POSE.stand), d: .1, hold: 1.2 }, { p: g.full(g.POSE.win), d: .5, hold: 1e6 }]); });
       Z.forEach((z, i) => { const b = add(new THREE.Mesh(new THREE.BoxGeometry(.8, H[i], .96), mat('#eef0f4'))), c = document.createElement('canvas'); b.position.set(0, H[i] / 2, z); b.castShadow = b.receiveShadow = true; c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = ['#d9a520', '#8d96a5', '#a8652f', '#a8652f'][i]; x.font = '800 116px Barlow Semi Condensed, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText([1, 2, 3, 3][i], 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = add(new THREE.Mesh(new THREE.PlaneGeometry(.22, .22), mat('#fff', { map: t, transparent: true }))); s.position.set(-.402, H[i] / 2, z); s.rotation.y = -Math.PI / 2; });

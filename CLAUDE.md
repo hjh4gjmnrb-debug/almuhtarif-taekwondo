@@ -11,13 +11,12 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | File | What it holds |
 | --- | --- |
 | `index.html`, `style.css` | Screens, buttons, scoreboard |
-| `lock.js` | Password screen. Loads `athlete.js` and `game.js` only after the right password |
 | `screen.js` | Keeps the page sideways: turns it by 90 degrees on a phone held upright, loading bar, sizes for the menus (`--H`, `--m`, `--y`) |
 | `look.css` | The look of the menus, the scoreboard and the strike buttons, on top of `style.css` |
 | `menus.js`, `m_*.webp` | The four menu cards, name cards for athletes and coaches, details, tips. The card pictures are still lifes made in Blender, without people |
 | `ph_*.webp` | Faces beside the names of athletes and coaches: drawn portraits given for the game |
 | `draw.js` | The renderer: skin, cloth, hair and floor surfaces, light, shadow, the bodies’ meshes. `R.problems` lists what could not be drawn |
-| `ink.js` | The anime look: two-tone shade, black lines round people (`line`, `plainFace`), drawn folds from `tex/drawn.webp`, the light on the edges of people (`TK_RIM`), gloss on helmet and vest (`TK_SHINE`, `TK_GLOSS`) and, in the two arenas, a bright court with dim stands |
+| `ink.js` | The anime look: two-tone shade, black lines round people (`line`, `plainFace`), drawn folds from `tex/drawn.webp`, the light on the edges of people (`TK_RIM`), gloss on helmet and vest (`TK_SHINE`, `TK_GLOSS`) and the look of the mats |
 | `build.js` | Proportions of the drawn bodies, one set for men and one for women (`buildOf`) |
 | `models/`, `tex/`, `*_head.webp`, `cloth*.webp`, `club/` | Generated meshes and pictures for `draw.js` and `arena.js`. Do not edit by hand |
 | `career.js`, `made.js`, `heads/` | The career from white belt on, and the player’s own athlete: heads, hair, skin colours |
@@ -29,9 +28,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | `anim.js`, `mocap.js` | Pose interpolation and recorded human motion |
 | `fighter.js` | Bodies, uniforms, protectors, pose solver |
 | `corner.js` | The three coaches, coach boxes, water break, head guard scenes |
-| `arena.js` | Club hall, lights, floor, switching between the three venues |
-| `venues.js` | Alfujairah Arena (nine courts, the match is on the raised main one) and Qatar Arena (five courts, the match is on court 3): courts, crowd, side matches |
-| `people.js` | Generated light bodies for the background people. Do not edit by hand |
+| `arena.js` | The club hall, the only venue: walls, floor, lights |
 | `rules.js` | World Taekwondo rounds, points, fouls |
 | `net.js` | Rooms with a 5-digit number: public MQTT relays, then a direct WebRTC line |
 | `cup.js`, `cupgame.js` | Online tournament: the draw and shared state (`cup.js`), waiting room, bracket, watching and podium (`cupgame.js`) |
@@ -71,13 +68,14 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - Names on the scoreboard are always whole: `board()` in `game.js` makes the letters smaller until they fit.
 - Women have a slim build (`SLIM` in `build.js`) and let their arms hang close to the body (`rest` in `fighter.js`), in the same loose dobok: they should never look like bodybuilders.
 - People walk facing the way they go (`steerOn` and `runWalk` in `game.js`); do not slide them sideways over long ways.
-- Playable athletes: Ahmed Moosa (-87 kg), Mohammed Abdulhameed (-58 kg), Mohammed Alhooti (-74 kg, 187 cm), Noor Abdulhameed (-46 kg, 162 cm) and Fatima Kalawadh (-49 kg, 175 cm), who agreed to be in the game. Noor always wears a dark grey hijab and Fatima a black one, also under the head guard (part `capped`): never draw either without it. Two share a first name, so always show full names. Weight sets size, power and speed. Coaches to choose from, not playable: Grandmaster Abdulhameed, Sabumnim Abdulraheem, Sabumnim Ebrahim, always in this order. Against the computer the player also picks the opponent and the opponent's coach; online each player picks their own. The venue is picked on the same screen; online only the room's creator picks it. The same athlete may stand on both sides.
-- The contest line of the club hall is one white line on the mats, without a coloured band or a darker outside beside it: the coach asked for that.
+- Playable athletes: Ahmed Moosa (-87 kg), Mohammed Abdulhameed (-58 kg), Mohammed Alhooti (-74 kg, 187 cm), Noor Abdulhameed (-46 kg, 162 cm) and Fatima Kalawadh (-49 kg, 175 cm), who agreed to be in the game. Noor always wears a dark grey hijab and Fatima a black one, also under the head guard (part `capped`): never draw either without it. Two share a first name, so always show full names. Weight sets size, power and speed. Coaches to choose from, not playable: Grandmaster Abdulhameed, Sabumnim Abdulraheem, Sabumnim Ebrahim, always in this order. Against the computer the player also picks the opponent and the opponent's coach; online each player picks their own. The same athlete may stand on both sides.
+- Matches are only in the club hall; the coach took out the two big arenas. The contest line of the hall is one white line on the mats, without a coloured band or a darker outside beside it: the coach asked for that.
 - No chairs on the mat. The coach boxes stand about 1 m outside the contest line. Each athlete's chair is next to the coach box on its outer side, and the coach comes round to talk. No club logo on the protectors. In a fight athletes wear white and grey foot sensors and open-finger gloves without a brand name; shin and forearm guards are under the uniform and not drawn. The uniform is plain and loose with a black V collar, the club logo on the wearer’s left chest and BRN on the back below the belt. The referee wears white shoes. The three coaches wear the club jacket (no sports brand marks). Ahmed Moosa's glasses come off before the head guard and wait on the chair during the fight.
-- The game is closed with a password at the coach's request, also for room and tournament links. Never write the password in this repository or in a commit message. `lock.js` holds a random `SALT` and `CHECK`, the SHA-256 of the PBKDF2 key (SHA-256, 600000 rounds, 32 bytes) of the password; to change the password make both again. A device that got in stays in until `CHECK` changes. For scripted checks put the key in `localStorage['tkd-key']`.
+- The game is open to everyone, without a password: the coach asked for that on 28 December 2026, after the athletes and coaches agreed that their names and drawn faces are public.
 - This repository is public, its history too. Do not add photos, personal details, passwords or keys. Do not add anyone's face or name without their consent.
 - Do not add logos of sports brands or federations. The club logo is fine.
 - The main menu has four cards, in this order: Match, Online, Tournament, Career. No pictures of people on these cards: the coach asked for that.
-- Selection screen: cards with face and name on the left, the chosen one standing in the middle in 3D, details on the right, one step at a time (you, opponent, coaches, arena) with Confirm. Details and dan come from `BIO` in `fighter.js`; coaches show name and title only. Show only details the person gave for the game.
+- Selection screen: cards with face and name on the left, the chosen one standing in the middle in 3D, details on the right, one step at a time (you, opponent, coaches, computer level) with Confirm. Details and dan come from `BIO` in `fighter.js`; coaches show name and title only. Show only details the person gave for the game.
 - Belts carry one gold stripe per dan, the name in gold on one end and ALMUHTARIF TAEKWONDO on the other, in English capitals only. Under the chest protector the waist and knot are hidden and only the ends show.
+- Career: step by step. A belt opens only after the test of the belt before it, a day after the day before it, the career's tournaments one after the other with a medal (`S.top` and `S.far` in `career.js`). What was passed stays open for practice. No waiting for the next real day.
 - Tournament: 3 to 16 players in one sitting, numbers from 90000 (rooms use 10000 to 89999). An odd number gets one beginner computer athlete. 5 or 6 players have two byes; 9 to 16 play a round of 16 (`r1` to `r8`) with byes filling it up to 16, the same number in each half and never for the computer. Each player first writes their own name, which stands in the draw, on the scoreboard and on the podium instead of the athlete's. Each player has 30 seconds of absence in total per match, then loses it. One phone keeps the bracket, and if it leaves the next player's phone takes over; whoever made it gets it back while people are still joining. After touching `cup.js`, `cupgame.js` or `net.js`, try it with 4, 8 and 16 pages, and with a page closed and reopened in the middle of a match.

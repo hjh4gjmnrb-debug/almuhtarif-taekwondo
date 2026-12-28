@@ -1,6 +1,9 @@
 // The proportions of the drawn people: broad shoulders, long legs, a slightly smaller head. The resting bodies in the files are changed to these when they are loaded.
 // For the trunk, the head, the feet: width, height, depth. For arms, hands and legs: thickness and length.
 const BODY = { head: [.94, .94, .94], headTop: [.94, .94, .94], neck: [.96, 1.02, .96], chest: [1.05, 1, 1], clav: [1.16, 1, 1], uarm: [1, 1.02], farm: [.92, 1.02], hand: [1.06, 1.06], thigh: [.98, 1.05], shin: [.97, 1.07], foot: [1.03, 1, 1.03] };
+// women: narrower shoulders and slimmer arms
+const SLIM = { ...BODY, chest: [.98, 1, .97], clav: [1.03, 1, 1], uarm: [.93, 1.02], farm: [.86, 1.02], hand: [.97, 1], thigh: [.96, 1.06], shin: [.92, 1.07], foot: [.96, 1, .97] };
+export const buildOf = id => window.ATHLETE.chars[id]?.sex == 'f' ? SLIM : BODY;
 const PARENT = { spine: 'pelvis', chest: 'spine', neck: 'chest', head: 'neck', headTop: 'head' };
 for (const s of ['L', 'R']) Object.assign(PARENT, { ['clav' + s]: 'chest', ['uarm' + s]: 'clav' + s, ['farm' + s]: 'uarm' + s, ['hand' + s]: 'farm' + s, ['fist' + s]: 'hand' + s, ['thigh' + s]: 'pelvis', ['shin' + s]: 'thigh' + s, ['foot' + s]: 'shin' + s, ['toe' + s]: 'foot' + s, ['toeEnd' + s]: 'toe' + s });
 const TIP = { uarm: 'farm', farm: 'hand', hand: 'fist', thigh: 'shin', shin: 'foot' };

@@ -98,7 +98,7 @@ export function maker(R) {
       }
       var pieces = boxes;
     }
-    const joints = Object.fromEntries(Object.entries(src.joints).map(([k, [x, y, z]]) => [k, [fx(x), y, z]])); A.chars[id] = { ...src, name: o.name, h: src.h * S, kg: o.kg, joints, pieces: pieces || A.chars[id].pieces, made: true };
+    const joints = Object.fromEntries(Object.entries(src.joints).map(([k, [x, y, z]]) => [k, [fx(x), y, z]])); A.chars[id] = { ...src, name: o.name, h: src.h * S, kg: o.kg, sex: o.sex, joints, pieces: pieces || A.chars[id].pieces, made: true };
     R.make(id + '_head', 'ref_head'); R.tune(id + '_head', '_BaseMap', keep(tex(pic))); R.make(id + '_skin', 'mohammed_skin'); R.tune(id + '_skin', '_BaseColor', ...rgb(TONES[o.tone]).map((v, i) => lin(v) / lin(HAND[i])), 1); R.make(id + '_belt', 'mohammed_belt'); R.tune(id + '_belt', '_BaseMap', keep(tex(sash(o.belt))));
     if (T.hair0) { R.make(id + '_hair0', 'mohammed_hair3'); if (loose) R.tune(id + '_hair0', '_BaseMap', keep(tex(loose))); R.tune(id + '_hair0', '_Cutoff', .4); R.tune(id + '_hair0', '_Smoothness', .08); }
     if (bytes) R.model(id, joints, bytes); else R.redress?.(id); old.forEach(t => t.dispose()); const who = { id, name: o.name, h: A.chars[id].h, kg: o.kg, cm: o.cm, look: o, key, solid, shots, port: null, draw() { if (!this.port && shots) { try { this.port = shoot(shots, { head: pic, hair0: loose }); } catch (e) { this.port = {}; console.warn('portrait', e); } if (!slot) this.shots = shots = null; } return this.port; } }; made[id] = who; made[slot || key] = who; await R.settled(); return id;

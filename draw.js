@@ -3,11 +3,11 @@
 // Bodies are in models/, pictures in tex/. What a surface looks like is decided by its name in look().
 import * as THREE from './three.module.min.js';
 import { plainFace, line } from './ink.js';
-import { reshape } from './build.js';
+import { reshape, buildOf } from './build.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'toeL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR', 'toeR'];
 const LAG = ['pelvis', 'thighL', 'thighR', 'shinL', 'shinR', 'farmL', 'farmR'], ALL = [...BONES, ...LAG]; // loose cloth follows the second list, a moment later
-const TRAINERS = /^(hameed|raheem|ebrahim)$/, PHOTO = /^(ahmed|mohammed|alhooti)$/;
+const TRAINERS = /^(hameed|raheem|ebrahim)$/, PHOTO = /^(ahmed|mohammed|alhooti|noor|fatima)$/;
 
 /* ---------- what is added to the shaders ---------- */
 const MEN = 3, SEG = 8, N = MEN * SEG; // the three people nearest to the fight, each as eight rounded sticks
@@ -111,7 +111,7 @@ export function buildPicture(canvas) {
   const KEY = 'vec3(-0.66, 0.46, 0.60)', skin = m => touch(m, { TK_SKIN: '', TK_KEY: KEY }), cloth = (m, lift) => { m.side = THREE.DoubleSide; return touch(m, { TK_CLOTH: '', TK_KEY: KEY, ...(lift ? { TK_LIFT: lift.toFixed(3) } : {}) }); };
   const fine = (m, n, times, k) => { pic(n, false); touch(m, { TK_FINE: times.toFixed(1), TK_FINEK: k.toFixed(2) }, { fine: n }); }, bump = (m, n, k) => { m.normalMap = pic(n, false); m.normalScale.set(k, k); };
   // the shade of each kind of surface: warm on skin, violet on white cloth, also on a scarf. DRAWN: people whose head is the drawn portrait itself, with its own shades in it
-  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', SCARF = 'mix(vec3(0.66, 0.67, 0.84), ' + WARM + ', smoothstep(0.10, 0.18, diffuseColor.r - diffuseColor.b))', DRAWN = /^(ahmed|mohammed|alhooti|hameed|raheem|ebrahim)$/;
+  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', SCARF = 'mix(vec3(0.66, 0.67, 0.84), ' + WARM + ', smoothstep(0.10, 0.18, diffuseColor.r - diffuseColor.b))', DRAWN = /^(ahmed|mohammed|alhooti|noor|fatima|hameed|raheem|ebrahim)$/;
   const look = R.look = n => mats[n] ??= (() => {
     const m = new THREE.MeshStandardMaterial({ name: n, metalness: 0, roughness: .7 }), k = WHO.exec(n);
     if (k) {
@@ -128,7 +128,7 @@ export function buildPicture(canvas) {
     if (/^coach_(shirt|stand|badge)$/.test(n)) { m.map = pic(n == 'coach_badge' ? 'logo' : n); m.alphaTest = .45; return cloth(m); }
     const q = PLAIN[n]; if (!q) problems.push('no look ' + n); m.color.set(q ? q[0] : '#ff00ff'); m.roughness = 1 - (q ? q[1] : .3); cloth(m); if (n == 'collar') touch(m, { TK_RAISE: '0.007' }); return m;
   })();
-  const nameOf = (id, p, kit) => { if (TRAINERS.test(id)) { if (p == 'cloth') return 'coach_cloth'; if (p == 'sock') return 'coach_shoe'; if (/^(shirt|stand|badge)$/.test(p)) return 'coach_' + p; } return p == 'vest' || p == 'helmet' ? p + '_' + (kit || 'blue') : p == 'clothV' ? 'cloth' : p == 'cloth' ? 'ref_cloth' : p == 'arms' || p == 'skin' ? id + '_skin' : p == 'sock' ? id == 'ref' ? 'shoe' : 'sock' : p == 'farhair' ? id + '_hair3' : /^(head|belt|beard|hair)/.test(p) ? id + '_' + p : p; };
+  const nameOf = (id, p, kit) => { if (TRAINERS.test(id)) { if (p == 'cloth') return 'coach_cloth'; if (p == 'sock') return 'coach_shoe'; if (/^(shirt|stand|badge)$/.test(p)) return 'coach_' + p; } return p == 'vest' || p == 'helmet' ? p + '_' + (kit || 'blue') : p == 'clothV' ? 'cloth' : p == 'capped' ? id + '_head' : p == 'cloth' ? 'ref_cloth' : p == 'arms' || p == 'skin' ? id + '_skin' : p == 'sock' ? id == 'ref' ? 'shoe' : 'sock' : p == 'farhair' ? id + '_hair3' : /^(head|belt|beard|hair)/.test(p) ? id + '_' + p : p; };
   // changes one property of a surface: colours are linear numbers
   R.tune = (n, prop, ...v) => {
     const m = look(n), [x] = v; if (/^marks/.test(n)) { m.side = THREE.FrontSide; touch(m, { TK_RAISE: '0.018' }); }
@@ -143,7 +143,7 @@ export function buildPicture(canvas) {
   const neck = ([hn, HP, HN], [n, P, N]) => { for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x) > .2 || y < 1.2) continue; let best = 1, k = -1; for (let j = 0; j < hn; j++) { const a = HP[j * 3] - x, b = HP[j * 3 + 1] - y, c = HP[j * 3 + 2] - z, q = a * a + b * b + c * c; if (q < best) { best = q; k = j; } } const u = Math.min(1, Math.max(0, (.085 - Math.sqrt(best)) / .07)), w = u * u * (3 - 2 * u); if (!w) continue; let s = 0; for (let c = 0; c < 3; c++) { N[i * 3 + c] += (HN[k * 3 + c] - N[i * 3 + c]) * w; s += N[i * 3 + c] ** 2; } s = Math.sqrt(s) || 1; for (let c = 0; c < 3; c++) N[i * 3 + c] /= s; } };
   // every point moves with its bones to the drawn proportions (build.js)
   function drawnBody(id, raw) {
-    const { joints, move } = reshape(J[id]), mv = ALL.map(b => move[b]), v = [0, 0, 0], s = [0, 0, 0];
+    const { joints, move } = reshape(J[id], buildOf(id)), mv = ALL.map(b => move[b]), v = [0, 0, 0], s = [0, 0, 0];
     for (const nm in raw) { const [n, P, S, , B, W] = raw[nm]; for (let i = 0; i < n; i++) {
       const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = [S[i * 3], S[i * 3 + 1], S[i * 3 + 2]]; v.fill(0); s.fill(0);
       for (let j = 0; j < 4; j++) { const w = W[i * 4 + j] / 65535, f = mv[B[i * 4 + j]]; if (!w) continue; const a = f ? f(p) : p, b = f ? f(q, true) : q; for (let c = 0; c < 3; c++) { v[c] += a[c] * w; s[c] += b[c] * w; } }

@@ -87,12 +87,12 @@ export class Athlete {
     const loc = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), this.hy * D).premultiply(q.chest); q.head.slerpQuaternions(loc, free, P.floor ? .1 : .72);
     q.neck.slerpQuaternions(q.chest, q.head, .45); next('neck', 'chest'); next('head', 'neck');
     // arms
-    for (const [c, side, inn] of [['AF', FS, 1], ['AB', BS, -1]]) {
-      const m = side == 'L' ? 1 : -1; q['clav' + side].copy(q.chest); next('clav' + side, 'chest'); next('uarm' + side, 'clav' + side);
-      const t = V3(P[c + 'x'] * s, P[c + 'y'] + K.sh - .011, P[c + 'z']).applyQuaternion(q.chest).add(p.chest);
+    for (const [c, side] of [['AF', FS], ['AB', BS]]) {
+      const m = side == 'L' ? 1 : -1, rest = K.C.sex == 'f' ? clamp((-.48 - P[c + 'y']) / .12) : 0; /* the arms of women hang close to the body, not held out */ q['clav' + side].copy(q.chest); next('clav' + side, 'chest'); next('uarm' + side, 'clav' + side);
+      const t = V3(P[c + 'x'] * s * (1 - .27 * rest), P[c + 'y'] + K.sh - .011, P[c + 'z']).applyQuaternion(q.chest).add(p.chest);
       // drinking: the bottle is held where its top meets the lips, whatever the size of the athlete
       if (c == 'AB') { this.sip = null; const w = this.sips ? clamp((P.ABy + .22) / .30) : 0; if (w > 0) { const k = w * w * (3 - 2 * w), lip = V3(...K.lip).applyQuaternion(q.head).add(p.head), out = V3(0, .42, .907).applyQuaternion(q.head), mid = lip.clone().addScaledVector(out, .118 / this.S), fist = J['fist' + side].clone().sub(J['hand' + side]).multiplyScalar(.8).applyQuaternion(q['hand' + side]); t.lerp(mid.clone().sub(fist), k); this.sip = { w: k, at: mid.sub(this.root).multiplyScalar(this.S).add(this.root), q: new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), out) }; } }
-      const e = P[c + 'e'] * D, pole = V3(m * Math.sin(e), -Math.cos(e), -.35).applyQuaternion(q.chest);
+      const e = P[c + 'e'] * D * (1 - .7 * rest), pole = V3(m * Math.sin(e), -Math.cos(e), -.35).applyQuaternion(q.chest);
       this.limb('uarm' + side, 'farm' + side, 'hand' + side, t, pole, L.u, L.f);
       q['hand' + side].copy(q['farm' + side]);
     }

@@ -2,6 +2,7 @@
 // shade where bodies come near to each other and to the floor, light that bleeds past the shadow line in skin, fuzz on cloth, a dull mirror picture on the mats.
 // Bodies are in models/, pictures in tex/. What a surface looks like is decided by its name in look().
 import * as THREE from './three.module.min.js';
+import { line } from './ink.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'toeL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR', 'toeR'];
 const LAG = ['pelvis', 'thighL', 'thighR', 'shinL', 'shinR', 'farmL', 'farmR'], ALL = [...BONES, ...LAG]; // loose cloth follows the second list, a moment later
@@ -38,7 +39,7 @@ vec4 tkMirror(vec3 p, vec3 r) { vec4 c = vec4(0.0); for (int m = 0; m < ${MEN}; 
 #endif
 float tkCave = 0.5;
 #ifdef TK_FOLD
-  varying vec4 vTkP; uniform sampler2D tkFolds; float tkHeight(vec2 u, float back) { vec4 c = texture2D(tkFolds, u); return mix(c.r, c.g, back); }
+  varying vec4 vTkP; uniform sampler2D tkFolds; float tkHeight(vec2 u, float back) { vec4 c = texture2D(tkFolds, u, 2.2); return mix(c.r, c.g, back); }
   // big folds: the slope of a height picture laid over the resting body, turned into a slope on the screen
   vec3 tkFold(vec3 n, float face) { vec2 u = vec2((vTkP.x + 0.66) / 1.32, (vTkP.y - 0.06) / 1.56), ux = dFdx(u), uy = dFdy(u); float b = smoothstep(0.25, -0.25, vTkP.w), h = tkHeight(u, b); tkCave = h; float hx = (tkHeight(u + ux, b) - h) * TK_FOLD, hy = (tkHeight(u + uy, b) - h) * TK_FOLD;
     vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, n), r2 = cross(n, px); float d = dot(px, r1) * face; vec3 g = sign(d) * (hx * r1 + hy * r2), o = abs(d) * n - g; return dot(o, o) > 0.0 ? normalize(o) : n; }
@@ -56,12 +57,11 @@ const VERTEX = `#include <project_vertex>
   #ifdef TK_LIFT
     { vec4 k = projectionMatrix * viewMatrix * vec4(vTkW + normalize(cameraPosition - vTkW) * TK_LIFT * clamp((0.952 - uv.x) * 60.0, 0.0, 1.0), 1.0); gl_Position.z = k.z / k.w * gl_Position.w; }
   #endif`;
-const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); tkFull = directLight.color;');
 const FRAGMENT = [
   ['#include <common>', '#include <common>\n' + HEAD],
   ['#include <color_fragment>', `#include <color_fragment>
   #ifdef TK_FLOOR
-    diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), diffuseColor.rgb, 0.95) * 0.80;
+    diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), diffuseColor.rgb, 0.96) * 0.86;
   #endif
   #ifdef TK_WALL
     diffuseColor.rgb *= tkRoom(vTkW);
@@ -73,41 +73,16 @@ const FRAGMENT = [
   #ifdef TK_FOLD
     normal = tkFold(normal, faceDirection);
   #endif`],
-  ['#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
-  #ifdef TK_BLEED
-    // light goes on past the shadow line, reddish in skin
-    void tkDirect(const in IncidentLight l, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cc, const in PhysicalMaterial m, inout ReflectedLight r) { RE_Direct_Physical(l, p, n, v, cc, m, r); float d = dot(n, l.direction); vec3 b = TK_BLEED, s = clamp((d + b) / (1.0 + b), 0.0, 1.0); r.directDiffuse += max(s * s - max(d, 0.0), 0.0) * 0.75 * mix(l.color, tkFull, 0.3) * BRDF_Lambert(m.diffuseColor); }
-    #undef RE_Direct
-    #define RE_Direct tkDirect
-  #endif`],
-  ['#include <lights_fragment_begin>', LIGHTS],
-  ['#include <aomap_fragment>', `#include <aomap_fragment>
+  ['#include <aomap_fragment>', `
   #ifndef TK_FLAT
-    tkO = tkShade(vTkW, inverseTransformDirection(nonPerturbedNormal, viewMatrix));
-    #ifdef TK_SKIN
-      reflectedLight.indirectDiffuse *= pow(vec3(tkO), vec3(0.75, 1.05, 1.2));
-    #else
-      reflectedLight.indirectDiffuse *= tkO;
-    #endif
-    #ifdef TK_STAGE
-      reflectedLight.directDiffuse *= mix(1.0, tkO, 0.5);
-    #endif
-    reflectedLight.indirectSpecular *= tkO * tkO;
-    #ifdef TK_FLOOR
-      { float k = tkRoom(vTkW); reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= 0.45; reflectedLight.directSpecular *= 0.6; }
-    #endif
-    #ifdef TK_FOLD
-      { vec3 k = mix(vec3(0.80, 0.81, 0.84), vec3(1.0), clamp(tkCave * 2.2 - 0.35, 0.0, 1.0)); reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k; }
-    #endif
+    // where bodies come close to each other and to the floor
+    tkO = tkShade(vTkW, inverseTransformDirection(nonPerturbedNormal, viewMatrix)); tkSun *= smoothstep(0.50, 0.56, tkO);
   #endif`],
-  ['#include <opaque_fragment>', `
-  #ifdef TK_CLOTH
-    { float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); outgoingLight += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * (0.7 + 0.06 / max(dot(diffuseColor.rgb, vec3(0.333)), 0.06)) * e * e * e * 0.28; }
-  #endif
+  ['#include <opaque_fragment>', `#include <opaque_fragment>
   #ifdef TK_MIRROR
     { vec3 n = inverseTransformDirection(normal, viewMatrix), v = normalize(cameraPosition - vTkW), r = reflect(-v, normalize(vec3(n.x * 0.4, 1.0, n.z * 0.4))); vec4 m = tkMirror(vTkW + vec3(0.0, 0.01, 0.0), r); float f = 0.06 + 0.6 * pow(1.0 - max(v.y, 0.0), 4.0); outgoingLight = mix(outgoingLight, m.rgb * 0.8, m.a * f * 0.5); }
   #endif
-  #include <opaque_fragment>`],
+  `],
 ];
 function compile(s) { // 'this' is the material; which parts are switched on is written in its defines
   const k = this.userData.pics || {}; Object.assign(s.uniforms, SHARED); if (k.fine) s.uniforms.tkFine = { value: PICS[k.fine] }; if (k.folds) s.uniforms.tkFolds = { value: PICS[k.folds] };
@@ -121,7 +96,7 @@ export function touch(m, defines, pics) { m.defines = { ...m.defines, ...defines
 /* ---------- the picture ---------- */
 export function buildPicture(canvas) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), draw = R.render.bind(R), problems = R.problems = [], loader = new THREE.TextureLoader(), waiting = new Set();
-  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .9; R.focus = [0, 1, 0]; R.looks = {}; R.plain = false;
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; R.focus = [0, 1, 0]; R.looks = {}; R.plain = false;
   const wait = p => { waiting.add(p); p.finally(() => waiting.delete(p)); return p; };
   // one plain point stands in for a picture that is still on its way: skin for skin, nothing for hair
   const POINTS = {}, point = c => POINTS[c] ??= (() => { const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 1; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return e; })();
@@ -130,18 +105,21 @@ export function buildPicture(canvas) {
   /* ---- surfaces, by name */
   const mats = {}, WHO = /^(\w+?)_(head|skin|belt|hair\d|beard\d)$/;
   const PLAIN = { collar: ['#141416', .15], trim: ['#101013', .3], glove: ['#f2f3f5', .5], shoe: ['#f1f2f4', .4], shirt: ['#eceef2', .25], neckband: ['#f6f7fa', .25], tie: ['#7d0f1c', .5], glasses: ['#0b0b0d', .85], coach_shoe: ['#141416', .25] };
-  const skin = m => touch(m, { TK_SKIN: '', TK_BLEED: 'vec3(0.42, 0.16, 0.08)' }), cloth = (m, lift) => { m.side = THREE.DoubleSide; return touch(m, { TK_CLOTH: '', TK_BLEED: 'vec3(0.12, 0.12, 0.13)', ...(lift ? { TK_LIFT: lift.toFixed(3) } : {}) }); };
+  const KEY = 'vec3(-0.66, 0.46, 0.60)', skin = m => touch(m, { TK_SKIN: '', TK_KEY: KEY }), cloth = (m, lift) => { m.side = THREE.DoubleSide; return touch(m, { TK_CLOTH: '', TK_KEY: KEY, ...(lift ? { TK_LIFT: lift.toFixed(3) } : {}) }); };
   const fine = (m, n, times, k) => { pic(n, false); touch(m, { TK_FINE: times.toFixed(1), TK_FINEK: k.toFixed(2) }, { fine: n }); }, bump = (m, n, k) => { m.normalMap = pic(n, false); m.normalScale.set(k, k); };
+  // the shade of each kind of surface: warm on skin, violet on white cloth. DRAWN: people whose head is the drawn portrait itself, with its own shades in it
+  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', DRAWN = /^(ahmed)$/;
   const look = R.look = n => mats[n] ??= (() => {
     const m = new THREE.MeshStandardMaterial({ name: n, metalness: 0, roughness: .7 }), k = WHO.exec(n);
     if (k) {
-      const [, w, p] = k; if (p == 'head') { if (!PHOTO.test(w)) m.map = pic(w + '_c'); bump(m, w + '_n', .9); fine(m, 'pores_n', 7, .16); m.roughness = .56; return skin(m); } if (p == 'skin') { m.map = pic(w + '_b'); fine(m, 'pores_n', 9, .1); m.roughness = .56; return skin(m); }
-      if (p == 'belt') { m.map = pic('belt_' + w); fine(m, 'weave_n', 24, .5); return cloth(m, .035); }
+      const [, w, p] = k; if (p == 'head') { if (!PHOTO.test(w)) m.map = pic(w + '_c'); return touch(skin(m), { TK_SHADE: DRAWN.test(w) ? SOFT : WARM, TK_EDGE: DRAWN.test(w) ? '0.02' : '0.12' }); } if (p == 'skin') { m.map = pic(w + '_b'); return touch(skin(m), { TK_SHADE: WARM, TK_EDGE: '0.12' }); }
+      if (p == 'belt') { m.map = pic('belt_' + w); return cloth(m, .035); }
+      if (DRAWN.test(w)) { m.map = pic(w + '_hair'); m.alphaTest = .5; m.alphaToCoverage = true; m.side = THREE.DoubleSide; return touch(m, { TK_SHADE: 'vec3(0.6, 0.6, 0.75)', TK_EDGE: '-0.1' }); }
       // drawn hair is nine thin layers, the outer ones keep only the thickest strands; the six people of the club have locks (hair3) over a dark cap (hair0)
       const t = (+p.slice(-1) + .5) / 9; m.map = pic(w + '_' + (TRAINERS.test(w) ? 'hair' : p.slice(0, -1))); m.alphaTest = .16 + .62 * t; m.alphaToCoverage = true; m.color.setScalar(Math.min(1.35, .6 + .8 * t)); m.side = THREE.DoubleSide; m.roughness = .64; return touch(m, { TK_BLEED: 'vec3(0.2)' });
     }
     if (/^vest_/.test(n)) { m.map = pic(n); bump(m, 'vest_n', .8); m.roughness = .5; return cloth(m); } if (/^helmet_/.test(n)) { m.roughness = .42; return cloth(m); }
-    if (n == 'cloth' || n == 'clothD') { m.color.set('#eceef2'); m.roughness = .8; pic('folds', false); fine(m, 'weave_n', 32, .16); return touch(cloth(m), { TK_FOLD: '0.0160' }, { folds: 'folds' }); }
+    if (n == 'cloth' || n == 'clothD') { m.color.set('#fbfbff'); pic('folds', false); return touch(cloth(m), { TK_FOLD: '0.0240', TK_SHADE: VIOLET, TK_EDGE: '0.20' }, { folds: 'folds' }); }
     if (n == 'ref_cloth' || n == 'coach_cloth') { if (n == 'coach_cloth') m.map = pic(n); bump(m, 'ref_cloth_n', 1); fine(m, 'weave_n', 32, n == 'ref_cloth' ? .03 : .1); m.roughness = .76; return cloth(m); }
     if (n == 'sock') { m.map = pic(n); return cloth(m); }
     if (/^coach_(shirt|stand|badge)$/.test(n)) { m.map = pic(n == 'coach_badge' ? 'logo' : n); m.alphaTest = .45; return cloth(m); }
@@ -184,11 +162,11 @@ export function buildPicture(canvas) {
   };
   R.settled = async () => { const till = performance.now() + 20000; while (waiting.size && performance.now() < till) await Promise.race([Promise.all(waiting), new Promise(r => setTimeout(r, 100))]); };
 
-  const people = new Map(), crew = new THREE.Group(), SHADOWS = /^(cloth|clothV|clothD|skin|arms|head|capped|vest|helmet|belt|sock|glove|hair0)$/, one = new THREE.Matrix4(), pos = V3(), size = V3(), eye = V3(), frustum = new THREE.Frustum(), ball = new THREE.Sphere(V3(), 1.5), m4 = new THREE.Matrix4(); crew.matrixAutoUpdate = false;
+  const people = new Map(), crew = new THREE.Group(), SHADOWS = /^(cloth|clothV|clothD|skin|arms|head|capped|vest|helmet|belt|sock|glove|hair0)$/, LINES = /^(cloth|clothV|clothD|skin|arms|head|capped|vest|helmet|belt|sock|glove|sensor|hair0|shirt|stand)$/, one = new THREE.Matrix4(), pos = V3(), size = V3(), eye = V3(), frustum = new THREE.Frustum(), ball = new THREE.Sphere(V3(), 1.5), m4 = new THREE.Matrix4(); crew.matrixAutoUpdate = false;
   const leave = g => { const b = people.get(g); if (!b) return; crew.remove(b.o); b.skeleton.dispose(); people.delete(g); };
   function enter(g, a) {
     const S = shape(a.ch); if (!S) return null; const bones = ALL.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }), skeleton = new THREE.Skeleton(bones, inverse[a.ch]), o = new THREE.Group(), parts = {}, around = new THREE.Sphere(V3(), 1); o.matrixAutoUpdate = false;
-    for (const p in S) { const m = new THREE.SkinnedMesh(S[p]); m.matrixAutoUpdate = false; m.frustumCulled = false; m.boundingSphere = around; m.bind(skeleton, one); m.castShadow = SHADOWS.test(p); m.receiveShadow = true; parts[p] = m; o.add(m); } crew.add(o);
+    for (const p in S) { const m = new THREE.SkinnedMesh(S[p]); m.matrixAutoUpdate = false; m.frustumCulled = false; m.boundingSphere = around; m.bind(skeleton, one); m.castShadow = SHADOWS.test(p); m.receiveShadow = true; parts[p] = m; o.add(m); if (LINES.test(p)) { const l = new THREE.SkinnedMesh(S[p], line); l.matrixAutoUpdate = false; l.frustumCulled = false; l.boundingSphere = around; l.bind(skeleton, one); m.userData.line = l; o.add(l); } } crew.add(o);
     const b = { id: a.ch, o, bones, skeleton, parts, around, on: '', far: false }; people.set(g, b); clothe(g, b, a); return b;
   }
   // which surface every part of one person has: the usual one, or one of their own
@@ -197,7 +175,7 @@ export function buildPicture(canvas) {
   function person(g, a) {
     let b = people.get(g); if (b && b.id != a.ch) { leave(g); b = null; } if (!a.p.pelvis) return; ball.center.copy(a.p.pelvis); if (b && !frustum.intersectsSphere(ball)) { b.o.visible = false; return; } b ??= enter(g, a); if (!b) return; b.seen = true; b.o.visible = true;
     const far = a.p.pelvis.distanceTo(eye); b.far = far > (b.far ? 2.3 : 2.7); let on = a.worn(); if (b.far) on = on.replace(/(hair|beard)\*/g, (_, h) => h == 'hair' && b.parts.farhair ? 'hair0 farhair' : `${h}0 ${h}3 ${h}6`); /* from afar three layers of hair look like nine, and fewer, wider locks like all */
-    if (on !== b.on) { b.on = on; const l = on.split(' '); for (const p in b.parts) b.parts[p].visible = l.some(x => x == p || x.endsWith('*') && p.startsWith(x.slice(0, -1))); }
+    if (on !== b.on) { b.on = on; const l = on.split(' '); for (const p in b.parts) { const m = b.parts[p]; m.visible = l.some(x => x == p || x.endsWith('*') && p.startsWith(x.slice(0, -1))); if (m.userData.line) m.userData.line.visible = m.visible; } }
     size.setScalar(a.S); ALL.forEach((n, i) => { pos.copy(a.p[n]); if (i >= BONES.length) pos.add(a.lag[BONES.indexOf(n)]); b.bones[i].matrixWorld.compose(pos, a.q[n], size); }); b.around.center.copy(a.p.pelvis); here.push(a);
   }
   // the head guard and the glasses that somebody holds: the same shapes as on the head

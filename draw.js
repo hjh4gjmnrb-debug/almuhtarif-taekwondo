@@ -2,7 +2,7 @@
 // shade where bodies come near to each other and to the floor, light that bleeds past the shadow line in skin, fuzz on cloth, a dull mirror picture on the mats.
 // Bodies are in models/, pictures in tex/. What a surface looks like is decided by its name in look().
 import * as THREE from './three.module.min.js';
-import { line } from './ink.js';
+import { plainFace, line } from './ink.js';
 import { reshape } from './build.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'toeL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR', 'toeR'];
@@ -174,8 +174,6 @@ export function buildPicture(canvas) {
   R.settled = async () => { const till = performance.now() + 20000; while (waiting.size && performance.now() < till) await Promise.race([Promise.all(waiting), new Promise(r => setTimeout(r, 100))]); };
 
   const people = new Map(), crew = new THREE.Group(), SHADOWS = /^(cloth|clothV|clothD|skin|arms|head|capped|vest|helmet|belt|sock|glove|hair0)$/, LINES = /^(cloth|clothV|clothD|skin|arms|head|capped|vest|helmet|belt|sock|glove|sensor|hair0|shirt|stand)$/, one = new THREE.Matrix4(), pos = V3(), size = V3(), eye = V3(), frustum = new THREE.Frustum(), ball = new THREE.Sphere(V3(), 1.5), m4 = new THREE.Matrix4(); crew.matrixAutoUpdate = false;
-  // the line round a head leaves out eyes, mouth and what lies inside: those are drawn in the picture of the face
-  const plainFace = g => g.userData.outline ??= (() => { const U = g.attributes.uv, ix = g.index.array, on = [], hid = i => { const x = U.getX(i), y = 1 - U.getY(i); return x < .36 && y > .60 || Math.abs(x - .5) < .075 && y > .372 && y < .435 || Math.abs(Math.abs(x - .5) - .0708) < .044 && y > .258 && y < .306; }, thin = new Float32Array(U.count); for (let i = 0; i < U.count; i++) { const x = Math.abs(U.getX(i) - .5), y = 1 - U.getY(i); thin[i] = .72 * Math.max(0, Math.min(1, (.17 - x) / .05)) * Math.max(0, Math.min(1, (y - .19) / .04)) * Math.max(0, Math.min(1, (.47 - y) / .04)); } for (let i = 0; i < ix.length; i += 3) if (!(hid(ix[i]) && hid(ix[i + 1]) && hid(ix[i + 2]))) on.push(ix[i], ix[i + 1], ix[i + 2]); const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setAttribute('tkThin', new THREE.BufferAttribute(thin, 1)); o.setIndex(on); o.boundingSphere = g.boundingSphere; return o; })();
   const leave = g => { const b = people.get(g); if (!b) return; crew.remove(b.o); b.skeleton.dispose(); people.delete(g); };
   function enter(g, a) {
     const S = shape(a.ch); if (!S) return null; const bones = ALL.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }), skeleton = new THREE.Skeleton(bones, inverse[a.ch]), o = new THREE.Group(), parts = {}, around = new THREE.Sphere(V3(), 1); o.matrixAutoUpdate = false;

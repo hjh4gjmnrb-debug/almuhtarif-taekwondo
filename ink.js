@@ -50,4 +50,9 @@ C.opaque_fragment = `
 export const line = new THREE.MeshBasicMaterial({ color: '#16131c', side: THREE.BackSide }); line.name = 'line';
 export const PEN = { value: .0022 };
 line.onBeforeCompile = s => { s.uniforms.tkPen = PEN; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float tkPen;\nattribute float tkThin;').replace('#include <project_vertex>', `#include <project_vertex>
+  #ifndef USE_SKINNING
+  vec3 transformedNormal = - normalMatrix * normal;
+  #endif
   { float far = -mvPosition.z; mvPosition.xyz -= normalize(transformedNormal) * clamp(far * tkPen, 0.0012, 0.0085) * (1.0 - tkThin); gl_Position = projectionMatrix * mvPosition; }`); };
+// the line round a head leaves out eyes, mouth and what lies inside, and is thin on the face: those are drawn in the picture of the face
+export const plainFace = g => g.userData.outline ??= (() => { const U = g.attributes.uv, ix = g.index.array, on = [], hid = i => { const x = U.getX(i), y = 1 - U.getY(i); return x < .36 && y > .60 || Math.abs(x - .5) < .075 && y > .372 && y < .435 || Math.abs(Math.abs(x - .5) - .0708) < .044 && y > .258 && y < .306; }, thin = new Float32Array(U.count); for (let i = 0; i < U.count; i++) { const x = Math.abs(U.getX(i) - .5), y = 1 - U.getY(i); thin[i] = .72 * Math.max(0, Math.min(1, (.17 - x) / .05)) * Math.max(0, Math.min(1, (y - .19) / .04)) * Math.max(0, Math.min(1, (.47 - y) / .04)); } for (let i = 0; i < ix.length; i += 3) if (!(hid(ix[i]) && hid(ix[i + 1]) && hid(ix[i + 2]))) on.push(ix[i], ix[i + 1], ix[i + 2]); const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setAttribute('tkThin', new THREE.BufferAttribute(thin, 1)); o.setIndex(on); o.boundingSphere = g.boundingSphere; return o; })();

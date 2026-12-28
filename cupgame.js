@@ -1,6 +1,7 @@
 // The tournament on screen: waiting room, bracket, going into matches and back, watching, and the podium at the end. The bracket itself lives in cup.js.
 import * as THREE from './three.module.min.js';
 import { cup, plan, places } from './cup.js';
+import { PEOPLE } from './fighter.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = id => document.getElementById(id), clock = () => performance.now() / 1000, D = Math.PI / 180;
 const STAGE = { r: 'Round of 16, match', q: 'Quarter-final', s: 'Semi-final', f: 'Final' }, stage = m => STAGE[m.id[0]] + (m.id[1] ? ' ' + m.id[1] : ''), WAIT = 8, LATE = 12;
 export function cupGame(g) {
@@ -66,7 +67,7 @@ export function cupGame(g) {
       if (!S) return box.replaceChildren(); if (S.st == 'lobby') box.replaceChildren(...C.room(S)); else if (S.st == 'play') box.replaceChildren(C.tree(S)); else box.replaceChildren();
     },
     room(S) {
-      const list = el('div', { id: 'cupList', className: S.size > 8 ? 'many' : '' }, ...Array.from({ length: S.size }, (_, i) => { const p = S.P[i]; if (!p) return el('div', { className: 'none' }, el('b', { textContent: 'Empty' })); const f = el('i', { textContent: p.n.trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || '').join('').toUpperCase() }); return el('div', { className: p.id === cup.id ? 'me' : '' }, f, el('b', { textContent: p.n }), el('small', { textContent: p.id === cup.id ? 'You' : cup.alive(p.id, 9) ? 'Ready' : 'Away' })); }));
+      const list = el('div', { id: 'cupList', className: S.size > 8 ? 'many' : '' }, ...Array.from({ length: S.size }, (_, i) => { const p = S.P[i]; if (!p) return el('div', { className: 'none' }, el('b', { textContent: 'Empty' })); const f = PEOPLE.some(a => a.id === p.c) ? el('img', { src: `ph_${p.c}.webp`, alt: '' }) : el('i', { textContent: p.n.trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || '').join('').toUpperCase() }); return el('div', { className: p.id === cup.id ? 'me' : '' }, f, el('b', { textContent: p.n }), el('small', { textContent: p.id === cup.id ? 'You' : cup.alive(p.id, 9) ? 'Ready' : 'Away' })); }));
       const n = S.P.length, p = plan(n), info = n < 3 ? 'At least 3 players are needed.' : `${n} players${p.bot ? ', and 1 beginner computer athlete joins' : ''}${p.byes ? `. ${p.byes} online players get a bye` : ''}.`, size = el('div', { className: 'seg' }, ...[4, 8, 16].map(v => { const b = el('button', { textContent: v + ' players', disabled: !cup.boss || n > v }); b.setAttribute('aria-pressed', S.size == v); b.addEventListener('click', () => cup.resize(v)); return b; }));
       const url = location.origin + location.pathname + '?room=' + cup.code, sh = el('button', { className: 'yes', textContent: 'Share link' }); sh.addEventListener('click', () => g.share(sh, 'Join my taekwondo tournament. Number ' + cup.code, url)); const go = el('button', { id: 'cupGo', className: 'main', textContent: 'Make the draw', disabled: n < 3 }); go.addEventListener('click', () => cup.start());
       return [el('div', { id: 'cupLeft' }, list, el('p', { textContent: info })), el('div', { id: 'cupSide' }, size, el('small', { textContent: 'Tournament number' }), el('b', { className: 'code', textContent: cup.code }), sh, cup.boss ? go : el('p', { textContent: `${cup.who(S.d)?.n || 'The creator'} makes the draw when everyone is here.` }))];

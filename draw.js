@@ -33,6 +33,9 @@ float tkShade(vec3 p, vec3 n) { float o = 1.0; for (int m = 0; m < ${MEN}; m++) 
 vec4 tkMirror(vec3 p, vec3 r) { vec4 c = vec4(0.0); for (int m = 0; m < ${MEN}; m++) { vec3 e = tkC[m].xyz - p; if (dot(e.xz, e.xz) > 4.0) continue;
   for (int i = m * ${SEG}; i < m * ${SEG} + ${SEG}; i++) { vec3 v = tkB[i].xyz - tkA[i].xyz, w = p - tkA[i].xyz; float b = dot(r, v), cc = dot(v, v), d = dot(r, w), f = dot(v, w), q = max(cc - b * b, 1e-4), s = clamp((f - b * d) / q, 0.0, 1.0), t = max(b * s - d, 0.0); vec3 g = p + r * t - tkA[i].xyz - v * s; float z = length(g), soft = 0.05 + t * 0.16, k = clamp((tkA[i].w + soft * 0.5 - z) / soft, 0.0, 1.0) * exp(-t * 0.9); if (k > c.a) { float u = float(i - m * ${SEG}); c = vec4(u < 0.5 ? tkK[m].rgb : u < 1.5 ? tkK[m].rgb * 0.7 + 0.05 : vec3(0.52, 0.53, 0.56), k); } } } return c; }
 #endif
+#ifndef TK_LAMP
+  #define TK_LAMP 0.24
+#endif
 #ifdef TK_FINE
   uniform sampler2D tkFine;
   // pores and weave: a small normal picture that repeats
@@ -80,7 +83,10 @@ const FRAGMENT = [
   #endif`],
   ['#include <opaque_fragment>', `#include <opaque_fragment>
   #ifdef TK_MIRROR
-    { vec3 n = inverseTransformDirection(normal, viewMatrix), v = normalize(cameraPosition - vTkW), r = reflect(-v, normalize(vec3(n.x * 0.4, 1.0, n.z * 0.4))); vec4 m = tkMirror(vTkW + vec3(0.0, 0.01, 0.0), r); float f = 0.06 + 0.6 * pow(1.0 - max(v.y, 0.0), 4.0); outgoingLight = mix(outgoingLight, m.rgb * 0.8, m.a * f * 0.5); }
+    { vec3 n = inverseTransformDirection(normal, viewMatrix), v = normalize(cameraPosition - vTkW), r = reflect(-v, normalize(vec3(n.x * 0.08, 1.0, n.z * 0.08))); vec4 m = tkMirror(vTkW + vec3(0.0, 0.01, 0.0), r); float f = 0.06 + 0.6 * pow(1.0 - max(v.y, 0.0), 4.0);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, m.rgb * 0.8, m.a * f * 0.5);
+      // the lamps under the roof, dull and wide on the mats
+      vec2 h = (vTkW + r * (12.0 - vTkW.y) / max(r.y, 0.05)).xz / vec2(11.0, 14.0); h = abs(fract(h) - 0.5) * vec2(11.0, 14.0); gl_FragColor.rgb += vec3(0.80, 0.90, 1.0) * TK_LAMP * f * (0.2 + 0.8 * smoothstep(5.5, 0.5, length(h))); }
   #endif
   #ifdef TK_FOLD
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.075, 0.06, 0.12), tkInk);
@@ -115,16 +121,16 @@ export function buildPicture(canvas) {
   const look = R.look = n => mats[n] ??= (() => {
     const m = new THREE.MeshStandardMaterial({ name: n, metalness: 0, roughness: .7 }), k = WHO.exec(n);
     if (k) {
-      const [, w, p] = k; if (p == 'head') { if (!PHOTO.test(w)) m.map = pic(w + '_c'); return touch(skin(m), { TK_SHADE: DRAWN.test(w) ? SOFT : SCARF, TK_EDGE: DRAWN.test(w) ? '0.02' : '0.12' }); } if (p == 'skin') { m.map = pic(w + '_b'); return touch(skin(m), DRAWN.test(w) ? { TK_SHADE: SOFT, TK_EDGE: '0.02' } : { TK_SHADE: WARM, TK_EDGE: '0.12' }); }
+      const [, w, p] = k; if (p == 'head') { if (!PHOTO.test(w)) m.map = pic(w + '_c'); return touch(skin(m), { TK_SHADE: DRAWN.test(w) ? SOFT : SCARF, TK_EDGE: DRAWN.test(w) ? '0.02' : '0.12' }); } if (p == 'skin') { m.map = pic(w + '_b'); return touch(skin(m), { ...(DRAWN.test(w) ? { TK_SHADE: SOFT, TK_EDGE: '0.02' } : { TK_SHADE: WARM, TK_EDGE: '0.12' }), TK_RIM: '0.5' }); }
       if (p == 'belt') { m.map = pic('belt_' + w); return cloth(m, .035); }
       if (DRAWN.test(w)) { m.map = pic(w + '_hair'); m.alphaTest = .5; m.alphaToCoverage = true; m.side = THREE.DoubleSide; return touch(m, { TK_KEY: KEY, TK_SHADE: 'vec3(0.7, 0.7, 0.82)', TK_EDGE: '-0.1', TK_EVEN: '' }); }
       // drawn hair is nine thin layers, the outer ones keep only the thickest strands; the six people of the club have locks (hair3) over a dark cap (hair0)
       const t = (+p.slice(-1) + .5) / 9; m.map = pic(w + '_' + (TRAINERS.test(w) ? 'hair' : p.slice(0, -1))); m.alphaTest = .16 + .62 * t; m.alphaToCoverage = true; m.color.setScalar(Math.min(1.35, .6 + .8 * t)); m.side = THREE.DoubleSide; m.roughness = .64; return touch(m, { TK_BLEED: 'vec3(0.2)' });
     }
-    if (/^vest_/.test(n)) { m.map = pic(n); bump(m, 'vest_n', .8); m.roughness = .5; return cloth(m); } if (/^helmet_/.test(n)) { m.roughness = .42; return cloth(m); }
-    if (n == 'cloth' || n == 'clothD') { m.color.set('#fbfbff'); pic('drawn', false); return touch(cloth(m), { TK_FOLD: '', TK_SHADE: VIOLET, TK_EDGE: '0.36' }, { folds: 'drawn' }); }
-    if (n == 'ref_cloth' || n == 'coach_cloth') { if (n == 'coach_cloth') m.map = pic(n); bump(m, 'ref_cloth_n', 1); fine(m, 'weave_n', 32, n == 'ref_cloth' ? .03 : .1); m.roughness = .76; return cloth(m); }
-    if (n == 'sock') { m.map = pic(n); return cloth(m); }
+    if (/^vest_/.test(n)) { m.map = pic(n); bump(m, 'vest_n', .8); m.roughness = .5; return touch(cloth(m), { TK_SHINE: '0.988', TK_GLOSS: '0.28', TK_RIM: '0.7' }); } if (/^helmet_/.test(n)) { m.roughness = .42; return touch(cloth(m), { TK_SHINE: '0.968', TK_RIM: '0.7' }); }
+    if (n == 'cloth' || n == 'clothD') { m.color.set('#fbfbff'); pic('drawn', false); return touch(cloth(m), { TK_FOLD: '', TK_SHADE: VIOLET, TK_EDGE: '0.36', TK_RIM: '1.0' }, { folds: 'drawn' }); }
+    if (n == 'ref_cloth' || n == 'coach_cloth') { if (n == 'coach_cloth') m.map = pic(n); bump(m, 'ref_cloth_n', 1); fine(m, 'weave_n', 32, n == 'ref_cloth' ? .03 : .1); m.roughness = .76; return touch(cloth(m), { TK_RIM: '0.7' }); }
+    if (n == 'sock') { m.map = pic(n); return touch(cloth(m), { TK_RIM: '0.8' }); }
     if (/^coach_(shirt|stand|badge)$/.test(n)) { m.map = pic(n == 'coach_badge' ? 'logo' : n); m.alphaTest = .45; return cloth(m); }
     const q = PLAIN[n]; if (!q) problems.push('no look ' + n); m.color.set(q ? q[0] : '#ff00ff'); m.roughness = 1 - (q ? q[1] : .3); cloth(m); if (n == 'collar') touch(m, { TK_RAISE: '0.007' }); return m;
   })();

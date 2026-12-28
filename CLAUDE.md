@@ -17,7 +17,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | `menus.js`, `m_*.webp` | The four menu cards, name cards for athletes and coaches, details, tips. The card pictures are still lifes made in Blender, without people |
 | `ph_*.webp` | Faces beside the names of athletes and coaches: drawn portraits given for the game |
 | `draw.js` | The renderer: skin, cloth, hair and floor surfaces, light, shadow, the bodies’ meshes. `R.problems` lists what could not be drawn |
-| `ink.js` | The anime look: two-tone shade, black lines round people (`line`, `plainFace`), drawn folds from `tex/drawn.webp` |
+| `ink.js` | The anime look: two-tone shade, black lines round people (`line`, `plainFace`), drawn folds from `tex/drawn.webp`, the light on the edges of people (`TK_RIM`), gloss on helmet and vest (`TK_SHINE`, `TK_GLOSS`) and, in the two arenas, a bright court with dim stands |
 | `build.js` | Proportions of the drawn bodies, one set for men and one for women (`buildOf`) |
 | `models/`, `tex/`, `*_head.webp`, `cloth*.webp`, `club/` | Generated meshes and pictures for `draw.js` and `arena.js`. Do not edit by hand |
 | `career.js`, `made.js`, `heads/` | The career from white belt on, and the player’s own athlete: heads, hair, skin colours |

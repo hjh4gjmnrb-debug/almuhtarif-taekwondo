@@ -71,7 +71,7 @@ function portraits(R, kit) {
   return { tex: rt.texture, cols, rows: rowsN };
 }
 function crowd(shots, seats) { // seats: [x, y, z, yaw]
-  const geo = new THREE.PlaneGeometry(1, 1.5).translate(0, .67, 0), cell = []; const m = new THREE.MeshBasicMaterial({ map: shots.tex, alphaTest: .45, color: '#c9ccd4' });
+  const geo = new THREE.PlaneGeometry(1, 1.5).translate(0, .67, 0), cell = []; const m = new THREE.MeshBasicMaterial({ map: shots.tex, alphaTest: .45, color: '#7e8298' });
   const o = instanced(geo, m, seats, s => { cell.push(rnd(shots.cols) | 0, rnd() < .3 ? 2 : rnd(2) | 0, rnd(6.28)); return [V3(s[0], s[1], s[2]), s[3], V3(1, 1, 1)]; }); geo.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(cell), 3));
   m.onBeforeCompile = s => { s.uniforms.time = TIME; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 cell; uniform float time;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (vec2(cell.x, ${shots.rows - 1}. - cell.y) + uv) / vec2(${shots.cols}., ${shots.rows}.);`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += cell.y > 1.5 ? .07 * abs(sin(time * 5. + cell.z)) : .012 * sin(time * 1.3 + cell.z);'); }; m.customProgramCacheKey = () => 'crowd'; return o;
 }

@@ -27,7 +27,7 @@ const KG = {
 const ageOf = o => new Date().getFullYear() - o.born; // the season counts the year of birth, not the birthday
 export function division(o) { const a = ageOf(o), n = a <= 8 ? 'Peewee' : a <= 11 ? 'Children' : a <= 14 ? 'Cadet' : a <= 17 ? 'Junior' : 'Senior', l = KG[n][o.sex] || KG[n].m, k = l.find(x => o.kg <= x); return { name: n, kg: k || l.at(-1), text: k ? `−${k} kg` : `+${l.at(-1)} kg` }; }
 const group = (o, belt) => { const a = ageOf(o); return a <= 6 ? '4 to 6 years' : a <= 15 ? `7 to 15, ${belt >= 7 ? 'advanced' : 'beginners'}` : '16 and older'; };
-const COACH = { hameed: 'Grandmaster Abdulhameed', raheem: 'Sabumnim Abdulrahim', ebrahim: 'Sabumnim Ebrahim', mohammed: 'Mohammed Abdulhameed', ahmed: 'Ahmed Moosa' };
+const COACH = { hameed: 'Grandmaster Abdulhameed', raheem: 'Sabumnim Abdulraheem', ebrahim: 'Sabumnim Ebrahim', mohammed: 'Mohammed Abdulhameed', ahmed: 'Ahmed Moosa' };
 
 /* ---------- belts, days and exercises ---------- */
 export const NAMES = { naeryo: 'Naeryo', apchagi: 'Ap Chagi', dollyo: 'Dollyo', dollyoF: 'Dollyo', dollyoHead: 'Dollyo head', cut: 'Push', dwichagi: 'Dwi Chagi', huryeo: 'Hoechuk', bakkeso: 'Bakkeso', jireugi: 'Punch', cancel: 'Cancel' };

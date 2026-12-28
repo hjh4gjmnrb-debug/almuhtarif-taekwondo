@@ -4,7 +4,7 @@ import * as THREE from './three.module.min.js';
 import { ART } from './fighter.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 export const SEAT = [V3(5.69, 0, -2.04), V3(5.69, 0, 2.04)];
-export const COACHES = [{ id: 'hameed', name: 'Grandmaster Abdulhameed' }, { id: 'raheem', name: 'Sabumnim Abdulrahim' }, { id: 'ebrahim', name: 'Sabumnim Ebrahim' }];
+export const COACHES = [{ id: 'hameed', name: 'Grandmaster Abdulhameed' }, { id: 'raheem', name: 'Sabumnim Abdulraheem' }, { id: 'ebrahim', name: 'Sabumnim Ebrahim' }];
 const IN = SEAT.map(s => s.clone().negate().normalize()), OUT = IN.map((n, i) => V3(i ? n.z : -n.z, 0, i ? -n.x : n.x));
 export const spot = (i, d, o = 0) => SEAT[i].clone().addScaledVector(IN[i], d).addScaledVector(OUT[i], o);
 export const SIDE = 1.85, REST = [0, 1].map(i => spot(i, -.1, SIDE)); // the athlete's own chair: off the contest area, next to the coach box on its outer side

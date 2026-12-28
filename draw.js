@@ -174,6 +174,7 @@ export function buildPicture(canvas) {
     delete files[id]; inverse[id] = ALL.map(b => new THREE.Matrix4().makeTranslation(...J[id][b].map(v => -v))); return shapes[id] = out;
   }
   const unzip = async u => new Uint8Array(await new Response((await fetch(u)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  R.body = id => { const parts = shape(id); return parts && { parts, joints: J[id] }; }; // a body at rest: its parts and joints; nothing while it still loads
   R.model = (id, joints, bytes) => { J[id] = joints; files[id] = bytes; for (const k in shapes[id]) shapes[id][k].dispose(); delete shapes[id]; for (const [g, b] of people) if (b.id == id) leave(g); };
   // the people who are needed first; everybody else follows while the menu is already open
   R.load = async (first, tick) => {

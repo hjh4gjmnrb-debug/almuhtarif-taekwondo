@@ -15,7 +15,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | `screen.js` | Keeps the page sideways: turns it by 90 degrees on a phone held upright, loading bar, sizes for the menus (`--H`, `--m`, `--y`) |
 | `look.css` | The look of the menus, the scoreboard and the strike buttons, on top of `style.css` |
 | `menus.js`, `m_*.webp` | The four menu cards, name cards for athletes and coaches, details, tips. The card pictures are still lifes made in Blender, without people |
-| `ph_*.webp` | Faces beside the names of athletes and coaches: drawn portraits their owners gave for the game (athletes) and renders of the 3D models (coaches) |
+| `ph_*.webp` | Faces beside the names of athletes and coaches: drawn portraits given for the game |
 | `draw.js` | The renderer: skin, cloth, hair and floor surfaces, light, shadow, the bodies’ meshes. `R.problems` lists what could not be drawn |
 | `models/`, `tex/`, `*_head.webp`, `cloth*.webp`, `club/` | Generated meshes and pictures for `draw.js` and `arena.js`. Do not edit by hand |
 | `career.js`, `made.js`, `heads/` | The career from white belt on, and the player’s own athlete: heads, hair, skin colours |
@@ -33,6 +33,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 | `rules.js` | World Taekwondo rounds, points, fouls |
 | `net.js` | Rooms with a 5-digit number: public MQTT relays, then a direct WebRTC line |
 | `cup.js`, `cupgame.js` | Online tournament: the draw and shared state (`cup.js`), waiting room, bracket, watching and podium (`cupgame.js`) |
+| `medals.js`, `club/medal*.webp` | The club’s medal in gold, silver and bronze on a red ribbon, for the podium |
 | `port_*.webp`, `k_*.webp` | Small heads on the scoreboard and the strike buttons: pictures of the game's own 3D models, not photos. Make them again if a likeness changes |
 | `sound.js`, `samples.js` | Sounds: music in the menus and between rounds, only the crowd while a round is on |
 | `music.mp3`, `crowd.mp3`, `cheer*.mp3` | Longer sounds. `SOUNDS.md` lists their sources; add only original or public domain sound |
@@ -58,7 +59,7 @@ A 3D taekwondo sparring game for a club, played in the browser, mostly on iPhone
 - The host's phone decides positions, hits and score. The guest only predicts its own athlete. Keep new scenes and messages working on both.
 - Keep it light enough for an iPhone. The picture is drawn as sharp as the screen allows, up to 4K, and `pace()` in `game.js` lowers that when a device is slow.
 - People walk facing the way they go (`steerOn` and `runWalk` in `game.js`); do not slide them sideways over long ways.
-- Playable athletes: Ahmed Moosa (-87 kg), Mohammed Abdulhameed (-58 kg) and Mohammed Alhooti (-74 kg, 187 cm), who agreed to be in the game. Two share a first name, so always show full names. Weight sets size, power and speed. Coaches to choose from, not playable: Grandmaster Abdulhameed, Sabumnim Abdulrahim, Sabumnim Ebrahim, always in this order. Against the computer the player also picks the opponent and the opponent's coach; online each player picks their own. The venue is picked on the same screen; online only the room's creator picks it. The same athlete may stand on both sides.
+- Playable athletes: Ahmed Moosa (-87 kg), Mohammed Abdulhameed (-58 kg) and Mohammed Alhooti (-74 kg, 187 cm), who agreed to be in the game. Two share a first name, so always show full names. Weight sets size, power and speed. Coaches to choose from, not playable: Grandmaster Abdulhameed, Sabumnim Abdulraheem, Sabumnim Ebrahim, always in this order. Against the computer the player also picks the opponent and the opponent's coach; online each player picks their own. The venue is picked on the same screen; online only the room's creator picks it. The same athlete may stand on both sides.
 - No chairs on the mat. The coach boxes stand about 1 m outside the contest line. Each athlete's chair is next to the coach box on its outer side, and the coach comes round to talk. No club logo on the protectors. In a fight athletes wear white and grey foot sensors and open-finger gloves without a brand name; shin and forearm guards are under the uniform and not drawn. The uniform is plain and loose with a black V collar, the club logo on the wearer’s left chest and BRN on the back below the belt. The referee wears white shoes. The three coaches wear the club jacket (no sports brand marks). Ahmed Moosa's glasses come off before the head guard and wait on the chair during the fight.
 - The game is closed with a password at the coach's request, also for room and tournament links. Never write the password in this repository or in a commit message. `lock.js` holds a random `SALT` and `CHECK`, the SHA-256 of the PBKDF2 key (SHA-256, 600000 rounds, 32 bytes) of the password; to change the password make both again. A device that got in stays in until `CHECK` changes. For scripted checks put the key in `localStorage['tkd-key']`.
 - Treat this repository as public, although it is private now. Do not add photos, personal details, passwords or keys. Do not add anyone's face or name without their consent.

@@ -123,7 +123,9 @@ export function buildPicture(canvas) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), draw = R.render.bind(R), problems = R.problems = [], loader = new THREE.TextureLoader(), waiting = new Set();
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .9; R.focus = [0, 1, 0]; R.looks = {}; R.plain = false;
   const wait = p => { waiting.add(p); p.finally(() => waiting.delete(p)); return p; };
-  const pic = (n, srgb = true) => PICS[n] ??= (() => { let ok; wait(new Promise(r => ok = r)); const t = loader.load(`tex/${n}.webp`, () => { R.initTexture(t); ok(); }, undefined, () => { problems.push('no picture ' + n); ok(); }); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
+  // one plain point stands in for a picture that is still on its way: skin for skin, nothing for hair
+  const POINTS = {}, point = c => POINTS[c] ??= (() => { const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 1; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return e; })();
+  const pic = (n, srgb = true) => PICS[n] ??= (() => { let ok; wait(new Promise(r => ok = r)); const t = loader.load(`tex/${n}.webp`, () => { t.dispose(); t.needsUpdate = true; R.initTexture(t); ok(); }, undefined, () => { problems.push('no picture ' + n); ok(); }); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.image = point(!srgb ? '#8080ff' : /_(hair|beard)$/.test(n) ? '#0000' : /_[bc]$/.test(n) ? '#93705a' : '#8c8c90'); t.needsUpdate = true; return t; })();
 
   /* ---- surfaces, by name */
   const mats = {}, WHO = /^(\w+?)_(head|skin|belt|hair\d|beard\d)$/;
@@ -176,8 +178,8 @@ export function buildPicture(canvas) {
   // the people who are needed first; everybody else follows while the menu is already open
   R.load = async (first, tick) => {
     list = await (await fetch('models/J.json')).json(); const get = async id => { const b = await unzip(`models/${id}.bin`); if (!J[id]) { J[id] = list[id]; files[id] = b; } tick?.(); }, env = fetch('tex/env.bin').then(r => r.arrayBuffer()).then(b => { const t = new THREE.DataTexture(new Uint16Array(b), 256, 128, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const g = new THREE.PMREMGenerator(R); R.hall = g.fromEquirectangular(t).texture; g.dispose(); t.dispose(); tick?.(); });
-    await Promise.all([...first.map(get), env]); for (const id of first) { shape(id); for (const p of ['head', 'skin', 'hair0', 'belt']) if (shapes[id][p]) look(nameOf(id, p)); } for (const n of ['cloth', 'ref_cloth', 'vest_blue', 'vest_red', 'sock']) look(n);
-    await R.settled(); R.rest = (async () => { for (const id in list) if (!first.includes(id)) await get(id).catch(e => problems.push(id + ': ' + e.message)); })();
+    await Promise.all([...first.map(get), env]); const dressUp = id => { shape(id); for (const p in shapes[id]) look(nameOf(id, p)); }; first.forEach(dressUp); for (const n of ['cloth', 'ref_cloth', 'vest_blue', 'vest_red', 'sock']) look(n);
+    await R.settled(); R.rest = (async () => { for (const id in list) if (!first.includes(id)) await get(id).then(() => dressUp(id)).catch(e => problems.push(id + ': ' + e.message)); })();
   };
   R.settled = async () => { const till = performance.now() + 20000; while (waiting.size && performance.now() < till) await Promise.race([Promise.all(waiting), new Promise(r => setTimeout(r, 100))]); };
 

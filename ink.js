@@ -46,8 +46,8 @@ C.opaque_fragment = `
 #endif
 ` + C.opaque_fragment;
 
-// the black line: the same shape once more from inside, a little thicker; as wide on the screen as a pen stroke, thinner far away
+// the black line: the same shape once more from inside, a little thicker; as wide on the screen as a pen stroke, thinner far away and where `tkThin` says so
 export const line = new THREE.MeshBasicMaterial({ color: '#16131c', side: THREE.BackSide }); line.name = 'line';
 export const PEN = { value: .0022 };
-line.onBeforeCompile = s => { s.uniforms.tkPen = PEN; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float tkPen;').replace('#include <project_vertex>', `#include <project_vertex>
-  { float far = -mvPosition.z; mvPosition.xyz -= normalize(transformedNormal) * clamp(far * tkPen, 0.0012, 0.0085); gl_Position = projectionMatrix * mvPosition; }`); };
+line.onBeforeCompile = s => { s.uniforms.tkPen = PEN; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float tkPen;\nattribute float tkThin;').replace('#include <project_vertex>', `#include <project_vertex>
+  { float far = -mvPosition.z; mvPosition.xyz -= normalize(transformedNormal) * clamp(far * tkPen, 0.0012, 0.0085) * (1.0 - tkThin); gl_Position = projectionMatrix * mvPosition; }`); };

@@ -21,5 +21,5 @@ export function dressMenus({ $, remote, who, trainer, kilos, F, corner, show, ow
     below();
   };
   addEventListener('resize', () => setTimeout(() => remote.pick && remote.showPick(), 80));
-  for (const f of ['v_hall', 'v_fujairah', 'v_qatar', 'b_qatar']) new Image().src = f + '.webp'; // ready before they are asked for
+  for (const f of ['v_hall', 'v_fujairah', 'v_qatar', 'b_qatar']) new Image().src = f + '.webp'; // ready before anybody asks for them
 }

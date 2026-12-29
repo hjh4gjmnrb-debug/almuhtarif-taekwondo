@@ -7,7 +7,7 @@ import { reshape, buildOf } from './build.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'toeL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR', 'toeR'];
 const LAG = ['pelvis', 'thighL', 'thighR', 'shinL', 'shinR', 'farmL', 'farmR'], ALL = [...BONES, ...LAG]; // loose cloth follows the second list, a moment later
-const TRAINERS = /^(hameed|raheem|ebrahim)$/, PHOTO = /^(ahmed|mohammed|alhooti|noor|fatima)$/;
+const TRAINERS = /^(hameed|raheem|ebrahim)$/, PHOTO = /^(ahmed|mohammed|alhooti|saleh|noor|fatima)$/;
 
 /* ---------- what is added to the shaders ---------- */
 const MEN = 3, SEG = 8, N = MEN * SEG; // the three people nearest to the fight, each as eight rounded sticks
@@ -117,7 +117,7 @@ export function buildPicture(canvas) {
   const KEY = 'vec3(-0.66, 0.46, 0.60)', skin = m => touch(m, { TK_SKIN: '', TK_KEY: KEY }), cloth = (m, lift) => { m.side = THREE.DoubleSide; return touch(m, { TK_CLOTH: '', TK_KEY: KEY, ...(lift ? { TK_LIFT: lift.toFixed(3) } : {}) }); };
   const fine = (m, n, times, k) => { pic(n, false); touch(m, { TK_FINE: times.toFixed(1), TK_FINEK: k.toFixed(2) }, { fine: n }); }, bump = (m, n, k) => { m.normalMap = pic(n, false); m.normalScale.set(k, k); };
   // the shade of each kind of surface: warm on skin, violet on white cloth, also on a scarf. DRAWN: people whose head is the drawn portrait itself, with its own shades in it
-  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', SCARF = 'mix(vec3(0.66, 0.67, 0.84), ' + WARM + ', smoothstep(0.10, 0.18, diffuseColor.r - diffuseColor.b))', DRAWN = /^(ahmed|mohammed|alhooti|noor|fatima|hameed|raheem|ebrahim)$/;
+  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', SCARF = 'mix(vec3(0.66, 0.67, 0.84), ' + WARM + ', smoothstep(0.10, 0.18, diffuseColor.r - diffuseColor.b))', DRAWN = /^(ahmed|mohammed|alhooti|saleh|noor|fatima|hameed|raheem|ebrahim)$/;
   const look = R.look = n => mats[n] ??= (() => {
     const m = new THREE.MeshStandardMaterial({ name: n, metalness: 0, roughness: .7 }), k = WHO.exec(n);
     if (k) {

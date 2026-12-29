@@ -211,7 +211,7 @@ export function career(g) {
     } else if (m.seen && m.t >= m.mv.impact) { const q = m.seen.q; m.seen = null; struck(kickOf(m), q, m); }
   }
   function struck(id, q, m) {
-    const H = kitted, k = E.k, tired = blue.wind < 26, p = clamp((.55 + .45 * q) * (tired ? .45 : 1) * (.8 + S.ab.pow / 250)), at = aim(m.mv.zone); sound.hit(.35 + p * .65, tired, m.mv.zone == 'head'); if (at) R.hit(at, p);
+    const H = kitted, k = E.k, tired = blue.wind < 26, p = clamp((.55 + .45 * q) * (tired ? .45 : 1) * (.8 + S.ab.pow / 250)); sound.hit(.35 + p * .65, tired, m.mv.zone == 'head');
     if (k == 'bag') E.sv = (E.sv || 0) + 1.5 * p; if (k == 'shield' || k == 'combo') E.back = (E.back || 0) + (m.mv.push ? .34 : .2) * p; if (k == 'pads' || k == 'sudden' || k == 'exam') E.jolt = 1;
     if (!E.on || E.on == 2) return;
     if (k == 'bag' || k == 'shield') { if (!same(id, E.id)) return note(NAMES[E.id] + ' now'); if (tired) { E.tip = 'You kicked while out of breath. Wait a moment between the kicks.'; return note('Weak', 'Breathe first'); } note(Math.round(p * 100) + '%', any(['Power', 'Strong'])); hitIt(); if (E.n % 5 == 0) tellCoach(any(PRAISE)); }

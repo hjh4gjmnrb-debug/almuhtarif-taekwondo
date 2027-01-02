@@ -215,7 +215,9 @@ const BOUNCE = globalThis.BOUNCE ||= { on: 1 }, G = { mode: 'menu', match: null,
 new ResizeObserver(resize).observe($('stage'));
 
 /* ---------- referee flow ---------- */
-const say = (big, small = '', cls = '') => { tellFoe('say', big, small, cls); const e = $('call'); e.className = 'call show ' + cls; $('callBig').textContent = big; $('callSmall').textContent = small; clearTimeout(say.t); say.t = setTimeout(() => e.className = 'call', 1500); };
+const say = (big, small = '', cls = '') => { tellFoe('say', big, small, cls); const e = $('call'); e.className = 'call show ' + cls; $('callBig').textContent = big; $('callSmall').textContent = small; for (const i of [0, 1]) { const o = $('c' + i); if (cls == 'br'[1 - i]) o.className = ''; else line(o, big, small, cls); } clearTimeout(say.t); say.t = setTimeout(() => { e.className = 'call'; $('c0').className = $('c1').className = ''; }, 1700); };
+// one line of words under an athlete's name on the scoreboard. What the referee says to one athlete stands under that one only, everything else under both
+const line = (o, a, b, cls) => { const x = document.createElement('b'), y = document.createElement('small'); x.textContent = a; y.textContent = b; o.replaceChildren(x, y); o.className = ''; void o.offsetWidth; o.className = 'on ' + cls; };
 const after = (s, f) => G.queue.push({ t: s, f });
 const refDo = (p, t = 1) => { ref.hold = p; G.refT = t; };
 const refSide = () => { const d = red.pos.clone().sub(blue.pos), face = ref.fwd; return V3(face.z, 0, -face.x).dot(d) > 0; }; // is red on the referee's left?
@@ -314,12 +316,13 @@ function judge(att, def) {
   // pushed off balance without a valid point: falling is a penalty for the one who falls
   const slip = () => { if (onOneLeg && mv.push && rnd() < .07) { def.fallDown(f, () => def.getUp()); foul(o, 'fall'); } };
   if (mv.push) { att.opens = G.now + 1.3; } // the push opens the fight: the arms are busy, the head is open unless it is being covered
-  if (guarded || away) { sound.hit(.35, true); M.touch(s); pop(o, clash ? 'Both pushed' : away ? 'Turned away' : z == 'head' ? 'Head blocked' : 'Body blocked', ''); slip(); return; }
-  const force = ok => Math.round(ok ? 24 + 62 * clamp((pow * att.w.power ** .5 / 1.35 - .5) / .6) + rnd(12) : 5 + rnd(16));
+  // the power the protector reads: the kick, the athlete's weight, how clean it arrived, and above all how much breath is left. Under 20 it does not count
+  const power = 52 * mv.pow * att.w.m ** .5 * (.35 + .65 * Math.sqrt(att.wind / 100)) * (.75 + .25 * q) * (m.light ? TIRED.light : 1) * rnd(.95, 1.05), force = ok => Math.round(ok ? Math.max(20, power) : Math.max(4, Math.min(18, power * .4)));
+  if (guarded || away) { sound.hit(.35, true); M.touch(s); reading(s, z, -force(0)); pop(o, clash ? 'Both pushed' : away ? 'Turned away' : z == 'head' ? 'Head blocked' : 'Body blocked', ''); slip(); return; }
   // a punch rarely counts: a step or two in, then straight and strong; never from chest to chest, and not one of a flurry
   const flurry = !mv.k && G.now - (att.punched ?? -9) < 2.5; if (!mv.k) att.punched = G.now;
   if (!mv.k && (flurry || q < .5 || att.tired > .5 || m.gap0 < 1.05 || !m.run)) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'Touch', 'Not enough power'); return; }
-  if (weak) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'Touch', 'Not enough power'); return; } // only the edge of the foot
+  if (weak || m.light) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'Touch', m.light ? 'Out of breath: no power' : 'Not enough power'); return; } // only the edge of the foot, or no breath left behind it
   sound.hit(Math.min(1, .55 + pow * .4), false, z == 'head'); sound.beep(); sound.cheer(z == 'head' || mv.turn ? 1 : 0); if (z == 'head' || mv.turn) { G.slow = .42; G.shake = .5; }
   def.stun = z == 'head' ? .4 : .2; if (def.move) def.interrupt(); def.cover = { z, t: .8 }; if (!mv.push) { def.bare = -9; def.safe = G.now + 8; } else def.safe = Math.max(def.safe, G.now + 1.2); // the arms go up to where it hurt, and the defence closes
   M.point(s, mv.pts, mv.turn); reading(s, z, force(1)); pop(s, '+' + mv.pts, mv.name); hud();
@@ -571,16 +574,18 @@ function labStep(dt) {
 const fmt = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 // a scoring hit: a quick ring of light on the protector
 const ring = new THREE.Mesh(new THREE.RingGeometry(.055, .085, 36), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); ring.visible = false; ring.renderOrder = 5; scene.add(ring);
-function reading(side, zone, n) { tellFoe('hit', side, zone, n); if (n <= 0) return; const a = F[1 - side].a; ring.position.copy(zone == 'head' ? a.headPoint() : a.trunkPoint(.35)); ring.material.color.set(side ? '#ff6a5c' : '#6aa5ff'); ring.life = 1; }
+// how hard the last kick was, under the name of the one who kicked. `n` below zero: it did not count
+function reading(side, zone, n) {
+  tellFoe('hit', side, zone, n); const p = Math.abs(n), e = $('pw' + side); e.querySelector('b').textContent = p; e.querySelector('i').style.width = Math.min(100, p * 1.2) + '%'; e.className = ''; void e.offsetWidth; e.className = 'pw on ' + (p < 20 ? 'lo' : p < 45 ? 'md' : 'hi'); if (n <= 0) return; const a = F[1 - side].a; ring.position.copy(zone == 'head' ? a.headPoint() : a.trunkPoint(.35)); ring.material.color.set(side ? '#ff6a5c' : '#6aa5ff'); ring.life = 1; }
 function glow(dt) { if (!(ring.life > 0)) { ring.visible = false; return; } ring.life -= dt * 3.2; const k = 1 - Math.max(0, ring.life); ring.visible = true; ring.quaternion.copy(cam.quaternion); ring.scale.setScalar(1 + 4.5 * k); ring.material.opacity = .95 * (1 - k); }
 function hud() {
   const m = G.match; if (!m) return;
   for (const i of [0, 1]) {
     const sc = $('s' + i); if (+sc.textContent != m.score[i]) { const more = m.score[i] > +sc.textContent; sc.textContent = m.score[i]; sc.classList.remove('up'); if (more) { void sc.offsetWidth; sc.classList.add('up'); } } $('g' + i).innerHTML = [0, 1, 2, 3, 4].map(k => `<i class="${k < m.gj[i] ? 'on' : ''}"></i>`).join(''); $('g' + i).classList.toggle('hot', m.gj[i] >= 4); $('w' + i).innerHTML = [0, 1].map(k => `<i class="${k < m.won[i] ? 'on' : ''}"></i>`).join('');
     
-  } $('rnd').textContent = m.round;
+  } $('rnd').textContent = m.round; if (m.clock >= m.roundSecs && !m.log.length) for (const i of [0, 1]) { const e = $('pw' + i); e.className = 'pw'; e.querySelector('b').textContent = '0'; e.querySelector('i').style.width = '0'; }
 }
-function pop(side, a, b) { tellFoe('pop', side, a, b); const e = $('pop' + side); e.innerHTML = ''; const x = document.createElement('b'), y = document.createElement('span'); x.textContent = a; y.textContent = b; e.append(x, y); e.classList.toggle('txt', a.length > 4); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+function pop(side, a, b) { tellFoe('pop', side, a, b); line($('m' + side), a, b, 'pnt'); clearTimeout(pop[side]); pop[side] = setTimeout(() => $('m' + side).className = '', 1700); const e = $('pop' + side); e.innerHTML = ''; const x = document.createElement('b'), y = document.createElement('span'); x.textContent = a; y.textContent = b; e.append(x, y); e.classList.toggle('txt', a.length > 4); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function show(id) { for (const p of document.querySelectorAll('.panel')) p.hidden = p.id != id; document.body.dataset.mode = G.mode; document.body.dataset.panel = id || ''; $('pad').inert = G.mode != 'fight' && G.mode != 'train'; }
 const legOf = (f, mv) => (mv.k == 'F') === f.a.sgn > 0 ? 'L' : 'R';
 const openTo = (me, foe) => me.a.sgn !== foe.a.sgn; // one stands with the left foot in front, the other with the right

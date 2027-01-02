@@ -16,7 +16,7 @@ export function tour(g) {
   const A = {
     get on() { return !!T.bout?.off || !!pod; }, get state() { return S; },
     open() { if (S) { g.idle(); A.show(); } else A.pick(); },
-    pick() { g.remote.pick = { cup: 1, tour: 1, make: 1, step: 'me', side: 0, me: cfg.me, coach: cfg.coach, foe: cfg.op, foeCoach: cfg.opCoach, ok: false }; $('name').value = ''; g.menu.idle(); g.sound.unlock(); g.remote.showPick(); g.show('pick'); },
+    pick() { g.remote.pick = { cup: 1, tour: 1, make: 1, step: 'me', side: 0, me: cfg.me, coach: cfg.coach, foe: cfg.op, foeCoach: cfg.opCoach, ok: false, none: 1 }; $('name').value = ''; g.menu.idle(); g.sound.unlock(); g.remote.showPick(); g.show('pick'); },
     begin(ev) { // everybody of the same division, in a new draw; ev: a tournament of the career
       const me = ev ? { cm: ev.me.cm, kg: ev.kg, sex: ev.me.sex } : { cm: g.who(cfg.me).cm || 178, kg: g.who(cfg.me).kg, sex: 'm' }, co = g.coaches.filter(c => c.id != cfg.coach); g.idle();
       const P = Array.from({ length: 16 }, (_, i) => i ? { id: 'p' + (i + 1), n: 'Athlete ' + (i + 1), o: rival(i, me), k: co[i % co.length].id, s: rnd() } : { id: 'p1', n: 'YOU', ...(ev ? { mine: 1 } : { c: cfg.me }), k: cfg.coach, s: 1 });
@@ -29,7 +29,7 @@ export function tour(g) {
       $('tourTree').replaceChildren(by('r', 0), by('q', 0), by('s', 0), el('div', { className: 'cl fin' }, el('h3', { textContent: 'FINAL' }), card(S.M[14])), by('s', 1), by('q', 1), by('r', 1));
       $('tourT').textContent = all ? 'Final result' : S.n || 'Tournament draw'; $('tourI').textContent = `${S.div || `−${S.kg} kg`} · 16 athletes`; const top = all ? places(S.M).indexOf(S.me) : -1, at = lost && S.M.find(x => x.w && x.w !== S.me && (x.a === S.me || x.b === S.me));
       $('tourMsg').textContent = m ? `Next: ${STAGE[m.id[0]]}, YOU against ${who(m.a === S.me ? m.b : m.a).n}` : top == 0 ? 'You won the tournament!' : top > 0 ? `You finished ${['', 'second', 'third', 'third'][top]}.` : `You went out in the ${STAGE[at.id[0]].toLowerCase()}. ${who(S.M[14].w).n} won.`;
-      $('tourGo').textContent = m ? 'Start match' : top >= 0 ? 'Podium' : 'New tournament'; $('tourNew').hidden = !(m && S.M.some(x => x.w)) && !(top >= 0); $('tourGo').textContent = m || top >= 0 || !S.ev ? $('tourGo').textContent : 'My career'; $('tour').className = 'panel'; g.show('tour');
+      $('tourGo').textContent = m ? 'Start match' : top >= 0 ? 'Podium' : 'New tournament'; $('tourNew').hidden = !(m && (!S.ev || S.M.some(x => x.w))) && !(top >= 0); $('tourNew').textContent = S.ev ? 'New draw' : S.M.some(x => x.w) ? 'New tournament' : 'Change athlete'; $('tourGo').textContent = m || top >= 0 || !S.ev ? $('tourGo').textContent : 'My career'; $('tour').className = 'panel'; g.show('tour');
     },
     go() { if (pod) return A.close(); const m = next(); if (m) return A.enter(m); if (places(S.M).includes(S.me)) A.podium(); else if (S.ev) A.close(); else { S = null; save(); A.pick(); } },
     close() { const ev = S?.ev; S = null; pod = 0; save(); if (ev) g.life().home(); else g.menu(); }, // after the podium

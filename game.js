@@ -76,7 +76,7 @@ class Fighter {
     if (this.ch == id) return; R.need([id]); this.w = build(who(id)?.kg || 70); const o = this.a, { sgn, heading } = o; this.ch = id; this.a = new Athlete(o.scene, { kit: this.side ? 'red' : 'blue', ch: id }); Object.assign(this.a, { sgn, heading }); o.dispose();
   }
   reset(x, z, head) { this.goto = this.way = this.face = this.steer = this.gait = null; this.turn = 0;
-    this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.punched = -9; this.next = null; this.more = []; this.sw = 0; this.cool = 0; this.scoop = this.dropOn = this.dropT = this.lowAt = this.fell = this.fooled = this.shoved = this.booted = -99; this.arm = { F: { w: 0 }, B: { w: 0 } }; this.av = this.fw = this.cling = this.raw = this.dbl = 0; this.most = 1; this.bare = this.caught = this.safe = this.opens = this.moved = -9; this.up = 0; this.upz = null; this.gasp = false; this.blend = 0; this.down = false; this.feet = null; this.plant();
+    this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.punched = -9; this.next = null; this.more = []; this.sw = 0; this.cool = 0; this.scoop = this.dropOn = this.dropT = this.lowAt = this.fell = this.fooled = this.shoved = this.booted = -99; this.arm = { F: { w: 0 }, B: { w: 0 } }; this.av = this.fw = this.cling = this.raw = 0; this.most = 1; this.bare = this.caught = this.safe = this.opens = this.moved = -9; this.up = 0; this.upz = null; this.gasp = false; this.blend = 0; this.down = false; this.feet = null; this.plant();
   }
   plant() { const P = this.base; this.feet = {}; for (const c of ['F', 'B']) { const q = this.toWorld(P[c + 'x'], P[c + 'z']); this.feet[c] = { x: q.x, z: q.z, yaw: P[c + 'yaw'] * this.a.sgn * D + this.head, t: 1, heel: P[c + 'heel'], y: 0 }; } }
   toWorld(x, z) { x *= this.a.sgn * this.a.S; z *= this.a.S; const s = Math.sin(this.head), c = Math.cos(this.head); return V3(this.pos.x + x * c + z * s, 0, this.pos.z - x * s + z * c); }
@@ -262,7 +262,7 @@ function enter(then) { // up from the chair, round the box and onto the mat
   after(near.some(x => x) ? 1.65 : .01, () => { say('Chung! Hong!', 'To your places'); refDo(POSE.refCall, .7, POSE.refCall2, 1.1); F.forEach((f, i) => walk(f, [...(f.pos.clone().sub(spot(i, 0)).dot(spot(i, 1).sub(spot(i, 0))) < .3 ? fromChair(i) : []), mark(i)], null)); when(() => F.every(f => f.pos.x < 1.6), () => { if (G.shot != 'out') return; G.shot = null; tellFoe('cut'); }, 11); when(there, () => { relaxed(false); G.shot = null; tellFoe('cut'); then(); }, 13); });
 }
 function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), d: .2, hold: .25 }, { p: full(POSE.bow), d: .45, hold: .3 }, { p: full(POSE.stand), d: .4 }, { p: { ...STANCE }, d: .35 }])); say('Charyeot', 'Attention'); refDo(POSE.refAtt, .55, POSE.refBow, .8); after(.55, () => say('Kyeong-rye', 'Bow')); after(1.95, startRound); }
-function place() { G.clinch = G.tangle = G.hook = null; F.forEach(f => { f.goto = f.way = f.face = null; }); G.grip = G.part = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
+function place() { G.clinch = G.tangle = G.hook = G.debt = null; F.forEach(f => { f.goto = f.way = f.face = null; }); G.grip = G.part = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
 function startRound() { G.phase = 'pre'; dress('match'); say('Joon-bi', `Round ${G.match.round}`); refDo(POSE.refEar, .35, POSE.refReady, .75, POSE.refWide, .4); after(1.25, () => { say('Shi-jak!', 'Start', 'go'); refDo(POSE.refGo, .55); sound.voice('go'); live(); }); }
 function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => { f.av = f.cling = 0; f.moved = G.now; }); }
 function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.refOut = false; F.forEach(f => { f.next = null; f.more = []; f.sw = f.dash = 0; f.tell = f.cover = null; f.wish = { f: 0, s: 0 }; }); G.refFace = null; refDo(POSE.refEar, .16, POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
@@ -353,7 +353,7 @@ function judge(att, def) {
   if (weak || m.light) { sound.hit(.4); M.touch(s); reading(s, z, -force(0)); pop(s, 'Touch', m.light ? 'Out of breath: no power' : 'Not enough power'); return; } // only the edge of the foot, or no breath left behind it
   sound.hit(Math.min(1, .55 + pow * .4), false, z == 'head'); sound.beep(); sound.cheer(z == 'head' || mv.turn ? 1 : 0); if (z == 'head' || mv.turn) { G.slow = .42; G.shake = .5; }
   def.stun = z == 'head' ? .4 : .2; if (def.move) def.interrupt(); def.cover = { z, t: .8 }; if (!mv.push) { def.bare = -9; def.safe = G.now + 8; } else def.safe = Math.max(def.safe, G.now + 1.2); // the arms go up to where it hurt, and the defence closes
-  M.point(s, mv.pts, mv.turn); reading(s, mv.k ? z : 'punch', force(1)); pop(s, '+' + mv.pts, mv.name); hud();
+  m.won = 1; M.point(s, mv.pts, mv.turn); reading(s, mv.k ? z : 'punch', force(1)); pop(s, '+' + mv.pts, mv.name); hud();
   if (checkEnd()) return;
   const kd = z == 'head' ? (KNOCK[m.id] || 0) * q * heft : 0;
   if (rnd() < kd) knockDown(def, f);
@@ -364,7 +364,7 @@ function knockDown(def, dir) { // Art. 17-18: the count always reaches eight
   const o = def.side; G.phase = 'count'; G.kd[o]++; const ko = rnd() < .06 + .22 * (G.kd[o] - 1); refDo(POSE.refEar, .16, POSE.refStop, .8); G.refFace = o; sound.voice('stop'); say('Kal-yeo', 'Knock-down');
   def.fallDown(dir, () => { def.pose = { ...def.pose }; def.play([{ p: full(POSE.lie), d: .1, hold: 1e6 }]); });
   const num = ['Hana', 'Dul', 'Set', 'Net', 'Daseot', 'Yeoseot', 'Ilgop', 'Yeodeol', 'Ahop', 'Yeol']; num.slice(0, ko ? 10 : 8).forEach((w, i) => after(1.1 + i * .85, () => { say(w, String(i + 1), 'count'); refDo({ ...POSE.refCount, pt: 10 * Math.min(5, i + 1) + Math.max(0, i - 4) }, .85); sound.tick(); }));
-  if (!ko) { after(2.6, () => def.getUp()); after(1.1 + 8 * .85, () => { G.refFace = null; def.stun = 0; toMarks(); goOn(); }); } else after(1.1 + 10 * .85, () => { G.match.rsc(1 - o); checkEnd(); });
+  if (!ko) { after(2.6, () => def.getUp()); after(1.1 + 8 * .85, () => { G.refFace = null; def.stun = 0; if (G.debt != null) { const s = G.debt; G.debt = null; foul(s, 'fall', true); } else { toMarks(); goOn(); } }); } else after(1.1 + 10 * .85, () => { G.match.rsc(1 - o); checkEnd(); });
 }
 
 // Holding on while the other one backs away: the two only come apart, without a word, and the fight goes on. Whoever does it again and again gets a penalty, from the RULES.holds-th time, and there is only one of these in a whole match
@@ -413,9 +413,11 @@ function holdLegs(dt) {
 }
 
 /* ---------- double kick: after a bakkeso, whether it landed or not, the leg sometimes stays on the opponent's shoulder. Then he jumps off the other leg and kicks with it ---------- */
-const HOOK = { odds: .15, from: .12, end: 1.35, gap: .78, open: .5 };
+// The button does nothing before the leg hangs there. The coach's numbers of 2 January 2027: after a bakkeso that scored it lands 3 times in 10, after one that did not 7 in 10, whatever the opponent does with the arms.
+// In every case the one who kicks falls afterwards, and that is a penalty
+const HOOK = { odds: .15, from: .12, end: 1.35, gap: .78, again: .3, first: .7, fall: .14 };
 function shoulder(me) { // the leg is caught
-  const o = F[1 - me.side]; G.clinch = null; G.part = 0; G.hook = { t: 0, side: me.side, ph: rnd(6), auto: me.dbl > G.now, plan: null }; me.move = null; F.forEach(f => { f.tell = f.cover = null; if (f !== me || f.next?.id != 'double') f.next = null; f.more = []; f.vel.set(0, 0, 0); f.stun = 0; f.moved = G.now; });
+  const o = F[1 - me.side]; G.clinch = null; G.part = 0; G.hook = { t: 0, side: me.side, ph: rnd(6), won: !!me.move?.won, plan: null }; me.move = null; F.forEach(f => { f.tell = f.cover = f.next = null; f.more = []; f.vel.set(0, 0, 0); f.stun = 0; f.moved = G.now; });
   me.play([{ p: full(POSE.hook), d: .15, hold: 1e6 }]); o.play([{ p: full(POSE.hooked), d: .18, hold: 1e6 }]); pop(me.side, 'Leg on the shoulder', 'Double kick!');
 }
 const hookFor = f => G.phase == 'fight' && G.hook?.side === f.side && G.hook.t > HOOK.from - .1 && 64;
@@ -424,10 +426,13 @@ function holdHook(dt) {
   c.t += dt; const d = b.pos.clone().sub(a.pos).setY(0), l = d.length() || .01, e = (HOOK.gap * (a.a.R + b.a.R) / 2 - l) * Math.min(1, dt * 9) / 2, h = Math.max(0, Math.sin(c.t * 13 + c.ph)), P = a.script.steps[0].p; d.multiplyScalar(1 / l); a.pos.addScaledVector(d, -e); b.pos.addScaledVector(d, e); F.forEach(f => f.moved = G.now);
   P.Fy = h * .03; P.Fheel = POSE.hook.Fheel + h * 14; P.py = POSE.hook.py + h * .018; P.clz = POSE.hook.clz + Math.sin(c.t * 6) * 4; // small hops on the standing leg
   const at = () => b.a.p.neck.clone().addScaledVector(V3(d.z, 0, -d.x), -a.a.sgn * .17 * b.a.S).addScaledVector(d, .13).add(V3(0, .08, 0)); a.a.aimAt = at();
-  const cpu = a === red ? !net.on : G.auto; if (cpu) c.plan ??= rnd() < [.4, .65, .85][level()] ? rnd(.3, .8) : 9; const go = c.t > HOOK.from && (c.auto || a.next?.id == 'double' || cpu && c.t > c.plan);
-  if (go) { const kn = a.next?.kn || 0; G.hook = null; a.kn = kn; a.next = null; a.more = []; a.dbl = 0; a.combo = a.seq = a.most = 1; a.led = false; a.wasBusy = 1; b.play([{ p: full(POSE.hooked), d: .1, hold: .25 }, { p: { ...STANCE }, d: .3 }]); a.raised('double', a.drop(doubleKick), b, at, { close: 1, loose: HOOK.open }); reactCover(a, b); return; }
+  const cpu = a === red ? !net.on : G.auto; if (cpu) c.plan ??= rnd() < [.4, .65, .85][level()] * (c.won ? .4 : 1) ? rnd(.3, .8) : 9; const go = c.t > HOOK.from && (a.next?.id == 'double' || cpu && c.t > c.plan);
+  if (go) { const kn = a.next?.kn || 0; G.hook = null; a.kn = kn; a.next = null; a.more = []; a.combo = a.seq = a.most = 1; a.led = false; a.wasBusy = 1; b.play([{ p: full(POSE.hooked), d: .1, hold: .25 }, { p: { ...STANCE }, d: .3 }]); const lands = rnd() < (c.won ? HOOK.again : HOOK.first); b.guard = 0; b.cover = lands ? null : { z: 'head', t: doubleKick.impact + .3 }; a.raised('double', doubleKick, b, at, { close: 1, paid: lands, fit: lands }); return; }
   if (c.t > HOOK.end) { G.hook = null; a.a.aimAt = null; F.forEach(f => f.hopBack(F[1 - f.side], 1.35 * f.a.R)); }
 }
+
+// after the double kick nobody stays on the feet: a fall, and the penalty for it. While the referee counts for the other one it waits until he has finished
+function tumble(a) { a.fallDown(a.fwd.multiplyScalar(-1), () => a.getUp()); if (G.phase == 'fight') foul(a.side, 'fall'); else if (G.phase == 'count') G.debt = a.side; }
 
 /* ---------- computer opponent ---------- */
 const LV = [{ think: [1.6, 3.2], see: .30, dodge: .30, block: .3, zone: .62, counter: .06, cancel: .10, acc: .45, rush: .45, combo: .10, trade: .10, cover: .55, spin: .12, stop: .12 }, { think: [1.5, 3.1], see: .15, dodge: .36, block: .42, zone: .8, counter: .10, cancel: .2, acc: .75, rush: .52, combo: .20, trade: .16, cover: .78, spin: .3, stop: .32 }, { think: [1.35, 2.8], see: .10, dodge: .38, block: .44, zone: .9, counter: .2, cancel: .42, acc: 1, rush: .6, combo: .30, trade: .24, cover: .9, spin: .55, stop: .6 }];
@@ -486,7 +491,7 @@ function lift(me) { // lifting the leg again and again without kicking is penali
 }
 const isLate = () => !!G.match && G.match.clock <= SCOOP.late, mayScoop = f => G.now - f.scoop > (isLate() ? SCOOP.soon : SCOOP.calm); // the end of the round; the computer may do a shovel again
 const dropFor = (me, foe) => G.phase == 'fight' && foe.scoop > 0 && (me.dropOn === foe.scoop ? me.drops < 2 && G.now - me.dropT < SCOOP.drop : G.now - foe.scoop > .3 && G.now - foe.scoop < SCOOP.drop) && 16;
-function fire(me, foe, id) { if (T.bout?.life && me === red) id = life.may(id); if (id == 'double') { id = 'bakkeso'; me.dbl = G.now + 2; } // no leg up yet: it begins with the bakkeso
+function fire(me, foe, id) { if (T.bout?.life && me === red) id = life.may(id); if (id == 'double') return; // it starts only in holdHook, from the opponent's shoulder
   if (id == 'aphuryeo' && stuck(me, foe)) id = 'scorpion';
   if (id == 'shovel') { me.scoops = me.scoop > 0 && G.now - me.scoop < SCOOP.again ? me.scoops + 1 : 1; me.scoop = G.now; }
   if (id == 'naeryo' && dropFor(me, foe)) { me.drops = me.dropOn === foe.scoop ? 2 : 1; me.dropOn = foe.scoop; me.dropT = G.now; }
@@ -509,7 +514,7 @@ function control(dt, f = blue, I = G.input, red = F[1 - f.side]) {
   if (f.next?.row && f.move?.done && f.combo >= f.most && f.combo > 0) { f.next = null; f.more = []; } // not always three in a row
   const late = f.move && f.move.t > f.move.anim.dur * .84; if (late && f.next) f.finishMove(); if (f.next && !f.busy) { const id = f.next.id; f.kn = f.next.kn || 0; f.next = null; fire(f, red, id); }
 }
-const press = (id, f = blue) => { if (G.mode == 'train') return life.press(id); if (T.bout?.life && f === blue && life.locked(id)) return; if (G.mode != 'fight' || G.paused) return; if (net.on && net.side && f === blue) return remote.press(id); if (G.phase == 'fight') { const q = { id, t: id == 'naeryo' && f.move?.id == id ? .95 : f.move ? .62 : .32 }; if (f.next && AIR[f.next.id] !== undefined && AIR[id] !== undefined && (f.move || f.next.fresh)) { if (f.more.length < 2) f.more.push(q); q.t = .62; q.row = 1; } else { f.next = q; f.more = []; q.fresh = !f.move; } return q; } };
+const press = (id, f = blue) => { if (G.mode == 'train') return life.press(id); if (T.bout?.life && f === blue && life.locked(id)) return; if (G.mode != 'fight' || G.paused) return; if (net.on && net.side && f === blue) return remote.press(id); if (G.phase == 'fight' && !(id == 'double' && !hookFor(f))) { const q = { id, t: id == 'naeryo' && f.move?.id == id ? .95 : f.move ? .62 : .32 }; if (f.next && AIR[f.next.id] !== undefined && AIR[id] !== undefined && (f.move || f.next.fresh)) { if (f.more.length < 2) f.more.push(q); q.t = .62; q.row = 1; } else { f.next = q; f.more = []; q.fresh = !f.move; } return q; } };
 function step(dt) {
   G.now += dt; G.queue.forEach(q => q.t -= dt); const due = G.queue.filter(q => q.t <= 0); G.queue = G.queue.filter(q => q.t > 0); due.forEach(q => q.f());
   const m = G.match, on = G.phase == 'fight'; if ((G.refT -= dt) <= 0) { const q = G.refQ || []; ref.hold = q.shift() || null; G.refT = ref.hold ? q.shift() : 0; }
@@ -522,7 +527,7 @@ function step(dt) {
   // keep bodies apart
   const dv = red.pos.clone().sub(blue.pos).setY(0), dl = dv.length() || .01, min = G.clinch ? .40 : .60; if (G.mode == 'fight' && dl < min && G.phase != 'podium' && !blue.down && !red.down) { dv.multiplyScalar((min - dl) / dl / 2); blue.pos.sub(dv); red.pos.add(dv); }
   const face = G.phase != 'podium' && G.mode != 'menu'; const ahead = (f, foe) => { const w = f.goto && f.base !== STANCE && f.goto.distanceTo(f.pos) > .3 ? f.goto : f.face; return w ? { pos: w, a: { headPoint: () => V3(w.x, 1.55, w.z) } } : foe; }; blue.update(dt, face ? ahead(blue, red) : null, on); red.update(dt, face ? ahead(red, blue) : null, on); moveRef(dt);
-  for (const [a, d] of [[blue, red], [red, blue]]) if (a.move && !a.move.done && a.move.mv.k !== undefined && a.move.t >= a.move.mv.impact - .012) resolve(a, d); else if (a.move?.seen && a.move.t >= a.move.mv.impact) judge(a, d); else if (a.move?.hook && G.phase == 'fight' && a.move.t > a.move.mv.impact + .03) { a.move.hook = 0; if (!d.down && !d.move?.mv.turn) shoulder(a); }
+  for (const [a, d] of [[blue, red], [red, blue]]) if (a.move && !a.move.done && a.move.mv.k !== undefined && a.move.t >= a.move.mv.impact - .012) resolve(a, d); else if (a.move?.seen && a.move.t >= a.move.mv.impact) judge(a, d); else if (a.move?.hook && G.phase == 'fight' && a.move.t > a.move.mv.impact + .03) { a.move.hook = 0; if (!d.down && !d.move?.mv.turn) shoulder(a); } else if (a.move?.id == 'double' && a.move.done && a.move.t > a.move.mv.impact + HOOK.fall) tumble(a);
   if (G.phase == 'fight') {
     m.tick(dt); if (m.clock <= 10 && Math.ceil(m.clock) != G.tk && m.clock > 0) { G.tk = Math.ceil(m.clock); sound.tick(); }
     if (m.ended) { checkEnd(); return; }

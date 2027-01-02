@@ -208,7 +208,7 @@ let life = null, cups = { clear() { }, tick() { }, share() { }, stage: null }; c
 // a name on the scoreboard is always whole: its letters get smaller until it fits (--w is its width in letters' heights). Only a very long one keeps just its first and last word
 const ruler = document.createElement('canvas').getContext('2d'), letters = s => { ruler.font = '700 100px Hud,"Barlow Semi Condensed",sans-serif'; return ruler.measureText(s.toUpperCase()).width / 100; };
 const F = [blue, red], NAME = ['Blue', 'Red'];
-const wall = Math.max(screen.width, screen.height), finest = Math.max(1, matchMedia('(pointer: fine)').matches ? Math.min(3, 3840 / wall, Math.max(2, devicePixelRatio)) : Math.min(2.5, devicePixelRatio || 1)); let ratio = Math.min(finest, +cfg.sharp || 9);
+const wall = Math.max(screen.width, screen.height), finest = Math.max(1, matchMedia('(pointer: fine)').matches ? Math.min(3, 3840 / wall, Math.max(2, devicePixelRatio)) : Math.min(3, devicePixelRatio || 1)); let ratio = Math.min(finest, +cfg.sharp || 9);
 // the part of the screen that panels and buttons leave free; the picture is centred there
 const free = { l: 0, r: 0, off: 0, on: null }, wide = () => { const e = $('stage'); return Math.max(.6, (e.clientWidth - free.l - free.r) / (e.clientHeight || 1)); };
 function resize() { const e = $('stage'), w = e.clientWidth || 1, h = e.clientHeight || 1; R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; free.on = null; clear(1); }

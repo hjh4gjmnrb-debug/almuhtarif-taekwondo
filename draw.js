@@ -2,7 +2,7 @@
 // shade where bodies come near to each other and to the floor, light that bleeds past the shadow line in skin, fuzz on cloth, a dull mirror picture on the mats.
 // Bodies are in models/, pictures in tex/. What a surface looks like is decided by its name in look().
 import * as THREE from './three.module.min.js';
-import { plainFace, line } from './ink.js';
+import { plainFace, line, WIDE } from './ink.js';
 import { reshape, buildOf } from './build.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'toeL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR', 'toeR'];
@@ -105,11 +105,12 @@ export function touch(m, defines, pics) { m.defines = { ...m.defines, ...defines
 /* ---------- the picture ---------- */
 export function buildPicture(canvas) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), draw = R.render.bind(R), problems = R.problems = [], loader = new THREE.TextureLoader(), waiting = new Set();
+  if (WIDE) R.getContext().drawingBufferColorSpace = 'display-p3';
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; R.focus = [0, 1, 0]; R.looks = {}; R.plain = false;
   const wait = p => { waiting.add(p); p.finally(() => waiting.delete(p)); return p; };
   // one plain point stands in for a picture that is still on its way: skin for skin, nothing for hair
   const POINTS = {}, point = c => POINTS[c] ??= (() => { const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 1; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return e; })();
-  const pic = (n, srgb = true) => PICS[n] ??= (() => { let ok; wait(new Promise(r => ok = r)); const t = loader.load(`tex/${n}.webp`, () => { t.dispose(); t.needsUpdate = true; R.initTexture(t); ok(); }, undefined, () => { problems.push('no picture ' + n); ok(); }); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.image = point(!srgb ? '#8080ff' : /_(hair|beard)$/.test(n) ? '#0000' : /_[bc]$/.test(n) ? '#93705a' : '#8c8c90'); t.needsUpdate = true; return t; })();
+  const pic = (n, srgb = true) => PICS[n] ??= (() => { let ok; wait(new Promise(r => ok = r)); const t = loader.load(`tex/${n}.webp`, () => { t.dispose(); t.needsUpdate = true; R.initTexture(t); ok(); }, undefined, () => { problems.push('no picture ' + n); ok(); }); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; t.image = point(!srgb ? '#8080ff' : /_(hair|beard)$/.test(n) ? '#0000' : /_[bc]$/.test(n) ? '#93705a' : '#8c8c90'); t.needsUpdate = true; return t; })();
 
   /* ---- surfaces, by name */
   const mats = {}, WHO = /^(\w+?)_(head|skin|belt|hair\d|beard\d)$/;
@@ -139,7 +140,7 @@ export function buildPicture(canvas) {
   // changes one property of a surface: colours are linear numbers
   R.tune = (n, prop, ...v) => {
     const m = look(n), [x] = v; if (/^marks/.test(n)) { m.side = THREE.FrontSide; touch(m, { TK_RAISE: '0.018' }); }
-    if (prop == '_BaseMap') { x.anisotropy = 8; m.map = x; if (/^(marks|sensor)/.test(n)) m.alphaTest = .5; } else if (prop == '_BumpMap') { x.anisotropy = 8; m.normalMap = x; } else if (prop == '_BaseColor') m.color.setRGB(x, v[1], v[2]); else if (prop == '_BumpScale') m.normalScale.set(x, x); else if (prop == '_Smoothness') m.roughness = 1 - x; else if (prop == '_Cutoff') m.alphaTest = x; m.needsUpdate = true;
+    if (prop == '_BaseMap') { x.anisotropy = 16; m.map = x; if (/^(marks|sensor)/.test(n)) m.alphaTest = .5; } else if (prop == '_BumpMap') { x.anisotropy = 16; m.normalMap = x; } else if (prop == '_BaseColor') m.color.setRGB(x, v[1], v[2]); else if (prop == '_BumpScale') m.normalScale.set(x, x); else if (prop == '_Smoothness') m.roughness = 1 - x; else if (prop == '_Cutoff') m.alphaTest = x; m.needsUpdate = true;
   };
   // a new surface copied from another one
   R.make = (n, from) => { const a = look(from), m = a.clone(); m.name = n; mats[n]?.dispose(); mats[n] = touch(m, a.defines, a.userData.pics); for (const b of people.values()) for (const p in b.parts) if (b.parts[p].userData.look == n) b.parts[p].material = m; };

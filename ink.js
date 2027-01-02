@@ -55,6 +55,23 @@ C.opaque_fragment = `
 #endif
 ` + C.opaque_fragment;
 
+// HDR look: darks stay deep and lights shine, colours are fuller, but skin keeps its own. On a screen with the wide colours of a phone (P3) strong colours use all of them
+export const WIDE = !!globalThis.matchMedia?.('(color-gamut: p3)').matches && 'drawingBufferColorSpace' in (globalThis.WebGL2RenderingContext?.prototype || {});
+C.colorspace_fragment = `
+{ vec3 c = gl_FragColor.rgb;
+${WIDE ? `  { float a = max(c.r, max(c.g, c.b)), s = (a - min(c.r, min(c.g, c.b))) / max(a, 1e-4); s *= s; vec3 p = vec3(0.8225 * c.r + 0.1774 * c.g, 0.0332 * c.r + 0.9669 * c.g, 0.0171 * c.r + 0.0724 * c.g + 0.9108 * c.b); c = mix(p, c, s * s * 0.9); }
+` : ''}  gl_FragColor.rgb = c; gl_FragColor = linearToOutputTexel( gl_FragColor ); c = clamp(gl_FragColor.rgb, 0.0, 1.0);
+  const vec3 k = vec3(0.299, 0.587, 0.114); float a = max(c.r, max(c.g, c.b)), m = a - min(c.r, min(c.g, c.b)), l = dot(c, k), skin = min(1.0, 2.2 * max(0.0, c.r - c.b) * (1.0 - min(1.0, abs(2.2 * (c.g - c.b) / (m + 1e-3) - 1.0))));
+  vec3 q = c + (c * c * (3.0 - 2.0 * c) - c) * 0.46 - 0.10 * c * c * (1.0 - c) + 0.05 * smoothstep(0.70, 1.0, l); float w = l + (l * l * (3.0 - 2.0 * l) - l) * 0.46 + 0.02, n = dot(q, k);
+  gl_FragColor.rgb = clamp(mix(n + (q - n) * (1.0 + 0.28 * (1.0 - m)), c * w / max(l, 1e-3), skin), 0.0, 1.0); }
+`;
+// pictures on things are read a little finer, and edges in them stand out more
+C.map_fragment = C.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.5 )').replace('diffuseColor *= sampledDiffuseColor;', `
+  #if defined( TK_HALL ) || defined( TK_FLOOR )
+    sampledDiffuseColor.rgb = max( vec3( 0.0 ), sampledDiffuseColor.rgb + ( sampledDiffuseColor.rgb - texture2D( map, vMapUv, 2.0 ).rgb ) * 0.35 );
+  #endif
+  diffuseColor *= sampledDiffuseColor;`);
+
 // the black line: the same shape once more from inside, a little thicker; as wide on the screen as a pen stroke, thinner far away and where `tkThin` says so
 export const line = new THREE.MeshBasicMaterial({ color: '#16131c', side: THREE.BackSide }); line.name = 'line';
 export const PEN = { value: .0022 };

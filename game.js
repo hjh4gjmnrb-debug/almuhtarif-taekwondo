@@ -224,7 +224,7 @@ new ResizeObserver(resize).observe($('stage'));
 /* ---------- referee flow ---------- */
 const say = (big, small = '', cls = '') => { tellFoe('say', big, small, cls); const e = $('call'); e.className = 'call show ' + cls; $('callBig').textContent = big; $('callSmall').textContent = small; for (const i of [0, 1]) { const o = $('c' + i); if (cls == 'br'[1 - i]) o.className = ''; else line(o, big, small, cls); } clearTimeout(say.t); say.t = setTimeout(() => { e.className = 'call'; $('c0').className = $('c1').className = ''; }, 1700); };
 // one line of words under an athlete's name on the scoreboard. What the referee says to one athlete stands under that one only, everything else under both
-const line = (o, a, b, cls) => { const x = document.createElement('b'), y = document.createElement('small'); x.textContent = a; y.textContent = b; o.replaceChildren(x, y); o.className = ''; void o.offsetWidth; o.className = 'on ' + cls; };
+const line = (o, a, b, cls) => { const x = document.createElement('b'), y = document.createElement('small'); x.textContent = a; y.textContent = b; o.replaceChildren(x, y); for (const s of o.parentNode.children) s.className = ''; /* one line at a time, so that words never reach the fight */ void o.offsetWidth; o.className = 'on ' + cls; };
 const after = (s, f) => G.queue.push({ t: s, f });
 const refDo = (p, t = 1, ...more) => { ref.hold = p; G.refT = t; G.refQ = more; }; // one signal, or several in a row: pose, seconds, pose, seconds...
 // before every gam-jeom the referee shows what was done, then the finger beside the ear, the fist across to the other shoulder, and the finger at the athlete

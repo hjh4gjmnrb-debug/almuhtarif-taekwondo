@@ -1,5 +1,5 @@
 // The menus: four picture cards without people, the athletes and coaches with face and name, the chosen one in 3D with details.
-const TIPS = ['A push kick opens the fight. Then look for the second kick.', 'When the opponent starts a back leg Dollyo, answer at once with Dwi Chagi or Hoechuk.', 'Do not stand still: your head is open.', 'Watch your energy. Tired kicks are slow and low.', 'Going back all the time without a kick is a penalty.', 'Hold Block: your arms go to the kick by themselves.', 'After a Bakkeso watch the Double kick button. If it lights up, press it at once.', 'In a clinch, Bakkeso to the head is the best way to score.', 'Use Switch feet to stand with opposite feet in front, then counter.'];
+const TIPS = ['A push kick opens the fight. Then look for the second kick.', 'When the opponent starts a back leg Dollyo, answer at once with Dwi Chagi or Hoechuk.', 'Do not stand still: your head is open.', 'Watch your energy. Tired kicks are slow and low.', 'Going back all the time without a kick is a penalty.', 'Hold Block: your arms go to the kick by themselves.', 'After a Bakkeso watch the Double kick button. If it lights up, press it at once.', 'When the opponent pushes, a Shovel dollyo goes under it.', 'After a Shovel dollyo of the opponent, press Naeryo twice.', 'In a clinch, Bakkeso to the head is the best way to score.', 'Use Switch feet to stand with opposite feet in front, then counter.'];
 // out of ten, from weight, height and dan
 const stats = d => { const k = Math.max(0, Math.min(1, ((d.kg || 70) - 45) / 50)); return [['Power', 4 + k * 5.6], ['Speed', 10 - k * 5.4], ['Reach', 7 + ((d.cm || 175) - 172) / 5], ['Experience', 4 + (d.dan || d.poom || 0)]].map(([n, v]) => [n, Math.max(1, Math.min(10, Math.round(v)))]); };
 export function dressMenus({ $, remote, who, trainer, kilos, F, corner, show, own, PEOPLE, GROUPS, groupOf, beltOf }) {
@@ -9,13 +9,22 @@ export function dressMenus({ $, remote, who, trainer, kilos, F, corner, show, ow
   const below = () => { const last = pick.querySelector('.last'), b = $('bio'); if (b.hidden || !b.offsetHeight) last.style.removeProperty('--lt'); else last.style.setProperty('--lt', b.offsetTop + b.offsetHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--y')) + 14 + 'px'); }; new MutationObserver(below).observe(document.body, { attributeFilter: ['data-panel'] });
   { const h = document.createElement('h2'); h.textContent = 'Choose the coaches'; pick.querySelector('[data-step=co]').prepend(h); }
   // the age groups beside the faces, seniors on top, and ALL under them. It opens with the chosen athlete's own group; a group without athletes is locked until somebody joins it
+  // a list that follows the finger and glides on. Our own, because the page may be turned by 90 degrees (SCREEN.at)
+  const slide = (list, more) => {
+    let id = null, y = 0, v = 0, t = 0, far = 0, run = 0; const mark = () => more.classList.toggle('end', list.scrollTop + list.clientHeight > list.scrollHeight - 12), glide = now => { const dt = Math.min(40, now - t); t = now; list.scrollTop -= v * dt; v *= Math.exp(-dt / 300); run = Math.abs(v) > .03 ? requestAnimationFrame(glide) : 0; };
+    list.addEventListener('pointerdown', e => { if (e.pointerType == 'mouse') return; cancelAnimationFrame(run); id = e.pointerId; y = window.SCREEN.at(e)[1]; v = far = 0; t = e.timeStamp; });
+    addEventListener('pointermove', e => { if (e.pointerId !== id) return; const n = window.SCREEN.at(e)[1], d = n - y, dt = Math.max(1, e.timeStamp - t); y = n; t = e.timeStamp; far += Math.abs(d); if (far < 7) return; list.scrollTop -= d; v = v * .6 + d / dt * .4; });
+    for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId !== id) return; id = null; if (far < 7 || e.timeStamp - t > 90) return; t = performance.now(); run = requestAnimationFrame(glide); });
+    list.addEventListener('click', e => { if (far >= 7) { e.stopPropagation(); e.preventDefault(); far = 0; } }, true); // a drag chooses nobody
+    list.addEventListener('scroll', mark); addEventListener('resize', () => setTimeout(mark, 300)); more.addEventListener('click', () => list.scrollBy({ top: list.clientHeight * .7, behavior: 'smooth' })); return mark;
+  };
   const rails = {}, got = new Set(), fetchThem = async l => { for (const p of l) { if (got.has(p.id)) continue; got.add(p.id); try { await (await fetch(`models/${p.id}.bin`, { priority: 'low' })).arrayBuffer(); } catch { got.delete(p.id); } } };
   for (const [id, step] of [['athletes', 'me'], ['athletes2', 'op']]) {
-    const list = $(id), rail = Object.assign(document.createElement('div'), { className: 'groups' }); rail.setAttribute('role', 'tablist'); list.before(rail); let now = '';
-    const open = (g, move) => { now = g; const l = PEOPLE.filter(p => g == 'ALL' || groupOf(p) == g); for (const b of list.children) b.hidden = !l.some(p => p.id == b.dataset.c); for (const b of rail.children) b.setAttribute('aria-selected', b.dataset.g == g); if (move) list.scrollTop = 0; if (g != 'ALL') fetchThem(l); };
+    const list = $(id), rail = Object.assign(document.createElement('div'), { className: 'groups' }); rail.setAttribute('role', 'tablist'); list.before(rail); const more = Object.assign(document.createElement('button'), { className: 'more', ariaLabel: 'More athletes' }); list.after(more); const mark = slide(list, more); let now = '';
+    const open = (g, move) => { now = g; const l = PEOPLE.filter(p => g == 'ALL' || groupOf(p) == g); for (const b of list.children) b.hidden = !l.some(p => p.id == b.dataset.c); for (const b of rail.children) b.setAttribute('aria-selected', b.dataset.g == g); if (move) list.scrollTop = 0; mark(); if (g != 'ALL') fetchThem(l); };
     for (const g of [...[...GROUPS].reverse(), 'ALL']) { const b = document.createElement('button'), n = g == 'ALL' ? PEOPLE.length : PEOPLE.filter(p => groupOf(p) == g).length; b.dataset.g = g; b.setAttribute('role', 'tab'); b.textContent = g; b.disabled = !n; rail.append(b); }
     rail.addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.g, true); });
-    rails[step] = d => { if (!now || now != 'ALL' && groupOf(d) != now && rails.at != step) open(groupOf(d), true); };
+    rails[step] = d => { mark(); if (!now || now != 'ALL' && groupOf(d) != now && rails.at != step) open(groupOf(d), true); };
   }
   const was = remote.showPick;
   remote.showPick = function () {

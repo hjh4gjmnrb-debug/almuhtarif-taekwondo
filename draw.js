@@ -150,6 +150,10 @@ export function buildPicture(canvas) {
   const neck = ([hn, HP, HN], [n, P, N]) => { for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x) > .2 || y < 1.2) continue; let best = 1, k = -1; for (let j = 0; j < hn; j++) { const a = HP[j * 3] - x, b = HP[j * 3 + 1] - y, c = HP[j * 3 + 2] - z, q = a * a + b * b + c * c; if (q < best) { best = q; k = j; } } const u = Math.min(1, Math.max(0, (.085 - Math.sqrt(best)) / .07)), w = u * u * (3 - 2 * u); if (!w) continue; let s = 0; for (let c = 0; c < 3; c++) { N[i * 3 + c] += (HN[k * 3 + c] - N[i * 3 + c]) * w; s += N[i * 3 + c] ** 2; } s = Math.sqrt(s) || 1; for (let c = 0; c < 3; c++) N[i * 3 + c] /= s; } };
   // every point moves with its bones to the drawn proportions (build.js)
   function drawnBody(id, raw) {
+    // arms in long sleeves: thinner under the cloth, so that no skin comes through at a bent elbow
+    const sk = (id == 'ref' || TRAINERS.test(id)) && (raw.arms || raw.skin); if (sk) { const [n, P] = sk, a = J[id].uarmL, b = J[id].farmL, c = J[id].handL;
+      for (let i = 0; i < n; i++) { const p = [Math.abs(P[i * 3]), P[i * 3 + 1], P[i * 3 + 2]], near = (u, v) => { const d = u.map((x, k) => v[k] - x), s = Math.min(1, Math.max(0, p.reduce((m, x, k) => m + (x - u[k]) * d[k], 0) / d.reduce((m, x) => m + x * x, 0))), q = u.map((x, k) => x + d[k] * s); return { s, q, far: Math.hypot(...q.map((x, k) => p[k] - x)) }; };
+        const up = near(a, b), lo = near(b, c), o = up.far < lo.far ? up : lo, w = o == up ? Math.min(1, Math.max(0, (o.s - .3) / .3)) : Math.min(1, Math.max(0, (.78 - o.s) / .2)); if (o.far > .09 || !w) continue; const f = 1 - .55 * w, x = o.q[0] + (p[0] - o.q[0]) * f; P[i * 3] = P[i * 3] < 0 ? -x : x; P[i * 3 + 1] = o.q[1] + (p[1] - o.q[1]) * f; P[i * 3 + 2] = o.q[2] + (p[2] - o.q[2]) * f; } }
     const { joints, move } = reshape(J[id], buildOf(id)), mv = ALL.map(b => move[b]), v = [0, 0, 0], s = [0, 0, 0];
     for (const nm in raw) { const [n, P, S, , B, W] = raw[nm]; for (let i = 0; i < n; i++) {
       const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = [S[i * 3], S[i * 3 + 1], S[i * 3 + 2]]; v.fill(0); s.fill(0);

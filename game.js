@@ -39,12 +39,19 @@ const POSE = {
   hooked: { py: .905, plz: 3, clz: 8, clx: 9, hrol: 10, AFx: .16, AFy: -.06, AFz: .30, ABx: -.14, ABy: -.16, ABz: .28, AFe: 30, ABe: 26, Bz: -.34, Bheel: 20 },
   crouch: { yaw: -30, cyaw: -24, py: .50, pz: 0, plz: 22, clz: 34, Fx: .12, Fz: .24, Bx: -.12, Bz: -.24, Bheel: 40, AFx: .22, AFy: -.42, AFz: .30, ABx: -.22, ABy: -.42, ABz: .25 },
   ref: { yaw: 0, cyaw: 0, Fx: .12, Fz: .10, Bx: -.13, Bz: -.10, Fyaw: 10, Byaw: -14, Fheel: 0, Bheel: 6, py: .935, plz: 0, clz: 3, AFx: .25, AFy: -.52, AFz: .20, ABx: -.25, ABy: -.52, ABz: .20 },
-  refStop: { AFx: .10, AFy: -.02, AFz: .52, ABx: -.24, ABy: -.45, ABz: .2, clz: 8, cyaw: -8, AFe: 30 },
-  refReady: { AFx: .28, AFy: .02, AFz: .40, ABx: -.28, ABy: .02, ABz: .40, AFe: 45, ABe: 45, clz: 4 },
-  refGo: { AFx: .07, AFy: -.08, AFz: .42, ABx: -.07, ABy: -.08, ABz: .42, clz: 10, py: .91 },
-  refPointL: { AFx: .50, AFy: .10, AFz: .16, AFe: 60, ABx: -.2, ABy: -.40, ABz: .24 }, refPointR: { ABx: -.50, ABy: .10, ABz: .16, ABe: 60, AFx: .2, AFy: -.40, AFz: .24 },
-  refAim: { ABx: -.10, ABy: .03, ABz: .56, ABe: 25, AFx: .2, AFy: -.46, AFz: .16, clz: 5, cyaw: 14, pt: 2 }, refUp: { ABx: -.20, ABy: .52, ABz: .14, ABe: 70, AFx: .2, AFy: -.46, AFz: .16, clz: 0, pt: 2 },
-  refWinL: { AFx: .34, AFy: .44, AFz: .10, AFe: 70 }, refWinR: { ABx: -.34, ABy: .44, ABz: .10, ABe: 70 },
+  // the referee's hand signals, after the World Taekwondo guide. pt: his hands, front hand + 10 x back hand (0 fist, 1 to 4 fingers, 5 open hand)
+  refCall: { AFx: .35, AFy: .25, AFz: .12, AFe: 50, ABx: -.35, ABy: .25, ABz: .12, ABe: 50, pt: 11 }, refCall2: { AFx: .36, AFy: -.22, AFz: .36, AFe: 30, ABx: -.36, ABy: -.22, ABz: .36, ABe: 30, pt: 11 },
+  refAtt: { AFx: .37, AFy: .22, AFz: .12, AFe: 50, ABx: -.37, ABy: .22, ABz: .12, ABe: 50, pt: 55 }, refBow: { AFx: .13, AFy: -.18, AFz: .32, AFe: 88, ABx: -.13, ABy: -.18, ABz: .32, ABe: 88, clz: 5, pt: 55 },
+  refEar: { ABx: -.27, ABy: .22, ABz: .07, ABe: 65, AFx: .24, AFy: -.52, AFz: .08, pt: 50 }, refStop: { ABx: -.04, ABy: -.03, ABz: .57, ABe: 10, AFx: .24, AFy: -.50, AFz: .02, cyaw: 16, Fz: .32, Bz: -.22, Bheel: 16, py: .905, clz: 6, pt: 50 },
+  refReady: { ABx: -.02, ABy: -.05, ABz: .57, ABe: 10, AFx: .24, AFy: -.50, AFz: .02, cyaw: 16, Fz: .36, Bz: -.24, Bheel: 20, py: .89, clz: 7, pt: 50 },
+  refWide: { AFx: .52, AFy: -.04, AFz: .24, AFe: 35, ABx: -.52, ABy: -.04, ABz: .24, ABe: 35, Fz: .32, Bz: -.22, py: .90, clz: 3, pt: 55 }, refGo: { AFx: .05, AFy: -.08, AFz: .44, ABx: -.05, ABy: -.08, ABz: .44, AFe: 40, ABe: 40, clz: 10, Fz: .32, Bz: -.22, py: .90, pt: 55 },
+  refOn: { ABx: -.27, ABy: .22, ABz: .09, ABe: 55, AFx: .24, AFy: -.50, AFz: .06, clz: 0, pt: 50 }, refChest: { AFx: .07, AFy: -.14, AFz: .24, AFe: 85, ABx: -.07, ABy: -.14, ABz: .24, ABe: 85, pt: 55 }, refOpen: { AFx: .69, AFy: .0, AFz: .06, AFe: 20, ABx: -.69, ABy: .0, ABz: .06, ABe: 20, pt: 55 },
+  refCount: { ABx: -.12, ABy: .0, ABz: .50, ABe: 25, AFx: .14, AFy: -.06, AFz: .30, AFe: 30, clz: 12 },
+  refAim: { ABx: -.10, ABy: .05, ABz: .56, ABe: 25, AFx: .2, AFy: -.46, AFz: .16, clz: 5, cyaw: 14, pt: 10 }, refUp: { ABx: -.20, ABy: .50, ABz: .14, ABe: 70, AFx: .2, AFy: -.46, AFz: .16, clz: 0, pt: 10 }, refCross: { ABx: .17, ABy: .02, ABz: .20, ABe: 75, AFx: .2, AFy: -.46, AFz: .16, pt: 0 }, refEar1: { ABx: -.27, ABy: .22, ABz: .07, ABe: 65, AFx: .2, AFy: -.46, AFz: .16, pt: 10 },
+  refLine: { ABx: -.20, ABy: -.32, ABz: .42, ABe: 20, AFx: .2, AFy: -.48, AFz: .14, clz: 12, pt: 10 }, refLow: { ABx: -.36, ABy: -.42, ABz: .16, ABe: 20, AFx: .2, AFy: -.50, AFz: .1, clz: 6, pt: 50 }, refLift: { ABx: -.60, ABy: .02, ABz: .18, ABe: 30, AFx: .2, AFy: -.50, AFz: .1, pt: 50 },
+  refNear: { AFx: .07, AFy: -.12, AFz: .36, AFe: 55, ABx: -.07, ABy: -.12, ABz: .36, ABe: 55, pt: 0 }, refFar: { AFx: .28, AFy: -.12, AFz: .34, AFe: 55, ABx: -.28, ABy: -.12, ABz: .34, ABe: 55, pt: 0 }, refGrab: { ABx: -.10, ABy: -.02, ABz: .50, ABe: 25, AFx: .2, AFy: -.48, AFz: .14, pt: 50 }, refGrab2: { ABx: -.10, ABy: -.04, ABz: .36, ABe: 30, AFx: .2, AFy: -.48, AFz: .14, pt: 0 },
+  refPalms: { AFx: .15, AFy: -.08, AFz: .24, AFe: 40, ABx: -.15, ABy: -.08, ABz: .24, ABe: 40, pt: 55 }, refShove: { AFx: .15, AFy: -.06, AFz: .55, AFe: 20, ABx: -.15, ABy: -.06, ABz: .55, ABe: 20, clz: 8, pt: 55 }, refThigh: { ABx: -.20, ABy: -.58, ABz: .24, ABe: 10, AFx: .2, AFy: -.50, AFz: .14, clz: 16, pt: 50 }, refThigh2: { ABx: -.26, ABy: -.40, ABz: .30, ABe: 20, AFx: .2, AFy: -.50, AFz: .14, clz: 12, pt: 50 }, refX: { AFx: -.09, AFy: -.06, AFz: .33, AFe: 40, ABx: .09, ABy: -.10, ABz: .37, ABe: 40, clz: 4, pt: 0 },
+  refWinL: { AFx: .36, AFy: .40, AFz: .10, AFe: 70, pt: 5 }, refWinR: { ABx: -.36, ABy: .40, ABz: .10, ABe: 70, pt: 50 },
 };
 const full = p => ({ ...STANCE, ...p });
 const blendPose = (a, b, u) => { const o = {}; for (const k in STANCE) o[k] = lerp(a[k] ?? STANCE[k], b[k] ?? STANCE[k], u); o.floor = (b.floor && u > .4) || (a.floor && u < .4) ? 1 : 0; return o; };
@@ -99,7 +106,7 @@ class Fighter {
     if (this.move) P = this.shield(this.runMove(dt), dt); else if (this.script) P = G.clinch ? this.runScript(dt) : this.shield(this.runScript(dt), dt); else if (this.steer) P = this.runWalk(dt); else P = this.shield(this.runStance(dt, live), dt);
     P = { ...P, clx: P.clx + s.x * this.a.sgn, clz: P.clz + s.z, plz: P.plz + s.z * -.25, hrol: (P.hrol || 0) + s.r * this.a.sgn };
     { const B = this.bob ||= { y: 0, f: 0, h: 0, a: 0, c: 0 }, u = 1 - Math.exp(-dt * (this.hops ? 60 : 22)); for (const k in B) B[k] = lerp(B[k], this.hops ? this.hops[k] : 0, u); P.py += B.y; P.AFy += B.a; P.ABy += B.a * .8; P.clz += B.c; if (!P.floor) { P.Fy += B.f; P.By += B.f; P.Fheel += B.h; P.Bheel += B.h * .8; } }
-    this.a.root.set(this.pos.x, 0, this.pos.z); this.a.heading = this.head; this.out = P; this.a.solve(P, dt);
+    P.pt = this.hold?.pt || 0; this.a.root.set(this.pos.x, 0, this.pos.z); this.a.heading = this.head; this.out = P; this.a.solve(P, dt);
   }
   // walking towards this.steer: the body turns into the path and slows down for sharp corners
   steerOn(dt) {
@@ -219,7 +226,10 @@ const say = (big, small = '', cls = '') => { tellFoe('say', big, small, cls); co
 // one line of words under an athlete's name on the scoreboard. What the referee says to one athlete stands under that one only, everything else under both
 const line = (o, a, b, cls) => { const x = document.createElement('b'), y = document.createElement('small'); x.textContent = a; y.textContent = b; o.replaceChildren(x, y); o.className = ''; void o.offsetWidth; o.className = 'on ' + cls; };
 const after = (s, f) => G.queue.push({ t: s, f });
-const refDo = (p, t = 1) => { ref.hold = p; G.refT = t; };
+const refDo = (p, t = 1, ...more) => { ref.hold = p; G.refT = t; G.refQ = more; }; // one signal, or several in a row: pose, seconds, pose, seconds...
+// before every gam-jeom the referee shows what was done, then the finger beside the ear, the fist across to the other shoulder, and the finger at the athlete
+const ACT = { boundary: ['refUp', .35, 'refLine', .6], fall: ['refLow', .3, 'refLift', .3, 'refLow', .35], avoid: ['refNear', .22, 'refFar', .22, 'refNear', .22, 'refFar', .26], cling: ['refGrab', .35, 'refGrab2', .55], push: ['refPalms', .28, 'refShove', .6], low: ['refThigh2', .25, 'refThigh', .25, 'refThigh2', .2, 'refThigh', .25], air: ['refX', .9] }; ACT.idle = ACT.avoid;
+const poses = l => l.map(q => typeof q == 'string' ? POSE[q] : q), lasts = l => l.reduce((s, q) => s + (q > 0 ? q : 0), 0);
 const refSide = () => { const d = red.pos.clone().sub(blue.pos), face = ref.fwd; return V3(face.z, 0, -face.x).dot(d) > 0; }; // is red on the referee's left?
 const dress = d => { tellFoe('dress', d); wearAll(d); }, wearAll = d => F.forEach(f => f.a.dress(d)), still = on => { F.forEach(f => { f.base = on ? full(POSE.stand) : STANCE; }); ref.a.group.visible = !on; };
 const scene1 = (name, shot) => { tellFoe('cor', name); G.shot = shot === undefined ? name : shot; G.shotT = 0; corner.play(name); };
@@ -239,15 +249,15 @@ function newMatch() {
 }
 function enter(then) { // up from the chair, round the box and onto the mat
   scene1('out'); const near = F.map((f, i) => f.pos.distanceTo(REST[i]) < .5); F.forEach((f, i) => { if (near[i]) f.play([{ p: f.pose, d: .01, hold: .75 }, { p: full(CORNER.rise), d: .35, move: spot(i, .10, BESIDE) }, { p: full(POSE.stand), d: .5, move: UP[i] }]); });
-  after(near.some(x => x) ? 1.65 : .01, () => { F.forEach((f, i) => walk(f, [...(f.pos.clone().sub(spot(i, 0)).dot(spot(i, 1).sub(spot(i, 0))) < .3 ? fromChair(i) : []), mark(i)], null)); when(() => F.every(f => f.pos.x < 1.6), () => { if (G.shot != 'out') return; G.shot = null; tellFoe('cut'); }, 11); when(there, () => { relaxed(false); G.shot = null; tellFoe('cut'); then(); }, 13); });
+  after(near.some(x => x) ? 1.65 : .01, () => { say('Chung! Hong!', 'To your places'); refDo(POSE.refCall, .7, POSE.refCall2, 1.1); F.forEach((f, i) => walk(f, [...(f.pos.clone().sub(spot(i, 0)).dot(spot(i, 1).sub(spot(i, 0))) < .3 ? fromChair(i) : []), mark(i)], null)); when(() => F.every(f => f.pos.x < 1.6), () => { if (G.shot != 'out') return; G.shot = null; tellFoe('cut'); }, 11); when(there, () => { relaxed(false); G.shot = null; tellFoe('cut'); then(); }, 13); });
 }
-function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), d: .2, hold: .25 }, { p: full(POSE.bow), d: .45, hold: .3 }, { p: full(POSE.stand), d: .4 }, { p: { ...STANCE }, d: .35 }])); say('Charyeot · Kyeong-rye', 'Attention, bow'); after(1.95, startRound); }
+function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), d: .2, hold: .25 }, { p: full(POSE.bow), d: .45, hold: .3 }, { p: full(POSE.stand), d: .4 }, { p: { ...STANCE }, d: .35 }])); say('Charyeot', 'Attention'); refDo(POSE.refAtt, .55, POSE.refBow, .8); after(.55, () => say('Kyeong-rye', 'Bow')); after(1.95, startRound); }
 function place() { G.clinch = G.tangle = G.hook = null; F.forEach(f => { f.goto = f.way = f.face = null; }); G.grip = G.part = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
-function startRound() { G.phase = 'pre'; dress('match'); say('Joon-bi', `Round ${G.match.round}`); refDo(POSE.refReady, .9); after(1, () => { say('Shi-jak!', 'Start', 'go'); refDo(POSE.refGo, .5); sound.voice('go'); live(); }); }
-function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => { f.av = f.avW = f.cling = 0; f.moved = G.now; }); }
-function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.refOut = false; F.forEach(f => { f.next = null; f.more = []; f.sw = f.dash = 0; f.tell = f.cover = null; f.wish = { f: 0, s: 0 }; }); G.refFace = null; refDo(POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
+function startRound() { G.phase = 'pre'; dress('match'); say('Joon-bi', `Round ${G.match.round}`); refDo(POSE.refEar, .35, POSE.refReady, .75, POSE.refWide, .4); after(1.25, () => { say('Shi-jak!', 'Start', 'go'); refDo(POSE.refGo, .55); sound.voice('go'); live(); }); }
+function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => { f.av = f.avW = f.cling = 0; f.moved = f.struck = G.now; }); }
+function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.refOut = false; F.forEach(f => { f.next = null; f.more = []; f.sw = f.dash = 0; f.tell = f.cover = null; f.wish = { f: 0, s: 0 }; }); G.refFace = null; refDo(POSE.refEar, .16, POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
 // Kye-sok: the referee steps back out first, then the fight goes on
-function resume() { if (!G.match || G.match.ended) return; const go = () => { G.refOut = true; say('Kye-sok', 'Continue', 'go'); refDo(POSE.refGo, .7); when(() => refOff() > 1.05, live, 1.2); }; F.forEach(f => f.goto = f.way = null); go(); }
+function resume() { if (!G.match || G.match.ended) return; const go = () => { G.refOut = true; say('Kye-sok', 'Continue', 'go'); refDo(POSE.refStop, .2, POSE.refOn, .55); when(() => refOff() > 1.05, live, 1.2); }; F.forEach(f => f.goto = f.way = null); go(); }
 // after Kal-yeo nobody steers: the referee shows each athlete a place and they walk there; whoever went out comes back one metre inside
 function toMarks(out = null) {
   const into = (p, k) => { for (let i = 0; i < 80 && inside(p.x, p.z) < k; i++) p.multiplyScalar(.97); return p; }, d = red.pos.clone().sub(blue.pos).setY(0); if (d.length() < .05) d.set(0, 0, 1); d.normalize();
@@ -258,15 +268,15 @@ const goOn = () => when(() => F.every(f => !f.goto && !f.down && !f.busy), () =>
 const SIDE = ['Chung', 'Hong'];
 function foul(side, why, quiet, out = why == 'boundary' ? side : null) { // Kal-yeo; the referee turns to the athlete, points: "Chung!" or "Hong!", finger up: "Gam-jeom!"; then Kye-sok
   if (G.phase != 'fight' && !quiet) return;
-  const call = () => { G.refFace = side; after(.45, () => { refDo(POSE.refAim, .95); say(`${SIDE[side]}!`, FOULS[why].en, side ? 'r' : 'b'); sound.voice('foul'); }); after(1.35, give); },
-    give = () => { const n = G.match.gamjeom(side, why); refDo(POSE.refUp, 1.15); say(`${SIDE[side]}, Gam-jeom!`, `${FOULS[why].en} (+${n} ${NAME[1 - side]})`, side ? 'r' : 'b'); sound.foul(); sound.voice('foul'); pop(1 - side, '+' + n, 'Penalty'); hud(); after(1.2, () => { G.refFace = null; }); if (checkEnd()) return; after(.5, () => { refDo(POSE[refSide() ? 'refPointL' : 'refPointR'], .9); toMarks(out); }); after(1.4, goOn); };
+  const act = poses(ACT[why]), ta = lasts(act), call = () => { G.refFace = side; after(.4, () => { refDo(...act, POSE.refEar1, .28, POSE.refCross, .28, POSE.refAim, 1.1); say(`${SIDE[side]}!`, FOULS[why].en, 'br'[side]); sound.voice('foul'); }); after(.4 + ta + .5, give); },
+    give = () => { const n = G.match.gamjeom(side, why); say(`${SIDE[side]}, Gam-jeom!`, `${FOULS[why].en} (+${n} ${NAME[1 - side]})`, 'br'[side]); sound.foul(); sound.voice('foul'); pop(1 - side, '+' + n, 'Penalty'); hud(); after(1.15, () => { G.refFace = null; }); if (checkEnd()) return; after(.5, () => toMarks(out)); after(1.3, goOn); };
   if (G.phase == 'fight') stop(FOULS[why].en, .8, call); else { G.queue = []; call(); }
 }
 function checkEnd() {
-  const m = G.match; if (!m.ended || G.phase == 'over') return m.ended; G.phase = 'over'; hud(); sound.buzz(); refDo(POSE.refStop, 1); const l = m.last; say('Keu-man', `Round ${l.round} to ${NAME[l.winner]}, ${HOW[l.how]}`, l.winner ? 'r' : 'b');
+  const m = G.match; if (!m.ended || G.phase == 'over') return m.ended; G.phase = 'over'; hud(); sound.buzz(); refDo(POSE.refEar, .2, POSE.refStop, .5, POSE.refChest, .35, POSE.refOpen, .8); const l = m.last; say('Keu-man', `Round ${l.round} to ${NAME[l.winner]}, ${HOW[l.how]}`, l.winner ? 'r' : 'b');
   F.forEach(f => f.goto = f.way = null); if (m.over) { after(2.4, finish); return true; }
   after(1.1, () => { F.forEach(f => { if (!f.down) { f.base = full(POSE.stand); f.play([{ p: full(POSE.stand), d: .4 }]); } }); });
-  after(1.7, () => { const w = l.winner, call = () => { say(w ? 'Hong-seung' : 'Chung-seung', `Round to ${NAME[w]}`, w ? 'r' : 'b'); refDo(!!w === refSide() ? POSE.refWinL : POSE.refWinR, 1.7); sound.cheer(1); }; if (l.how == 'judges') { say('Woo-se-girok', 'The judges decide'); after(1.5, call); } else call(); }); after(l.how == 'judges' ? 5 : 3.5, rest); return true;
+  after(1.7, () => { const w = l.winner, call = () => { say(w ? 'Hong-seung' : 'Chung-seung', `Round to ${NAME[w]}`, w ? 'r' : 'b'); refDo(POSE.refChest, .3, !!w === refSide() ? POSE.refWinL : POSE.refWinR, 1.5); sound.cheer(1); }; if (l.how == 'judges') { say('Woo-se-girok', 'The judges decide'); after(1.5, call); } else call(); }); after(l.how == 'judges' ? 5 : 3.5, rest); return true;
 }
 function restUI() { $('skip').disabled = false; $('skip').textContent = net.on ? 'Ready' : 'Next round'; $('restInfo').innerHTML = table(); show('rest'); }
 function rest() { // to the corner: sit down, head guard off, water, advice
@@ -276,7 +286,7 @@ function rest() { // to the corner: sit down, head guard off, water, advice
 function finish() {
   const w = G.match.winner; dress('bow'); place(); ref.reset(1, 0, -Math.PI / 2); blue.head = red.head = -Math.PI / 2; blue.pos.set(0, 0, -.85); red.pos.set(0, 0, .85); F.forEach(f => f.plant()); G.phase = 'podium'; G.noFace = true; relaxed(false); G.skip = null; scene1('seat', null);
   F.forEach((f, i) => f.play([{ p: full(POSE.stand), d: .01, hold: .3 }, { p: full(POSE.bow), d: .5, hold: .3 }, { p: full(POSE.stand), d: .4, hold: .3 }, { p: full(i == w ? POSE.win : POSE.lose), d: .45, hold: 1e6 }]));
-  ref.hold = null; after(1.7, () => { say(w ? 'Hong-seung' : 'Chung-seung', `${title(w)} wins`, w ? 'r' : 'b'); ref.hold = w ? POSE.refWinL : POSE.refWinR; G.refT = 1e6; sound.cheer(2); });
+  refDo(null, 0); after(1.4, () => refDo(POSE.refChest, .4)); after(1.7, () => { say(w ? 'Hong-seung' : 'Chung-seung', `${title(w)} wins`, w ? 'r' : 'b'); refDo(w ? POSE.refWinL : POSE.refWinR, 1e6); sound.cheer(2); });
   after(4.4, () => { tellFoe('end', w); ended(w); });
 }
 const ended = w => { $('endTitle').textContent = w == (net.on ? net.side : 0) ? 'You win!' : `${NAME[w]} wins: ${title(w)}`; $('endInfo').innerHTML = table(); show('end'); if (w == (net.on ? net.side : 0)) confetti(); if (T.bout) cups.ended(w); else $('home').textContent = 'Main menu'; };
@@ -289,7 +299,7 @@ function resolve(att, def) {
   const m = att.move, mv = m.mv, M = G.match; m.done = 1; const f = att.fwd, target = mv.zone == 'head' ? def.a.headPoint() : def.a.trunkPoint(.35), rel = target.clone().sub(att.pos).setY(0), d = rel.dot(f), lat = Math.abs(rel.dot(V3(f.z, 0, -f.x)));
   const [lo, best, hi] = mv.reach.map(x => x * att.a.R), ok = d > lo - (mv.push || m.close ? .42 : .12) && d < hi && lat < (mv.side ? .5 : .34); sound.whoosh(att.side); if (G.mode == 'fight' && m.id != 'cancel' && rnd() < (ok ? .85 : .3)) sound.shout(0, ok ? 1 : .6);
   if (G.mode != 'fight' || m.id == 'cancel' || G.phase != 'fight') return; const s = att.side, o = def.side;
-  M.attempts[s]++; G.idle = 0; G.warned = false; if (m.id == 'bakkeso' && !def.down && d < hi + .1 && lat < .6 && rnd() < HOOK.odds) m.hook = 1;
+  M.attempts[s]++; att.struck = G.now; G.idle = 0; G.warned = false; if (m.id == 'bakkeso' && !def.down && d < hi + .1 && lat < .6 && rnd() < HOOK.odds) m.hook = 1;
   // cancel: a push kick sent upward meets the kick on its way and spoils it (spinning kicks go through)
   const c = def.move; if (G.phase == 'fight' && mv.k && !mv.turn && d < hi + .3 && c?.id == 'cancel' && c.t > c.mv.from && c.t < c.mv.to + .1) { c.used = 1; att.spr.vz -= 190; sound.hit(.7, true); def.lifts.pop(); M.touch(o); const r = rnd();
     if (mv.push && r < SPOIL.legs) return tangle(s); pop(o, 'Cancel!', mv.push ? 'Push spoiled' : 'Kick spoiled'); if (mv.push && r > SPOIL.legs + SPOIL.fall) return att.hopBack(def, clamp(m.gap0, 1.5, 2.4) * att.a.R);
@@ -333,10 +343,10 @@ function judge(att, def) {
 // the only kicks that can end in a count by the referee: hoechuk, dolgae to the head and the double kick
 const KNOCK = { huryeo: .12, dolgaeHead: .12, double: .08 };
 function knockDown(def, dir) { // Art. 17-18: the count always reaches eight
-  const o = def.side; G.phase = 'count'; G.kd[o]++; const ko = rnd() < .06 + .22 * (G.kd[o] - 1); refDo(POSE.refStop, 1); sound.voice('stop'); say('Kal-yeo', 'Knock-down');
+  const o = def.side; G.phase = 'count'; G.kd[o]++; const ko = rnd() < .06 + .22 * (G.kd[o] - 1); refDo(POSE.refEar, .16, POSE.refStop, .8); G.refFace = o; sound.voice('stop'); say('Kal-yeo', 'Knock-down');
   def.fallDown(dir, () => { def.pose = { ...def.pose }; def.play([{ p: full(POSE.lie), d: .1, hold: 1e6 }]); });
-  const num = ['Hana', 'Dul', 'Set', 'Net', 'Daseot', 'Yeoseot', 'Ilgop', 'Yeodeol', 'Ahop', 'Yeol']; num.slice(0, ko ? 10 : 8).forEach((w, i) => after(1.1 + i * .85, () => { say(w, String(i + 1), 'count'); refDo(i % 2 ? POSE.refPointL : POSE.refReady, .6); sound.tick(); }));
-  if (!ko) { after(2.6, () => def.getUp()); after(1.1 + 8 * .85, () => { def.stun = 0; toMarks(); goOn(); }); } else after(1.1 + 10 * .85, () => { G.match.rsc(1 - o); checkEnd(); });
+  const num = ['Hana', 'Dul', 'Set', 'Net', 'Daseot', 'Yeoseot', 'Ilgop', 'Yeodeol', 'Ahop', 'Yeol']; num.slice(0, ko ? 10 : 8).forEach((w, i) => after(1.1 + i * .85, () => { say(w, String(i + 1), 'count'); refDo({ ...POSE.refCount, pt: 10 * Math.min(5, i + 1) + Math.max(0, i - 4) }, .85); sound.tick(); }));
+  if (!ko) { after(2.6, () => def.getUp()); after(1.1 + 8 * .85, () => { G.refFace = null; def.stun = 0; toMarks(); goOn(); }); } else after(1.1 + 10 * .85, () => { G.match.rsc(1 - o); checkEnd(); });
 }
 
 /* ---------- clinch: chest to chest until one of them kicks out, pushes off, or the referee parts them ---------- */
@@ -353,7 +363,7 @@ function holdClinch(dt) {
     const cpu = f === red ? !net.on : G.auto; if (cpu ? c.t > .35 && f.wind > 20 && rnd() < dt * .4 : f.next) { unclinch(.5, f); if (cpu) fire(f, F[1 - f.side], rnd() < .5 ? 'bakkeso' : rnd() < .3 ? 'dollyo' : rnd() < .4 ? 'shovel' : rnd() < .5 ? 'naeryo' : 'dollyoHead'); return; }
     if (f.raw < -.6 && c.t > .3 && (c.pull += dt) > .12) return unclinch(1.5);
   }
-  if (c.t < c.max) return; if (rnd() < .5) return unclinch(1.7); unclinch(.6); stop('Break', .55, () => { refDo(POSE.refReady, .8); toMarks(); after(.6, goOn); });
+  if (c.t < c.max) return; if (rnd() < .5) return unclinch(1.7); unclinch(.6); stop('Break', .55, () => { refDo(POSE.refCall2, .8); toMarks(); after(.6, goOn); });
 }
 
 /* ---------- legs caught on each other: the push lies on top of the cancel. The one above can throw naeryo from there, a second later the one below a dollyo; then they part ---------- */
@@ -435,7 +445,7 @@ function reactCover(me, foe) {
 function outside(f) {
   const o = F[1 - f.side], kicked = G.now - f.booted < 1.2; if (!kicked && o.move?.mv.push && !(o.move.done && !o.move.seen)) return false; // his push kick is on its way: see first whether it lands
   if (!kicked && G.now - f.shoved < .45) { foul(o.side, 'push', false, f.side); return true; }
-  if (!kicked && G.clinch) { stop('Break', .55, () => { refDo(POSE.refReady, .8); toMarks(f.side); after(.6, goOn); }); return true; } // both only held on: nobody is at fault
+  if (!kicked && G.clinch) { stop('Break', .55, () => { refDo(POSE.refCall2, .8); toMarks(f.side); after(.6, goOn); }); return true; } // both only held on: nobody is at fault
   foul(f.side, 'boundary'); return true;
 }
 function lift(me) { // lifting the leg again and again without kicking is penalised
@@ -464,11 +474,11 @@ function control(dt, f = blue, I = G.input, red = F[1 - f.side]) {
 const press = (id, f = blue) => { if (G.mode == 'train') return life.press(id); if (T.bout?.life && f === blue && life.locked(id)) return; if (G.mode != 'fight' || G.paused) return; if (net.on && net.side && f === blue) return remote.press(id); if (G.phase == 'fight') { const q = { id, t: f.move ? .62 : .32 }; if (f.next && AIR[f.next.id] !== undefined && AIR[id] !== undefined && (f.move || f.next.fresh)) { if (f.more.length < 2) f.more.push(q); q.t = .62; q.row = 1; } else { f.next = q; f.more = []; q.fresh = !f.move; } return q; } };
 function step(dt) {
   G.now += dt; G.queue.forEach(q => q.t -= dt); const due = G.queue.filter(q => q.t <= 0); G.queue = G.queue.filter(q => q.t > 0); due.forEach(q => q.f());
-  const m = G.match, on = G.phase == 'fight'; if ((G.refT -= dt) <= 0) ref.hold = null;
+  const m = G.match, on = G.phase == 'fight'; if ((G.refT -= dt) <= 0) { const q = G.refQ || []; ref.hold = q.shift() || null; G.refT = ref.hold ? q.shift() : 0; }
   if (on) { if (G.auto) think(blue, red, dt); else control(dt); if (net.on) control(dt, red, remote.input); else think(red, blue, dt); } else F.forEach(f => { f.wish = { f: 0, s: 0 }; f.guard = 0; });
   for (const f of F) { f.steer = f.goto && f.base !== STANCE ? f.goto : null; f.last = !f.way?.length; if (f.steer && !f.busy && f.goto.distanceTo(f.pos) < (f.last ? .06 : .32)) { f.goto = f.way?.shift() || null; f.steer = f.goto; f.last = !f.way?.length; } }
   for (const f of F) if (f.goto && !f.busy && f.base === STANCE) { const d = f.goto.clone().sub(f.pos), l = d.length(); if (l > (f.way?.length ? .3 : .05)) { d.multiplyScalar(Math.min(1, l * 3) / l); const c = .8; f.wish = { f: d.dot(f.fwd) * c, s: d.dot(V3(f.fwd.z, 0, -f.fwd.x)) * .9 }; } else f.goto = f.way?.shift() || null; }
-  if (on && G.part && G.now > G.part && !F.some(f => f.move && !f.move.done)) { G.part = 0; if (red.pos.distanceTo(blue.pos) < 1.5) { stop('Break', .55, () => { refDo(POSE.refReady, .8); toMarks(); after(.6, goOn); }); return; } }
+  if (on && G.part && G.now > G.part && !F.some(f => f.move && !f.move.done)) { G.part = 0; if (red.pos.distanceTo(blue.pos) < 1.5) { stop('Break', .55, () => { refDo(POSE.refCall2, .8); toMarks(); after(.6, goOn); }); return; } }
   if (on) holdClinch(dt); else if (G.clinch) unclinch(.5); holdLegs(dt); holdHook(dt);
   if (on && red.pos.distanceTo(blue.pos) < .66) for (const f of F) if (F[1 - f.side].raw > .2 && !F[1 - f.side].move) f.shoved = G.now; // body against body, and the other one presses
   // keep bodies apart
@@ -479,7 +489,7 @@ function step(dt) {
     m.tick(dt); if (m.clock <= 10 && Math.ceil(m.clock) != G.tk && m.clock > 0) { G.tk = Math.ceil(m.clock); sound.tick(); }
     if (m.ended) { checkEnd(); return; }
     G.idle += dt; if (G.idle > RULES.idle && !G.warned) { G.warned = true; G.back = [blue.pos.clone(), red.pos.clone()]; say('Gong-gyeok', 'Attack!'); }
-    if (G.idle > RULES.idle * 2) { const mv = F.map((f, i) => f.pos.clone().sub(G.back[i]).dot(f.fwd)); G.idle = 0; const a = mv[0] < -.15, b = mv[1] < -.15; if (a != b) foul(a ? 0 : 1, 'idle'); else stop('No attack', .85, () => { G.match.gamjeom(0, 'idle'); G.match.gamjeom(1, 'idle'); say('Gam-jeom', 'Both athletes: no attack'); hud(); if (!checkEnd()) { toMarks(); after(1, goOn); } }); return; }
+    if (G.idle > RULES.idle * 2) { const mv = F.map((f, i) => f.pos.clone().sub(G.back[i]).dot(f.fwd)); G.idle = 0; const w = blue.struck - red.struck, a = w < -4 || w < 4 && mv[0] < -.15, b = w > 4 || w > -4 && mv[1] < -.15; /* whoever has not kicked for longer, else whoever went back */ if (a != b) foul(a ? 0 : 1, 'idle'); else stop('No attack', .85, () => { G.match.gamjeom(0, 'idle'); G.match.gamjeom(1, 'idle'); say('Gam-jeom', 'Both athletes: no attack'); hud(); if (!checkEnd()) { toMarks(); after(1, goOn); } }); return; }
     for (const f of F) {
       const ft = ['toeL', 'toeR', 'footL', 'footR'].some(k => { const p = f.a.p[k]; return p.y < .12 && inside(p.x, p.z) < 0; }); if (ft && !f.down && outside(f)) break;
       const o = F[1 - f.side], v = f.vel.dot(f.fwd), near = f.pos.distanceTo(o.pos) < .95, held = near && o.raw > .3, back = !f.busy && f.wish.f < -.25; if (f.move || Math.hypot(f.wish.f, f.wish.s) > .2) f.moved = G.now;
@@ -706,7 +716,7 @@ const remote = {
   guest(dt) {
     this.net(G.phase == 'podium' ? 0 : net.silence()); if (!net.on) return; this.acc += dt; if (this.acc > .04) { this.acc = 0; const I = G.input; this.own.hist.push([++this.n, red.pos.x, red.pos.z, red.a.sgn]); if (this.own.hist.length > 60) this.own.hist.shift(); net.send({ n: this.n, x: round(-I.x, 2), y: round(-I.y, 2), g: I.guard ? 1 : 0, k: this.keys, r: this.rdy[1], e: this.echo }); } // red stands on the right, so the stick is turned round
     const B = this.buf; if (!B.length) return; const t = performance.now() / 1000 + this.off - (this.lag += (clamp(this.iv * 1.1 + this.jit, .045, .26) - this.lag) * Math.min(1, dt * 1.5)); while (B.length > 2 && B[1].t <= t) B.shift(); const a = B[0], b = B[1] || a, u = b === a ? 1 : clamp((t - a.t) / (b.t - a.t || 1));
-    const at = i => { const p = a.f[i], q = b.f[i], same = p[3] === q[3], near = u < .5 ? p : q, P = { floor: near[5] }; PK.forEach((k, j) => { j += 10; P[k] = same ? /yaw$/.test(k) ? p[j] + wrap(q[j] - p[j]) * u : lerp(p[j], q[j], u) : near[j]; }); return { x: lerp(p[0], q[0], u), z: lerp(p[1], q[1], u), head: p[2] + wrap((q[2] - p[2]) / D) * D * u, sgn: near[3] < 0 ? -1 : 1, down: !!near[4], wind: clamp(lerp(p[6], q[6], u), 0, 100), P, aim: P.aim > 0 ? V3(...near.slice(7, 10)) : null }; };
+    const at = i => { const p = a.f[i], q = b.f[i], same = p[3] === q[3], near = u < .5 ? p : q, P = { floor: near[5] }; PK.forEach((k, j) => { j += 10; P[k] = same ? /yaw$/.test(k) ? p[j] + wrap(q[j] - p[j]) * u : lerp(p[j], q[j], u) : near[j]; }); P.pt = near[10 + PK.indexOf('pt')]; return { x: lerp(p[0], q[0], u), z: lerp(p[1], q[1], u), head: p[2] + wrap((q[2] - p[2]) / D) * D * u, sgn: near[3] < 0 ? -1 : 1, down: !!near[4], wind: clamp(lerp(p[6], q[6], u), 0, 100), P, aim: P.aim > 0 ? V3(...near.slice(7, 10)) : null }; };
     const draw = (f, H, i) => { f.pos.set(H.x, 0, H.z); f.head = H.head; f.a.sgn = H.sgn; f.down = H.down; f.wind = H.wind; f.out = H.P; f.a.aimAt = H.aim; f.a.root.copy(f.pos); f.a.heading = f.head; f.a.look = G.phase == 'podium' || G.shot && i < 2 ? null : i == 2 ? blue.pos.clone().add(red.pos).multiplyScalar(.5).setY(1.2) : F[1 - i].a.headPoint(); f.a.solve(H.P, dt); };
     draw(blue, at(0), 0); const o = this.own, H = this.predict(at(1), dt); if (H !== o.S) { const k = o.on && { pos: red.pos.clone(), head: red.head, wind: red.wind, sgn: red.a.sgn, aim: red.a.aimAt }; draw(red, H, 1); if (k) { red.pos.copy(k.pos); red.head = k.head; red.wind = k.wind; red.a.sgn = k.sgn; red.a.aimAt = k.aim; } } draw(ref, at(2), 2);
   },
@@ -779,7 +789,7 @@ const mutes = () => { sound.mute(!!cfg.mute); for (const id of ['mute', 'mute2']
 for (const t of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => sound.unlock(), true); // phones allow sound only after the first touch
 document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
 cups = cupGame({ R, G, F, T, net, remote, corner, el, cfg, who, cast, names, show, newMatch, hud, finish, scene, Fighter, POSE, full, confetti, sound, menu, dress: wearAll, share: shareLink, idle: () => { cups.clear(); menu.idle(); wearAll('dobok'); }, fresh: () => { evs = []; evN = 0; remote.n = 0; } });
-menu(); const kept = cup.stored(); if (kept && (!linkCode || linkCode == kept.code)) cups.back(kept); else if (linkCode.length == 5) online(); R.arena = arena; { let n = 0; await R.load([...new Set(['ref', 'mohammed', ...[cfg.me, cfg.op].filter(id => trainer(id) || !own.who(id)), cfg.coach, cfg.opCoach])], () => window.SCREEN.part(++n / 7)); } arena.light(); resize(); arena.shine(); ground(); R.render(scene, cam); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 600); window.game = { cup, cups, T,  tune, sound, cast, resize, versus, menuShow: show, corner, R, cam, net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
+menu(); const kept = cup.stored(); if (kept && (!linkCode || linkCode == kept.code)) cups.back(kept); else if (linkCode.length == 5) online(); R.arena = arena; { let n = 0; await R.load([...new Set(['ref', 'mohammed', ...[cfg.me, cfg.op].filter(id => trainer(id) || !own.who(id)), cfg.coach, cfg.opCoach])], () => window.SCREEN.part(++n / 7)); } arena.light(); resize(); arena.shine(); ground(); R.render(scene, cam); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 600); window.game = { POSE, cup, cups, T,  tune, sound, cast, resize, versus, menuShow: show, corner, R, cam, net, remote, online, G, F, ref, cfg, lab, step, tickAll, press, swap, hud, reading, newMatch, menu, labSet, labStep, camera, knockDown, foul, finish, render: () => { ground(); R.render(scene, cam); } };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(frame); else { resize(); }
 // The new scoreboard: pictures, who is who, and a flash when points are given
 document.fonts?.load('700 20px Hud').then(() => board()).catch(() => {});

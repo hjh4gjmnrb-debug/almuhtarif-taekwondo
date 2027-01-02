@@ -7,7 +7,7 @@ const LEAN = { ...BODY, chest: [.87, .98, .91], spine: [.86, 1, .9], pelvis: [.8
 const SLIM = { ...BODY, head: [1.1, 1.1, 1.1], headTop: [1.1, 1.1, 1.1], neck: [.92, .98, .92], chest: [.8, .98, .84], spine: [.84, 1, .85], pelvis: [.88, 1, .89], clav: [.84, 1, .92], uarm: [.68, .98], farm: [.65, .98], hand: [.79, .89], thigh: [.83, 1.02], shin: [.79, 1.03], foot: [.85, 1, .9] };
 // the player's own athlete gets the width from made.js, by height and weight
 // the heads made from the coach's sheets have their ears over the neck already
-const SHEET = /^(ahmed|mohammed|alhooti|saleh|hameed|raheem|ebrahim)$/, SAT = new Map([BODY, LEAN].map(B => [B, { ...B, sit: [0, -.004, .004] }]));
+const SHEET = { test: id => { const c = window.ATHLETE.chars[id]; return !!c && id != 'ref' && !c.made && c.sex != 'f'; } }, SAT = new Map([BODY, LEAN].map(B => [B, { ...B, sit: [0, -.004, .004] }]));
 export const buildOf = id => { const c = window.ATHLETE.chars[id] || {}, B = c.sex == 'f' ? SLIM : c.kg && !c.made && c.kg / c.h ** 2 < 24 ? LEAN : BODY; return SHEET.test(id) ? SAT.get(B) : B; };
 const PARENT = { spine: 'pelvis', chest: 'spine', neck: 'chest', head: 'neck', headTop: 'head' };
 for (const s of ['L', 'R']) Object.assign(PARENT, { ['clav' + s]: 'chest', ['uarm' + s]: 'clav' + s, ['farm' + s]: 'uarm' + s, ['hand' + s]: 'farm' + s, ['fist' + s]: 'hand' + s, ['thigh' + s]: 'pelvis', ['shin' + s]: 'thigh' + s, ['foot' + s]: 'shin' + s, ['toe' + s]: 'foot' + s, ['toeEnd' + s]: 'toe' + s });

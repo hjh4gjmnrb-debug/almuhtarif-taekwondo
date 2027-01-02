@@ -9,8 +9,15 @@ export const wrap = a => { a = (a + 180) % 360; return a < 0 ? a + 180 : a - 180
 const BI = Object.fromEntries(A.bones.map((n, i) => [n, i]));
 
 
-const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 }, saleh: { age: 31, sex: 'Male', cm: 173, dan: 4 }, noor: { age: 22, sex: 'Female', cm: 162, dan: 5 }, fatima: { age: 27, sex: 'Female', cm: 175, dan: 4 } };
-export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }));
+// dan, poom or the colour of the belt
+const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 }, saleh: { age: 31, sex: 'Male', cm: 173, dan: 4 }, noor: { age: 22, sex: 'Female', cm: 162, dan: 5 }, fatima: { age: 27, sex: 'Female', cm: 175, dan: 4 },
+  moayyed: { age: 16, sex: 'Male', cm: 176, dan: 3 }, fahad: { age: 17, sex: 'Male', cm: 175, dan: 1 }, salman: { age: 20, sex: 'Male', cm: 174, dan: 1 }, yousif: { age: 18, sex: 'Male', cm: 164, dan: 1 }, abdulrazaq: { age: 17, sex: 'Male', cm: 170, belt: 'Red', hue: '#c4121c' }, abdulla: { age: 15, sex: 'Male', cm: 180, dan: 1 }, isa: { age: 13, sex: 'Male', cm: 178, poom: 1 } };
+export const beltOf = d => d.belt || (d.poom ? 'Poom ' + d.poom : d.dan ? 'Dan ' + d.dan : '');
+// the age groups of World Taekwondo: up to 7, 11, 14 and 17, then seniors
+export const GROUPS = ['PEE WEE', 'CHILDREN', 'CADETS', 'JUNIORS', 'SENIORS'], groupOf = d => GROUPS[[7, 11, 14, 17, 999].findIndex(a => (d.age || 30) <= a)];
+export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }))
+  // boys and men first, then girls and women; in each from the youngest group to the seniors, and there from the lightest to the heaviest
+  .sort((a, b) => (a.sex == 'Female') - (b.sex == 'Female') || GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || a.kg - b.kg || a.cm - b.cm);
 
 const RIGS = {}, piece = (ch, part, b) => { const g = new THREE.BufferGeometry(); g.userData.piece = { ch, part, kit: 'blue' }; g.boundingBox = new THREE.Box3(V3(...b[0]), V3(...b[1])); g.computeBoundingBox = () => { }; return g; };
 function rig(id) {

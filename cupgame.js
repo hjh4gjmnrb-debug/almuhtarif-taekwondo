@@ -1,16 +1,16 @@
 // The tournament on screen: waiting room, bracket, going into matches and back, watching, and the podium at the end. The bracket itself lives in cup.js.
 import * as THREE from './three.module.min.js';
-import { cup, plan, places } from './cup.js';
+import { cup, plan, places, SIZES } from './cup.js';
 import { PEOPLE } from './fighter.js';
 import { medal, pictures } from './medals.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = id => document.getElementById(id), clock = () => performance.now() / 1000, D = Math.PI / 180;
-const STAGE = { r: 'Round of 16, match', q: 'Quarter-final', s: 'Semi-final', f: 'Final' }, stage = m => STAGE[m.id[0]] + (m.id[1] ? ' ' + m.id[1] : ''), WAIT = 8, LATE = 12;
+const STAGE = { t: 'Round of 32, match', r: 'Round of 16, match', q: 'Quarter-final', s: 'Semi-final', f: 'Final' }, stage = m => STAGE[m.id[0]] + (m.id[1] ? ' ' + m.id[1] : ''), WAIT = 8, LATE = 12;
 export function cupGame(g) { setTimeout(pictures, 5000);
-  const { G, F, T, net, remote, corner, el } = g; let note = '', key = '', due = null, last = clock(), saved = 0, home = 0, pod = null;
+  const { G, F, T, net, remote, corner, el } = g; let page = null, note = '', key = '', due = null, last = clock(), saved = 0, home = 0, pod = null;
   const C = {
     active: () => cup.on, name: i => T.bout?.names[i],
     open(code, make) { // from the name, athlete and coach screen into the waiting room
-      note = ''; key = ''; due = null; C.clear(); const { nick, me, coach, secs } = g.cfg; cup.join(code, { n: nick, c: me, k: coach }, C.draw, make ? { size: 8, secs } : null); C.lobby();
+      note = ''; key = ''; page = null; due = null; C.clear(); const { nick, me, coach, secs } = g.cfg; cup.join(code, { n: nick, c: me, k: coach }, C.draw, make ? { size: 8, secs } : null); C.lobby();
     },
     back(o) { note = ''; key = ''; cup.join(o.code, o.card, C.draw, null, o); C.lobby(); }, // the page was closed in the middle of a tournament
     lobby() { g.idle(); g.show('cup'); C.draw(); },
@@ -20,7 +20,7 @@ export function cupGame(g) { setTimeout(pictures, 5000);
     /* matches */
     enter(m) {
       const S = cup.S, side = m.a === cup.id ? 0 : 1, P = [cup.who(m.a), cup.who(m.b)], foe = P[1 - side]; if (T.bout?.watch) C.unwatch(); due = null; note = '';
-      T.bout = { id: m.id, side, foe: foe.id, bot: !!foe.x, names: P.map(p => p.n), secs: S.secs, gap: /[rq]/.test(m.id[0]), since: clock() }; cup.at = m.id; if (cup.live?.id !== m.id) cup.keep({ id: m.id }); T.lvl = foe.x ? 0 : null; remote.pick = null;
+      T.bout = { id: m.id, side, foe: foe.id, bot: !!foe.x, names: P.map(p => p.n), secs: S.secs, gap: /[trq]/.test(m.id[0]), since: clock() }; cup.at = m.id; if (cup.live?.id !== m.id) cup.keep({ id: m.id }); T.lvl = foe.x ? 0 : null; remote.pick = null;
       const old = cup.live?.id === m.id ? cup.live.match : null, go = () => { g.newMatch(); if (old) C.restore(old); };
       if (foe.x) { F.forEach((f, i) => f.wear(P[i].c)); g.cast(P[0].k, P[1].k); g.names(); g.fresh(); document.body.classList.add('net'); F.forEach((f, i) => $('n' + i).parentNode.classList.toggle('own', i == side)); return go(); }
       const began = (s, n, ch) => { remote.pick = { me: P[side].c, coach: P[side].k, foeCoach: foe.k }; remote.start(s, foe.n, foe.c); if (!s && old) C.restore(old); };
@@ -63,21 +63,28 @@ export function cupGame(g) { setTimeout(pictures, 5000);
       const S = cup.S, box = $('cupBody'); if ($('cup').hidden) return; const t = clock(), b = T.bout, me = cup.who(cup.id), live = cup.relays.some(r => r.up), wait = t - cup.since;
       const msg = !live ? wait > 8 ? 'Could not connect. Check your internet.' : 'Connecting…' : !S ? wait > 10 ? 'Tournament not found. Check the number.' : 'Looking for the tournament…' : S.st == 'lobby' && !me ? S.P.length >= S.size ? 'This tournament is full.' : 'Joining…' : S.st != 'lobby' && !me ? 'This tournament has already started.' : b && !b.bot && !b.watch && !net.on ? t - b.since > LATE ? `Waiting for ${b.names[1 - b.side]}: ${Math.max(0, Math.ceil(cup.leftOver(b.id, b.foe)))} seconds left` : `Waiting for ${b.names[1 - b.side]}…` : due ? `Your match starts in ${Math.max(1, Math.ceil(due.t - t))}` : note || (S.st == 'play' ? me && S.M.some(m => m.w && m.w !== me.id && (m.a === me.id || m.b === me.id)) ? 'Your tournament is over. You can watch the others.' : 'Waiting for your next match. You can watch the others.' : '');
       if ($('cupMsg').textContent != msg) $('cupMsg').textContent = msg; $('cupMsg').className = due || b ? 'hot' : '';
-      const k = JSON.stringify([S?.st, S?.P, S?.M, S?.size, cup.boss, !!pod, S?.P.map(p => cup.alive(p.id, 9)), S?.M.map(m => C.running(m))]); if (k == key) return; key = k;
-      $('cup').className = 'panel ' + (pod ? 'won' : S?.st || ''); $('cupT').textContent = S?.st == 'done' ? 'Final result' : 'Online tournament'; $('cupN').textContent = S?.st == 'lobby' ? `${S.P.length} of ${S.size} joined` : ''; $('cupX').textContent = S?.st == 'done' ? 'Main menu' : 'Leave tournament';
+      const k = JSON.stringify([S?.st, S?.P, S?.M, S?.size, cup.boss, !!pod, S?.P.map(p => cup.alive(p.id, 9)), S?.M.map(m => C.running(m)), page]); if (k == key) return; key = k;
+      $('cup').className = 'panel ' + (pod ? 'won' : S?.st || ''); $('cupT').textContent = S?.st == 'done' ? 'Final result' : 'Online tournament'; $('cupN').textContent = S?.st == 'lobby' ? `${S.P.length} of ${S.size} joined` : ''; C.tabs(S); $('cupX').textContent = S?.st == 'done' ? 'Main menu' : 'Leave tournament';
       if (!S) return box.replaceChildren(); if (S.st == 'lobby') box.replaceChildren(...C.room(S)); else if (S.st == 'play') box.replaceChildren(C.tree(S)); else box.replaceChildren();
     },
     room(S) {
-      const list = el('div', { id: 'cupList', className: S.size > 8 ? 'many' : '' }, ...Array.from({ length: S.size }, (_, i) => { const p = S.P[i]; if (!p) return el('div', { className: 'none' }, el('b', { textContent: 'Empty' })); const f = PEOPLE.some(a => a.id === p.c) ? el('img', { src: `ph_${p.c}.webp`, alt: '' }) : el('i', { textContent: p.n.trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || '').join('').toUpperCase() }); return el('div', { className: p.id === cup.id ? 'me' : '' }, f, el('b', { textContent: p.n }), el('small', { textContent: p.id === cup.id ? 'You' : cup.alive(p.id, 9) ? 'Ready' : 'Away' })); }));
-      const n = S.P.length, p = plan(n), info = n < 3 ? 'At least 3 players are needed.' : `${n} players${p.bot ? ', and 1 beginner computer athlete joins' : ''}${p.byes ? `. ${p.byes} online players get a bye` : ''}.`, size = el('div', { className: 'seg' }, ...[4, 8, 16].map(v => { const b = el('button', { textContent: v + ' players', disabled: !cup.boss || n > v }); b.setAttribute('aria-pressed', S.size == v); b.addEventListener('click', () => cup.resize(v)); return b; }));
+      const list = el('div', { id: 'cupList', className: S.size > 16 ? 'many most' : S.size > 8 ? 'many' : '' }, ...Array.from({ length: S.size }, (_, i) => { const p = S.P[i]; if (!p) return el('div', { className: 'none' }, el('b', { textContent: 'Empty' })); const f = PEOPLE.some(a => a.id === p.c) ? el('img', { src: `ph_${p.c}.webp`, alt: '' }) : el('i', { textContent: p.n.trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || '').join('').toUpperCase() }); return el('div', { className: (p.id === cup.id ? 'me' : '') + (cup.alive(p.id, 9) ? '' : ' off') }, f, el('b', { textContent: p.n }), el('small', { textContent: p.id === cup.id ? 'You' : cup.alive(p.id, 9) ? 'Ready' : 'Away' })); }));
+      const n = S.P.length, p = plan(n), info = n < 3 ? 'At least 3 players are needed.' : `${n} players${p.bot ? ', and 1 beginner computer athlete joins' : ''}${p.byes ? `. ${p.byes} online players get a bye` : ''}.`, size = el('div', { className: 'seg' }, ...SIZES.map(v => { const b = el('button', { textContent: v, ariaLabel: `Up to ${v} players`, disabled: !cup.boss || n > v }); b.setAttribute('aria-pressed', S.size == v); b.addEventListener('click', () => cup.resize(v)); return b; }));
       const url = location.origin + location.pathname + '?room=' + cup.code, sh = el('button', { className: 'yes', textContent: 'Share link' }); sh.addEventListener('click', () => g.share(sh, 'Join my taekwondo tournament. Number ' + cup.code, url)); const go = el('button', { id: 'cupGo', className: 'main', textContent: 'Make the draw', disabled: n < 3 }); go.addEventListener('click', () => cup.start());
-      return [el('div', { id: 'cupLeft' }, list, el('p', { textContent: info })), el('div', { id: 'cupSide' }, size, el('small', { textContent: 'Tournament number' }), el('b', { className: 'code', textContent: cup.code }), sh, cup.boss ? go : el('p', { textContent: `${cup.who(S.d)?.n || 'The creator'} makes the draw when everyone is here.` }))];
+      return [el('div', { id: 'cupLeft' }, list, el('p', { textContent: info })), el('div', { id: 'cupSide' }, el('small', { textContent: 'Places' }), size, el('small', { textContent: 'Tournament number' }), el('b', { className: 'code', textContent: cup.code }), sh, cup.boss ? go : el('p', { textContent: `${cup.who(S.d)?.n || 'The creator'} makes the draw when everyone is here.` }))];
     },
     running: m => m.a && m.b && !m.w && (m.b == 'bot' ? cup.seen.get(m.a)?.m === m.id : [m.a, m.b].every(i => cup.seen.get(i)?.m === m.id)),
+    early: S => page ?? S.M.some(m => m.id[0] == 't' && !m.w), // with more than 16 athletes the bracket has two pages; the one where the fights are opens by itself
+    tabs(S) { const on = S?.st == 'play' && S.M.some(m => m.id[0] == 't'); $('cupPg').hidden = !on; if (on) $('cupPg').replaceChildren(...[['Round of 32', true], ['Round of 16 to final', false]].map(([t, v]) => { const b = el('button', { textContent: t }); b.setAttribute('aria-pressed', C.early(S) == v); b.addEventListener('click', () => { page = v; C.draw(); }); return b; })); },
     tree(S) {
       const col = (t, l) => el('div', { className: 'col' + (l[0]?.id[0] == 'r' ? l.length > 4 ? ' r16 wide' : ' r16' : '') }, el('h3', { textContent: t }), el('div', {}, ...l.map(m => {
         const row = i => { const p = cup.who(i), r = el('div', { className: (m.w ? m.w === i ? 'win' : 'out' : '') + (i && i === cup.id ? ' me' : '') }, el('span', { textContent: p ? p.n : '…' })); if (p && !p.x && !p.o && !cup.alive(i, 9)) r.append(el('small', { textContent: 'away' })); if (m.w === i && i) r.append(el('small', { textContent: '✓' })); return r; };
         const card = el('div', { className: 'bout' }, row(m.a), row(m.b)); if (C.running(m) && m.a !== cup.id && m.b !== cup.id) { const w = el('button', { textContent: 'Watch', className: 'yes' }); w.addEventListener('click', () => { if (!T.bout) C.watch(m); }); card.append(w); } if (m.id[0] == 'r') { const i = q.findIndex(x => x.fa === m.id || x.fb === m.id); card.style.gridArea = `${i + 1} / ${l.length > 4 && q[i]?.fb === m.id ? 2 : 1}`; } return card; }))), by = c => S.M.filter(m => m.id[0] == c), q = by('q'), r = by('r');
+      if (by('t').length && C.early(S)) { // all 32 places: who meets whom, and who has a bye, each pair beside the one it meets next
+        const c = col('', by('t')), L = c.lastChild, cards = [...L.children], at = (e, i, b) => { e.style.gridArea = `${i % 4 + 1} / ${(i < 4 ? 1 : 3) + b}`; return e; };
+        L.replaceChildren(...r.flatMap((x, i) => ['a', 'b'].map((s, b) => { const j = S.M.findIndex(m => m.id === x['f' + s]); if (j >= 0) return at(cards[by('t').indexOf(S.M[j])], i, b); const p = cup.who(x[s]); return at(el('div', { className: 'bout bye' }, el('div', { className: p?.id === cup.id ? 'me' : '' }, el('span', { textContent: p?.n || '…' }), el('small', { textContent: 'bye' }))), i, b); }))); c.firstChild.remove(); c.className = 'col r32';
+        return el('div', { id: 'tree', className: 'four' }, c);
+      }
       return el('div', { id: 'tree', className: r.length ? 'four' : '' }, ...(r.length ? [col('Round of 16', r)] : []), ...(q.length ? [col('Quarter-finals', q)] : []), col('Semi-finals', by('s')), col('Final', by('f')));
     },
 

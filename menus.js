@@ -8,12 +8,12 @@ export function dressMenus({ $, remote, who, trainer, kilos, F, corner, show, ow
   // Back and Confirm stand under the details, however many lines the name needs
   const below = () => { const last = pick.querySelector('.last'), b = $('bio'); if (b.hidden || !b.offsetHeight) last.style.removeProperty('--lt'); else last.style.setProperty('--lt', b.offsetTop + b.offsetHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--y')) + 14 + 'px'); }; new MutationObserver(below).observe(document.body, { attributeFilter: ['data-panel'] });
   { const h = document.createElement('h2'); h.textContent = 'Choose the coaches'; pick.querySelector('[data-step=co]').prepend(h); }
-  // the age groups beside the faces, and ALL under them. A group opens with the chosen athlete's own one
+  // the age groups beside the faces, seniors on top, and ALL under them. It opens with the chosen athlete's own group; a group without athletes is locked until somebody joins it
   const rails = {}, got = new Set(), fetchThem = async l => { for (const p of l) { if (got.has(p.id)) continue; got.add(p.id); try { await (await fetch(`models/${p.id}.bin`, { priority: 'low' })).arrayBuffer(); } catch { got.delete(p.id); } } };
   for (const [id, step] of [['athletes', 'me'], ['athletes2', 'op']]) {
-    const list = $(id), rail = Object.assign(document.createElement('div'), { className: 'groups' }), none = Object.assign(document.createElement('p'), { className: 'none', textContent: 'No athletes here yet' }); rail.setAttribute('role', 'tablist'); list.after(none); list.before(rail); let now = '';
-    const open = (g, move) => { now = g; const l = PEOPLE.filter(p => g == 'ALL' || groupOf(p) == g); for (const b of list.children) b.hidden = !l.some(p => p.id == b.dataset.c); for (const b of rail.children) b.setAttribute('aria-selected', b.dataset.g == g); none.hidden = l.length > 0; list.hidden = !l.length; if (move) list.scrollTop = 0; if (g != 'ALL') fetchThem(l); };
-    for (const g of [...GROUPS, 'ALL']) { const b = document.createElement('button'), n = g == 'ALL' ? PEOPLE.length : PEOPLE.filter(p => groupOf(p) == g).length; b.dataset.g = g; b.setAttribute('role', 'tab'); b.innerHTML = `${g}<small>${n}</small>`; b.classList.toggle('empty', !n); rail.append(b); }
+    const list = $(id), rail = Object.assign(document.createElement('div'), { className: 'groups' }); rail.setAttribute('role', 'tablist'); list.before(rail); let now = '';
+    const open = (g, move) => { now = g; const l = PEOPLE.filter(p => g == 'ALL' || groupOf(p) == g); for (const b of list.children) b.hidden = !l.some(p => p.id == b.dataset.c); for (const b of rail.children) b.setAttribute('aria-selected', b.dataset.g == g); if (move) list.scrollTop = 0; if (g != 'ALL') fetchThem(l); };
+    for (const g of [...[...GROUPS].reverse(), 'ALL']) { const b = document.createElement('button'), n = g == 'ALL' ? PEOPLE.length : PEOPLE.filter(p => groupOf(p) == g).length; b.dataset.g = g; b.setAttribute('role', 'tab'); b.textContent = g; b.disabled = !n; rail.append(b); }
     rail.addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.g, true); });
     rails[step] = d => { if (!now || now != 'ALL' && groupOf(d) != now && rails.at != step) open(groupOf(d), true); };
   }

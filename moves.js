@@ -67,14 +67,6 @@ export const MOVES = {
       AFx: [[.18, .16], [.40, .22], [.58, .12]], AFy: [[.18, -.16], [.40, -.24], [.58, -.16]], AFz: [[.18, .26], [.40, .18]], ABx: [[.18, -.26], [.40, -.32], [.58, -.22]], ABy: [[.18, -.30], [.40, -.44], [.58, -.30]], ABz: [[.18, .12], [.40, -.02], [.58, .16]],
     } },
   // Ap hurigi: the front leg goes out past the head on the inner side and hooks back, heel first
-  // from chest to chest: the front leg goes up outside past the shoulder, the knee bends and the foot comes from behind onto the head
-  scorpion: { name: 'Scorpion, hook kick from behind the head', k: 'F', zone: 'head', pts: 3, dur: .92, impact: .42, land: 'back', reach: [0.20, 0.46, 0.90], adv: .04, pow: .85, side: 1, behind: 1,
-    t: {
-      yaw: [[.12, -58], [.26, -84], [.42, -78], [.58, -62]], cyaw: [[.12, -46], [.26, -60], [.42, -48], [.58, -48]], plz: [[.12, -6], [.26, -20], [.42, -16], [.60, -6]], plx: [[.14, 8], [.28, 22], [.42, 26], [.60, 4]], clz: [[.12, -4], [.26, -22], [.42, -16], [.60, -2]], clx: [[.14, 6], [.28, 18], [.42, 20], [.60, 0]], py: [[.08, .86], [.26, .955], [.42, .975], [.62, .90]], pz: [[.12, -.02], [.42, .02], [.62, 0]],
-      kw: [[.06, 0], [.14, 1], [.66, 1], [.82, 0]], kaz: [[.06, 10], [.16, 34], [.27, 48], [.34, 44], [.42, 34], [.50, 44], [.60, 52], [.78, 10]], kel: [[.06, -70], [.16, 0], [.27, 50], [.34, 62], [.42, 60], [.50, 56], [.60, 26], [.78, -62]], kfl: [[.06, 40], [.16, 92], [.27, 30], [.34, 34], [.42, 64], [.50, 44], [.60, 60], [.78, 34]], krho: [[.06, 0], [.16, 40], [.27, 84], [.42, 104], [.52, 88], [.64, 44], [.78, 0]], kank: [[.14, 40], [.30, 60], [.42, 30], [.60, 50]],
-      Syaw: [[.12, -84], [.28, -110], [.42, -112], [.62, -92]], Sheel: [[.14, 14], [.42, 20], [.66, 14]], Sz: [[.06, -.29], [.20, -.06], [.42, -.08], [.62, -.16]], Sx: [[.2, -.02]],
-      AFx: [[.2, .30], [.42, .26], [.6, .24]], AFy: [[.2, -.20], [.42, -.16], [.6, -.34]], AFz: [[.2, .26], [.42, .28], [.6, .22]], ABx: [[.2, -.22], [.42, -.24], [.6, -.18]], ABy: [[.2, -.22], [.42, -.20], [.6, -.32]], ABz: [[.2, .28], [.42, .28], [.6, .2]],
-    } },
   // The dollyo the other way round: the same body, the same knee, but the leg opens beyond the head on the far side and comes back onto it with the sole of the foot, and the knee folds as it goes through
   aphuryeo: { name: 'Ap hurigi, the front leg dollyo the other way round', k: 'F', zone: 'head', pts: 3, dur: .84, impact: .38, land: 'back', reach: [0.74, 1.13, 1.37], adv: .49, pow: .94, side: 1,
     t: {
@@ -84,7 +76,7 @@ export const MOVES = {
       AFx: [[.2, .28], [.38, .32], [.57, .24]], AFy: [[.2, -.44], [.38, -.50], [.57, -.46]], AFz: [[.2, .08], [.38, -.10], [.57, .18]], ABx: [[.2, -.26], [.38, -.32], [.59, -.18]], ABy: [[.2, -.44], [.38, -.52], [.59, -.38]], ABz: [[.2, .10], [.38, -.10], [.59, .18]],
     } },
   // Shovel dollyo: the back leg comes from below, like a shovel, half front kick and half dollyo. The body sinks deep and leans far back, so a push kick goes past over it
-  shovel: { name: 'Shovel dollyo, back leg', k: 'B', zone: 'trunk', pts: 2, dur: .90, impact: .36, land: 'switch', reach: [0.50, 1.12, 1.40], adv: .54, pow: .92, side: 1,
+  shovel: { name: 'Shovel dollyo, back leg', k: 'B', zone: 'trunk', pts: 2, dur: .90, impact: .36, land: 'switch', reach: [0.45, 0.95, 1.40], adv: .66, pow: .92, side: 1, tall: .95, hip: .83,
     t: {
       yaw: [[.10, -30], [.22, 16], [.36, 46], [.50, 50]], cyaw: [[.10, -44], [.22, -16], [.36, 4], [.50, 34]], plz: [[.10, 2], [.22, -14], [.36, -26], [.46, -24], [.60, -6]], plx: [[.12, 6], [.24, 16], [.38, 18], [.58, 2]], clz: [[.10, 6], [.22, -20], [.36, -38], [.46, -35], [.62, -3]], clx: [[.12, 10], [.24, 20], [.38, 18], [.58, 2]],
       py: [[.08, .79], [.20, .715], [.36, .725], [.46, .74], [.60, .83], [.74, .87]], pz: [[.10, .05], [.22, .06], [.36, .13], [.46, .12], [.60, .08]], px: [[.12, .05], [.24, .12], [.38, .12], [.60, .02]],

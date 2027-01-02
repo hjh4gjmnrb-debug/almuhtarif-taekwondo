@@ -75,7 +75,7 @@ class Fighter {
     if (this.ch == id) return; R.need([id]); this.w = build(who(id)?.kg || 70); const o = this.a, { sgn, heading } = o; this.ch = id; this.a = new Athlete(o.scene, { kit: this.side ? 'red' : 'blue', ch: id }); Object.assign(this.a, { sgn, heading }); o.dispose();
   }
   reset(x, z, head) { this.goto = this.way = this.face = this.steer = this.gait = null; this.turn = 0;
-    this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.punched = -9; this.next = null; this.more = []; this.sw = 0; this.cool = 0; this.scoop = this.dropOn = this.dropT = this.lowAt = this.fell = this.fooled = this.shoved = this.booted = -99; this.arm = { F: { w: 0 }, B: { w: 0 } }; this.av = this.avW = this.fw = this.cling = this.raw = this.dbl = 0; this.most = 1; this.bare = this.caught = this.safe = this.opens = this.moved = -9; this.up = 0; this.upz = null; this.gasp = false; this.blend = 0; this.down = false; this.feet = null; this.plant();
+    this.pos = V3(x, 0, z); this.head = head; this.vel = V3(); this.a.sgn = 1; this.a.hy = undefined; this.pose = { ...this.base }; this.move = null; this.script = null; this.hold = null; this.spr = { x: 0, z: 0, vx: 0, vz: 0, r: 0, vr: 0 }; this.ph = rnd(6); this.wish = { f: 0, s: 0 }; this.guard = 0; this.stun = 0; this.wind = 100; this.rest = 0; this.gz = null; this.cover = null; this.dash = 0; this.combo = 0; this.tell = null; this.lifts = []; this.punched = -9; this.next = null; this.more = []; this.sw = 0; this.cool = 0; this.scoop = this.dropOn = this.dropT = this.lowAt = this.fell = this.fooled = this.shoved = this.booted = -99; this.arm = { F: { w: 0 }, B: { w: 0 } }; this.av = this.fw = this.cling = this.raw = this.dbl = 0; this.most = 1; this.bare = this.caught = this.safe = this.opens = this.moved = -9; this.up = 0; this.upz = null; this.gasp = false; this.blend = 0; this.down = false; this.feet = null; this.plant();
   }
   plant() { const P = this.base; this.feet = {}; for (const c of ['F', 'B']) { const q = this.toWorld(P[c + 'x'], P[c + 'z']); this.feet[c] = { x: q.x, z: q.z, yaw: P[c + 'yaw'] * this.a.sgn * D + this.head, t: 1, heel: P[c + 'heel'], y: 0 }; } }
   toWorld(x, z) { x *= this.a.sgn * this.a.S; z *= this.a.S; const s = Math.sin(this.head), c = Math.cos(this.head); return V3(this.pos.x + x * c + z * s, 0, this.pos.z - x * s + z * c); }
@@ -90,7 +90,7 @@ class Fighter {
     // from far away only the push kick covers the distance; the others need a push first, an opponent who comes in, or a step closer
     const mv = this.drop(MOVES[id], id), c = foe.move, counter = !!(mv.turn && mv.k == 'B' && c?.mv.k == 'B' && !c.mv.turn && c.t < c.mv.impact + .04 && legOf(this, mv) != legOf(foe, c.mv)), run = this.vel.dot(this.fwd) > .9 && !this.fromGrip, gap0 = this.pos.distanceTo(foe.pos) / this.a.R, sly = id == 'jireugi' && stillFor(foe) && gap0 >= FIST.from, again = id == 'naeryo' && foe.scoop > 0 && this.dropOn === foe.scoop, paid = again && foe.scoops > 1, free = id == 'cut' || counter || again || this.opens > G.now || !!c && !mv.turn || run && id == 'dollyoF', still = G.now - foe.moved > 1, worn = this.gasp && !!mv.k && id != 'cancel', low = worn && dice(this, 1) < TIRED.low, el = this.elev(mv, foe, low), need = (this.gapTo(mv, foe) - (paid ? .95 : mv.reach[1]) * this.a.R) / this.a.S, adv = clamp(need / .72, mv.adv * .12, paid ? 1.35 : id == 'cut' || again && this.drops > 1 ? 1.06 : sly ? .85 : mv.adv * (run && !mv.k ? 2 : run && id == 'dollyoF' ? 1.7 : counter || again || still && !mv.turn ? 1.5 : free ? 1.15 : mv.far ? 1 : mv.turn ? .4 : .8)); if (counter) foe.caught = G.now + .6;
     this.settle(); const from = { ...STANCE, ...this.pose, ...NOKICK }; this.combo = 0; const anim = compile({ ...mv, adv }, from, el); this.move = { id, mv, anim, t: 0, done: 0, low, light: worn && !low, counter, aim: 0, last: 0, run, gap0, sure: sly, close: !!this.fromGrip }; this.fromGrip = 0; if (G.now - (this.seqT ?? -9) > 1.3 || this.seq > 2) { this.seq = 0; this.led = id == 'cut'; } this.seq++; this.seqT = G.now; this.script = null;
-    this.spend(mv.turn ? 12 : id == 'shovel' ? 14 : id == 'cancel' ? 5 : mv.k ? 8 : 4); this.most = dice(this, 2) < THIRD * clamp(this.wind / 60) ? 2 : 1; if (id != 'cancel') this.av = this.avW = 0;
+    this.spend(mv.turn ? 12 : id == 'shovel' ? 14 : id == 'cancel' ? 5 : mv.k ? 8 : 4); this.most = dice(this, 2) < THIRD * clamp(this.wind / 60) ? 2 : 1; if (id != 'cancel') this.av = 0;
   }
   drop(mv, id) { return mv.zone == 'head' && (this.wind < 32 || this.gasp) ? { ...mv, zone: 'trunk', pts: mv.turn ? 4 : 2 } : mv; } // tired legs no longer reach the head
   spend(n) { this.wind = Math.max(0, this.wind - n * this.w.cost * .85); this.rest = .4; }
@@ -260,7 +260,7 @@ function enter(then) { // up from the chair, round the box and onto the mat
 function greet() { G.skip = null; F.forEach(f => f.play([{ p: full(POSE.stand), d: .2, hold: .25 }, { p: full(POSE.bow), d: .45, hold: .3 }, { p: full(POSE.stand), d: .4 }, { p: { ...STANCE }, d: .35 }])); say('Charyeot', 'Attention'); refDo(POSE.refAtt, .55, POSE.refBow, .8); after(.55, () => say('Kyeong-rye', 'Bow')); after(1.95, startRound); }
 function place() { G.clinch = G.tangle = G.hook = null; F.forEach(f => { f.goto = f.way = f.face = null; }); G.grip = G.part = 0; G.refFace = null; F.forEach(f => f.max = 100); blue.reset(0, -RULES.start, 0); red.reset(0, RULES.start, Math.PI); ref.reset(1.9, 0, -Math.PI / 2); G.camA = undefined; }
 function startRound() { G.phase = 'pre'; dress('match'); say('Joon-bi', `Round ${G.match.round}`); refDo(POSE.refEar, .35, POSE.refReady, .75, POSE.refWide, .4); after(1.25, () => { say('Shi-jak!', 'Start', 'go'); refDo(POSE.refGo, .55); sound.voice('go'); live(); }); }
-function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => { f.av = f.avW = f.cling = 0; f.moved = f.struck = G.now; }); }
+function live() { G.phase = 'fight'; G.idle = 0; G.warned = false; F.forEach(f => { f.av = f.cling = 0; f.moved = G.now; }); }
 function stop(why, sec, then) { if (G.phase != 'fight') return; G.phase = 'break'; G.refOut = false; F.forEach(f => { f.next = null; f.more = []; f.sw = f.dash = 0; f.tell = f.cover = null; f.wish = { f: 0, s: 0 }; }); G.refFace = null; refDo(POSE.refEar, .16, POSE.refStop, .8); say('Kal-yeo', why); sound.voice('stop'); after(sec, then); }
 // Kye-sok: the referee steps back out first, then the fight goes on
 function resume() { if (!G.match || G.match.ended) return; const go = () => { G.refOut = true; say('Kye-sok', 'Continue', 'go'); refDo(POSE.refStop, .2, POSE.refOn, .55); when(() => refOff() > 1.05, live, 1.2); }; F.forEach(f => f.goto = f.way = null); go(); }
@@ -277,6 +277,11 @@ function foul(side, why, quiet, out = why == 'boundary' ? side : null) { // Kal-
   const act = poses(ACT[why]), ta = lasts(act), call = () => { G.refFace = side; after(.4, () => { refDo(...act, POSE.refEar1, .28, POSE.refCross, .28, POSE.refAim, 1.1); say(`${SIDE[side]}!`, FOULS[why].en, 'br'[side]); sound.voice('foul'); }); after(.4 + ta + .5, give); },
     give = () => { const n = G.match.gamjeom(side, why); say(`${SIDE[side]}, Gam-jeom!`, `${FOULS[why].en} (+${n} ${NAME[1 - side]})`, 'br'[side]); sound.foul(); sound.voice('foul'); hud(); after(1.15, () => { G.refFace = null; }); if (checkEnd()) return; after(.5, () => toMarks(out)); after(1.3, goOn); };
   if (G.phase == 'fight') stop(FOULS[why].en, .8, call); else { G.queue = []; call(); }
+}
+// Nobody kicked for RULES.idle seconds: Gong-gyeok. Still no kick after the same time again: the penalty goes to both of them
+function noAttack() {
+  G.idle = 0; const show = s => { G.refFace = s; refDo(POSE.refEar1, .2, POSE.refAim, .55); say(`${SIDE[s]}!`, FOULS.idle.en, 'br'[s]); sound.voice('foul'); };
+  stop(FOULS.idle.en, .8, () => { show(0); after(.85, () => show(1)); after(1.7, () => { const n = G.match.both('idle'); say('Gam-jeom!', `Both: no attack (+${n} each)`); sound.foul(); hud(); after(.6, () => { G.refFace = null; }); if (checkEnd()) return; after(.4, () => toMarks()); after(1.2, goOn); }); });
 }
 function checkEnd() {
   const m = G.match; if (!m.ended || G.phase == 'over') return m.ended; G.phase = 'over'; hud(); sound.buzz(); refDo(POSE.refEar, .2, POSE.refStop, .5, POSE.refChest, .35, POSE.refOpen, .8); const l = m.last; say('Keu-man', `Round ${l.round} to ${NAME[l.winner]}, ${HOW[l.how]}`, l.winner ? 'r' : 'b');
@@ -305,7 +310,7 @@ function resolve(att, def) {
   const m = att.move, mv = m.mv, M = G.match; m.done = 1; const f = att.fwd, target = mv.zone == 'head' ? def.a.headPoint() : def.a.trunkPoint(.35), rel = target.clone().sub(att.pos).setY(0), d = rel.dot(f), lat = Math.abs(rel.dot(V3(f.z, 0, -f.x)));
   const [lo, best, hi] = mv.reach.map(x => x * att.a.R), ok = d > lo - (mv.push || m.close ? .42 : .12) && d < hi && lat < (mv.side ? .5 : .34); sound.whoosh(att.side); if (G.mode == 'fight' && m.id != 'cancel' && rnd() < (ok ? .85 : .3)) sound.shout(0, ok ? 1 : .6);
   if (G.mode != 'fight' || m.id == 'cancel' || G.phase != 'fight') return; const s = att.side, o = def.side;
-  M.attempts[s]++; att.struck = G.now; G.idle = 0; G.warned = false; if (m.id == 'bakkeso' && !def.down && d < hi + .1 && lat < .6 && rnd() < HOOK.odds) m.hook = 1;
+  M.attempts[s]++; G.idle = 0; G.warned = false; if (m.id == 'bakkeso' && !def.down && d < hi + .1 && lat < .6 && rnd() < HOOK.odds) m.hook = 1;
   const c = def.move; if (mv.push && c?.id == 'shovel' && c.t > SCOOP.under[0] && c.t < SCOOP.under[1]) { att.vel.addScaledVector(f, .5); return pop(o, 'Under the push', c.done ? '' : 'The body is open'); } // he sinks and leans away: the straight leg goes past
   // cancel: a push kick sent upward meets the kick on its way and spoils it (spinning kicks go through)
   if (G.phase == 'fight' && mv.k && !mv.turn && d < hi + .3 && c?.id == 'cancel' && c.t > c.mv.from && c.t < c.mv.to + .1) { c.used = 1; att.spr.vz -= 190; sound.hit(.7, true); def.lifts.pop(); M.touch(o); const r = rnd();
@@ -322,7 +327,7 @@ function gapNow(att) { const m = att.move, p = att.a.p, k = (m.mv.k == 'F' || !m
 function judge(att, def) {
   const m = att.move, mv = m.mv, M = G.match, { side, q } = m.seen, s = att.side, o = def.side, f = att.fwd, z = mv.zone; m.seen = null; if (G.phase != 'fight') return; const gap = gapNow(att); if (gap > (mv.k ? .17 : .42) || !mv.k && q < .15) return;
   if (mv.turn && def.move?.mv.push && !def.move.low && (!def.move.done || def.move.seen)) { pop(o, 'Stopped', 'Push against the turn'); return; } // the straight leg is there first
-  if (m.low) { sound.hit(.5); if (G.now - (att.lowAt ?? -99) < 40) return pop(s, 'Too low', 'No points: breathe'); att.lowAt = G.now; att.wind = Math.max(att.wind, 50); att.gasp = false; return foul(s, 'low'); } // a penalty, a moment to breathe, and no second one straight away
+  if (m.low) { sound.hit(.5); if (G.now - (att.lowAt ?? -99) < 40) return pop(s, 'Too low', 'No points'); att.lowAt = G.now; att.wind = Math.max(att.wind, 50); att.gasp = false; return foul(s, 'low'); } // a penalty, a moment to breathe, and no second one straight away
   if (mv.push && def.move?.mv.turn && def.move.t < def.move.anim.dur * .8) { sound.hit(.8, true); M.touch(s); def.booted = G.now; pop(s, 'Push!', 'Stopped the turn'); if (/^dolgae/.test(def.move.id) ? ++M.spun[o] % SPOIL.dolgae == 0 : rnd() < SPOIL.turn) { def.fallDown(f, () => def.getUp()); foul(o, 'fall'); } else def.hopBack(att, clamp(def.move.gap0 ?? 1.7, 1.6, 2.2) * def.a.R); return; }
   const pow = mv.pow * (.62 + .45 * q) * lerp(1, .74, att.tired) * att.w.power ** .35, heft = att.w.power / def.w.m ** .5, clash = !!(mv.push && def.move?.mv.push && !m.low), guarded = clash || !m.paid && def.covers(z), weak = !!mv.k && q < .25 && !m.paid, away = !!(z == 'trunk' && !mv.push && def.move?.counter && def.move.t > .05 && def.move.t < def.move.mv.impact), hard = pow * heft * (guarded ? .35 : 1), kick = mv.push ? 2.5 : mv.turn ? 2 : 1.1;
   if (!away) def.vel.addScaledVector(f, kick * (guarded ? .6 : 1) * pow * heft); if (!mv.push && !away) def.vel.addScaledVector(side, -.4 * pow);
@@ -356,8 +361,8 @@ function knockDown(def, dir) { // Art. 17-18: the count always reaches eight
   if (!ko) { after(2.6, () => def.getUp()); after(1.1 + 8 * .85, () => { G.refFace = null; def.stun = 0; toMarks(); goOn(); }); } else after(1.1 + 10 * .85, () => { G.match.rsc(1 - o); checkEnd(); });
 }
 
-// Holding on while the other one backs away: the two only come apart and the fight goes on. Whoever does it again and again gets a penalty, from the RULES.holds-th time, and there is only one of these in a whole match
-function hangsOn(f) { const M = G.match; f.cling = -1; G.grip = -3; if (!M.clung && ++M.held[f.side] >= RULES.holds) { M.clung = true; return foul(f.side, 'cling'); } say(`${SIDE[f.side]}: let go`, 'No holding', 'br'[f.side]); for (const x of F) if (!x.busy && inside(x.pos.x, x.pos.z) > .9) x.vel.copy(x.fwd).multiplyScalar(-1.7); }
+// Holding on while the other one backs away: the two only come apart, without a word, and the fight goes on. Whoever does it again and again gets a penalty, from the RULES.holds-th time, and there is only one of these in a whole match
+function hangsOn(f) { const M = G.match; f.cling = -1; G.grip = -3; if (!M.clung && ++M.held[f.side] >= RULES.holds) { M.clung = true; return foul(f.side, 'cling'); } for (const x of F) if (!x.busy && inside(x.pos.x, x.pos.z) > .9) x.vel.copy(x.fwd).multiplyScalar(-1.7); }
 /* ---------- clinch: chest to chest until one of them kicks out, pushes off, or the referee parts them ---------- */
 function clinch() { G.clinches = (G.clinches || 0) + 1; G.clinch = { t: 0, max: rnd(.9, 1.7), ph: rnd(6), pull: 0 }; F.forEach(f => { f.tell = null; f.cover = null; f.play([{ p: full({ ...POSE.clinch, clx: 9 * f.a.sgn, plx: 3 * f.a.sgn }), d: .17, hold: 1e6 }]); }); }
 function unclinch(push = 0, kicker = null) {
@@ -502,14 +507,14 @@ function step(dt) {
   if (G.phase == 'fight') {
     m.tick(dt); if (m.clock <= 10 && Math.ceil(m.clock) != G.tk && m.clock > 0) { G.tk = Math.ceil(m.clock); sound.tick(); }
     if (m.ended) { checkEnd(); return; }
-    G.idle += dt; if (G.idle > RULES.idle && !G.warned) { G.warned = true; G.back = [blue.pos.clone(), red.pos.clone()]; say('Gong-gyeok', 'Attack!'); }
-    if (G.idle > RULES.idle * 2) { const mv = F.map((f, i) => f.pos.clone().sub(G.back[i]).dot(f.fwd)); G.idle = 0; const w = blue.struck - red.struck, a = w < -4 || w < 4 && mv[0] < -.15, b = w > 4 || w > -4 && mv[1] < -.15; /* whoever has not kicked for longer, else whoever went back */ if (a != b) foul(a ? 0 : 1, 'idle'); else stop('No attack', .85, () => { G.match.gamjeom(0, 'idle'); G.match.gamjeom(1, 'idle'); say('Gam-jeom', 'Both athletes: no attack'); hud(); if (!checkEnd()) { toMarks(); after(1, goOn); } }); return; }
+    G.idle += dt; if (G.idle > RULES.idle && !G.warned) { G.warned = true; say('Gong-gyeok', 'Attack!'); }
+    if (G.idle > RULES.idle * 2) { noAttack(); return; }
     for (const f of F) {
       const ft = ['toeL', 'toeR', 'footL', 'footR'].some(k => { const p = f.a.p[k]; return p.y < .12 && inside(p.x, p.z) < 0; }); if (ft && !f.down && outside(f)) break;
       const o = F[1 - f.side], v = f.vel.dot(f.fwd), near = f.pos.distanceTo(o.pos) < .95, held = near && o.raw > .3, back = !f.busy && f.wish.f < -.25; if (f.move || Math.hypot(f.wish.f, f.wish.s) > .2) f.moved = G.now;
-      // avoiding: always going back without any wish to kick, a waste of time. Some steps back are no fault, and a kick clears them; coming forward a little between them takes off only a part. Not for someone whose opponent is hanging on
-      if (back && v < -.2 && !held) { f.fw = 0; f.av += dt * (f.dash > 0 ? .5 : 1); if (f.av > RULES.avoid) { f.av = f.avW = 0; foul(f.side, 'avoid'); break; } if (f.av > RULES.avoid * .6 && !f.avW) { f.avW = 1; say(`${SIDE[f.side]}: avoiding`, 'Kick or step in', 'br'[f.side]); } }
-      else { if (v > .2 && !f.busy && (f.fw += v * dt) > .5) f.av = Math.max(0, f.av - dt * 1.2); if (!(f.av = Math.max(0, f.av - dt * .25))) f.avW = 0; }
+      // avoiding: always going back without any wish to kick, a waste of time. There is no warning. Some steps back are no fault: whoever stops and wants to fight is soon clear of them, and a kick clears them at once. Not for someone whose opponent is hanging on
+      if (back && v < -.2 && !held) { f.fw = 0; f.av += dt * (f.dash > 0 ? .5 : 1); if (f.av > RULES.avoid) { f.av = 0; foul(f.side, 'avoid'); break; } }
+      else { if (v > .2 && !f.busy && (f.fw += v * dt) > .5) f.av -= dt; f.av = Math.max(0, f.av - dt); }
       // staying glued to an opponent who is trying to get away
       if (near && f.raw > .3 && o.raw < -.3 && !f.move && !o.move) { if ((f.cling += dt) > RULES.cling) { hangsOn(f); break; } } else f.cling = Math.max(0, f.cling - dt);
     }

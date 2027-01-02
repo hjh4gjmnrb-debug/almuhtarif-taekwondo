@@ -16,6 +16,9 @@ export class Match {
   gamjeom(side, why) { // one Gam-jeom; the opponent gets 1 point, or 2 in the last ten seconds
     if (this.ended) return 0; const n = this.clock <= RULES.late && PASSIVE.includes(why) ? 2 : 1; this.gj[side]++; this.score[1 - side] += n; this.log.push({ round: this.round, side, why, n }); this.check(); return n;
   }
+  both(why) { // a Gam-jeom for both at the same moment, counted together before anybody has lost the round
+    if (this.ended) return 0; const n = this.clock <= RULES.late && PASSIVE.includes(why) ? 2 : 1; for (const s of [0, 1]) { this.gj[s]++; this.score[s] += n; this.log.push({ round: this.round, side: s, why, n }); } if (Math.min(...this.gj) >= RULES.gjLoss) this.timeUp(); else this.check(); return n;
+  }
   check() {
     if (this.gj[0] >= RULES.gjLoss) return this.end(1, 'gj'); if (this.gj[1] >= RULES.gjLoss) return this.end(0, 'gj');
     const d = this.score[0] - this.score[1]; if (this.useGap && Math.abs(d) >= RULES.gap) this.end(d > 0 ? 0 : 1, 'gap');

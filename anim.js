@@ -22,9 +22,10 @@ export function compile(mv, from, elev) {
     const dur = mv.dur; T[k] = [[0, from[k]], ...mid.filter(q => q[0] > 0), [dur, E[k]]];
   }
   if (mv.k) { // the kicking foot is re-planted while in the air
-    const k = mv.k, t0 = mv.t.kw[1][0], t1 = mv.t.kw.at(-2)[0]; for (const q of ['x', 'z', 'yaw', 'heel']) T[k + q] = [[0, from[k + q]], [t0 + .01, from[k + q]], [t1, E[k + q]], [mv.dur, E[k + q]]]; T[k + 'y'] = [[0, from[k + 'y']], [t0, .10], [t1, .10], [mv.t.kw.at(-1)[0] + .02, 0], [mv.dur, 0]];
+    const k = mv.k, t0 = mv.t.kw[1][0], t1 = mv.t.kw.at(-2)[0]; for (const q of ['x', 'z', 'yaw', 'heel']) { const w = mv.t['K' + q], on = w ? w.at(-1)[1] : from[k + q]; T[k + q] = [[0, from[k + q]], ...(w || []), [t0 + .01, on], [t1, E[k + q]], [mv.dur, E[k + q]]]; } // K...: where this foot goes before it leaves the floor
+    T[k + 'y'] = [[0, from[k + 'y']], [t0, .10], [t1, .10], [mv.t.kw.at(-1)[0] + .02, 0], [mv.dur, 0]];
     // while the support foot travels it skims the mat
-    T[S + 'y'] = [[0, from[S + 'y']], [mv.impact * .55, .022], [mv.impact * .9, 0], [mv.dur * .62, 0], [mv.dur * .74, .015], [mv.dur * .9, 0]];
+    T[S + 'y'] = mv.t.Sy ? [[0, from[S + 'y']], ...mv.t.Sy, [mv.dur, 0]] : [[0, from[S + 'y']], [mv.impact * .55, .022], [mv.impact * .9, 0], [mv.dur * .62, 0], [mv.dur * .74, .015], [mv.dur * .9, 0]];
   }
   if (mv.air) T[mv.k + 'y'] = [[0, .10], [.42, .10], [.58, 0], [mv.dur, 0]];
   T.rz = [[0, 0], [mv.impact * .25, mv.adv * .12], [mv.impact, mv.adv * .72], [mv.dur * .85, mv.adv], [mv.dur, mv.adv]];

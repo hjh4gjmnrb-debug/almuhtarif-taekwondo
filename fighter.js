@@ -9,8 +9,15 @@ export const wrap = a => { a = (a + 180) % 360; return a < 0 ? a + 180 : a - 180
 const BI = Object.fromEntries(A.bones.map((n, i) => [n, i]));
 
 
-const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 }, saleh: { age: 31, sex: 'Male', cm: 173, dan: 4 }, noor: { age: 22, sex: 'Female', cm: 162, dan: 5 }, fatima: { age: 27, sex: 'Female', cm: 175, dan: 4 } };
-export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }));
+// dan, poom or the colour of the belt
+const BIO = { ahmed: { age: 30, sex: 'Male', cm: 173, dan: 3 }, mohammed: { age: 25, sex: 'Male', cm: 172, dan: 5 }, alhooti: { age: 23, sex: 'Male', cm: 187, dan: 4 }, saleh: { age: 31, sex: 'Male', cm: 173, dan: 4 }, noor: { age: 22, sex: 'Female', cm: 162, dan: 5 }, fatima: { age: 27, sex: 'Female', cm: 175, dan: 4 },
+  moayyed: { age: 16, sex: 'Male', cm: 176, dan: 3 }, fahad: { age: 17, sex: 'Male', cm: 175, dan: 1 }, salman: { age: 20, sex: 'Male', cm: 174, dan: 1 }, yousif: { age: 18, sex: 'Male', cm: 164, dan: 1 }, abdulrazaq: { age: 17, sex: 'Male', cm: 170, belt: 'Red', hue: '#c4121c' }, abdulla: { age: 15, sex: 'Male', cm: 180, dan: 1 }, isa: { age: 13, sex: 'Male', cm: 178, poom: 1 } };
+export const beltOf = d => d.belt || (d.poom ? 'Poom ' + d.poom : d.dan ? 'Dan ' + d.dan : '');
+// the age groups of World Taekwondo: up to 7, 11, 14 and 17, then seniors
+export const GROUPS = ['PEE WEE', 'CHILDREN', 'CADETS', 'JUNIORS', 'SENIORS'], groupOf = d => GROUPS[[7, 11, 14, 17, 999].findIndex(a => (d.age || 30) <= a)];
+export const PEOPLE = Object.entries(A.chars).filter(([, c]) => c.name).map(([id, c]) => ({ id, name: c.name, h: c.h, kg: c.kg || 70, ...BIO[id] }))
+  // boys and men first, then girls and women; in each from the youngest group to the seniors, and there from the lightest to the heaviest
+  .sort((a, b) => (a.sex == 'Female') - (b.sex == 'Female') || GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || a.kg - b.kg || a.cm - b.cm);
 
 const RIGS = {}, piece = (ch, part, b) => { const g = new THREE.BufferGeometry(); g.userData.piece = { ch, part, kit: 'blue' }; g.boundingBox = new THREE.Box3(V3(...b[0]), V3(...b[1])); g.computeBoundingBox = () => { }; return g; };
 function rig(id) {
@@ -53,6 +60,13 @@ export function mirrorPose(p) { // same physical body seen from the other stance
   for (const k of ['x', 'y', 'z', 'e']) { const s = k == 'x' ? -1 : 1; q['AF' + k] = s * p['AB' + k]; q['AB' + k] = s * p['AF' + k]; } return q;
 }
 
+// four fingers and a thumb for each hand of the referee, with the black line round them that everybody has
+function digits(group) {
+  const skin = new THREE.MeshBasicMaterial({ color: '#a8734f' }), ink = new THREE.MeshBasicMaterial({ color: '#10131c', side: THREE.BackSide }), out = {};
+  for (const h of ['L', 'R']) { const G = out[h] = new THREE.Group(); G.matrixAutoUpdate = false; group.add(G);
+    for (let i = 0; i < 5; i++) { const o = new THREE.Group(), l = [.066, .072, .068, .056, .045][i]; for (const [r, m] of [[.0105, skin], [.0145, ink]]) { const k = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 3, 8), m); k.position.y = l / 2; o.add(k); } o.position.set(0, i == 4 ? -.03 : 0, [.030, .010, -.010, -.029, .038][i]); if (i == 4) o.rotation.x = .75; G.add(o); } }
+  return out;
+}
 const FLAP = [['pelvis', 'pelvis', .7, 0], ...['L', 'R'].flatMap(s => [['thigh' + s, 'shin' + s, .55, .02], ['shin' + s, 'foot' + s, .55, .035], ['farm' + s, 'hand' + s, .5, .012]])];
 
 export class Athlete {
@@ -62,12 +76,12 @@ export class Athlete {
     this.group = new THREE.Group(); this.group.userData.athlete = this; if (this.made) this.group.userData.looks = { capped: this.ch + '_head' }; scene.add(this.group); this.lag = A.bones.map(() => V3()); this.flap = {}; this.eyes = []; this.official = !!look.official; this.coach = !!look.coach; this.kit = !!look.kit; this.kitName = look.kit || ''; this.real = true;
     // the head guard and the glasses can also lie in somebody's hands
     const own = n => { const g = K.GEO[n]; if (!g) return; const k = Object.assign(new THREE.BufferGeometry(), { boundingBox: g.boundingBox, computeBoundingBox() { } }); k.userData.piece = { ...g.userData.piece, kit: this.kitName || 'blue' }; K.GEO[n] = k; this.parts[n] = { visible: true, material: new THREE.MeshBasicMaterial() }; }; this.parts = {}; own('glasses'); if (look.kit) own('helmet'); this.K = { ...K, GEO: { ...K.GEO } };
-    const fg = this.finger = new THREE.Mesh(new THREE.CapsuleGeometry(.0085, .058, 4, 10), new THREE.MeshStandardMaterial({ color: '#b08563', roughness: .55 })); fg.matrixAutoUpdate = false; fg.visible = false; this.group.add(fg); this.dress('match'); this.root = V3(); this.heading = 0; this.sgn = 1; this.look = null; this.aimAt = null;
+    this.digits = this.official ? digits(this.group) : null; this.dress('match'); this.root = V3(); this.heading = 0; this.sgn = 1; this.look = null; this.aimAt = null;
   }
   // 'match' full gear, 'bow' everything but the head guard, 'dobok' uniform and belt only
   dress(d) { this.wears = d; }
   worn() { if (this.coach) return 'cloth shirt stand badge skin sock head hair* beard*'; if (this.official) return 'cloth skin arms shirt neckband tie sock head hair*'; const m = this.kit && this.wears == 'match', g = this.kit && this.wears != 'dobok'; return (g ? 'clothV marksV' : 'clothD marksD') + ' belt collar skin ' + (m ? 'capped ' : 'head ') + (g ? 'vest trim glove sensor ' : '') + (m ? 'helmet beard*' : (this.made ? 'hair*' : 'hair* beard*') + (this.parts.glasses?.visible ? ' glasses' : '')); }
-  dispose() { this.scene.remove(this.group); this.finger.geometry.dispose(); this.finger.material.dispose(); }
+  dispose() { this.scene.remove(this.group); }
 
   /* solve one pose; sgn=1 left foot in front, -1 right foot in front */
   solve(P, dt = 1 / 60) {
@@ -118,7 +132,9 @@ export class Athlete {
     }
     A.bones.forEach((n, i) => { p[n].sub(this.root).multiplyScalar(this.S).add(this.root); if (this.lift) p[n].y += this.lift; this.bones[i].matrixWorld.compose(p[n], q[n], one.setScalar(this.S)); });
     if (this.lag) this.swing(dt);
-    if (this.finger.visible = P.pt > .5) { const h = P.pt > 1.5 ? BS : FS, d = J['fist' + h].clone().sub(J['hand' + h]).normalize(), q0 = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d), at = J['fist' + h].clone().sub(J['hand' + h]).addScaledVector(d, .045).multiplyScalar(this.S).applyQuaternion(q['hand' + h]).add(p['hand' + h]); this.finger.matrix.compose(at, q0.premultiply(q['hand' + h]), one); }
+    if (this.digits) for (const [h, n] of [[FS, Math.round(P.pt) % 10], [BS, Math.round(P.pt) / 10 | 0]]) { // the referee's fingers: 0 a fist, 1 to 4 that many fingers, 5 the open hand
+      const G = this.digits[h], d = J['fist' + h].clone().sub(J['hand' + h]), at = d.clone(); G.children.forEach((m, i) => m.visible = i < n || n == 5); d.normalize(); at.addScaledVector(d, .012).multiplyScalar(this.S).applyQuaternion(q['hand' + h]).add(p['hand' + h]); G.matrix.compose(at, q['hand' + h].clone().multiply(basis(d, V3(0, 0, 1), new THREE.Quaternion())), one.setScalar(this.S)); G.matrixWorldNeedsUpdate = true;
+    }
     for (const e of this.eyes) { const o = e.userData.o.clone().multiplyScalar(this.S).applyQuaternion(q.head).add(p.head); e.matrix.compose(o, q.head, one); }
   }
   swing(dt) { // a damped spring drags the loose cloth behind each limb; a raised leg lets the trouser hang

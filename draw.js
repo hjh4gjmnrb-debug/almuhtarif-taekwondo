@@ -2,12 +2,12 @@
 // shade where bodies come near to each other and to the floor, light that bleeds past the shadow line in skin, fuzz on cloth, a dull mirror picture on the mats.
 // Bodies are in models/, pictures in tex/. What a surface looks like is decided by its name in look().
 import * as THREE from './three.module.min.js';
-import { plainFace, line } from './ink.js';
+import { plainFace, line, WIDE } from './ink.js';
 import { reshape, buildOf } from './build.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const BONES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'clavL', 'uarmL', 'farmL', 'handL', 'thighL', 'shinL', 'footL', 'toeL', 'clavR', 'uarmR', 'farmR', 'handR', 'thighR', 'shinR', 'footR', 'toeR'];
 const LAG = ['pelvis', 'thighL', 'thighR', 'shinL', 'shinR', 'farmL', 'farmR'], ALL = [...BONES, ...LAG]; // loose cloth follows the second list, a moment later
-const TRAINERS = /^(hameed|raheem|ebrahim)$/, PHOTO = /^(ahmed|mohammed|alhooti|saleh|noor|fatima)$/;
+const TRAINERS = /^(hameed|raheem|ebrahim)$/, PHOTO = { test: id => { const c = window.ATHLETE.chars[id]; return !!c?.kg && !c.made; } }; // the club's own athletes
 
 /* ---------- what is added to the shaders ---------- */
 const MEN = 3, SEG = 8, N = MEN * SEG; // the three people nearest to the fight, each as eight rounded sticks
@@ -105,11 +105,12 @@ export function touch(m, defines, pics) { m.defines = { ...m.defines, ...defines
 /* ---------- the picture ---------- */
 export function buildPicture(canvas) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), draw = R.render.bind(R), problems = R.problems = [], loader = new THREE.TextureLoader(), waiting = new Set();
+  if (WIDE) R.getContext().drawingBufferColorSpace = 'display-p3';
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; R.focus = [0, 1, 0]; R.looks = {}; R.plain = false;
   const wait = p => { waiting.add(p); p.finally(() => waiting.delete(p)); return p; };
   // one plain point stands in for a picture that is still on its way: skin for skin, nothing for hair
   const POINTS = {}, point = c => POINTS[c] ??= (() => { const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 1; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return e; })();
-  const pic = (n, srgb = true) => PICS[n] ??= (() => { let ok; wait(new Promise(r => ok = r)); const t = loader.load(`tex/${n}.webp`, () => { t.dispose(); t.needsUpdate = true; R.initTexture(t); ok(); }, undefined, () => { problems.push('no picture ' + n); ok(); }); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.image = point(!srgb ? '#8080ff' : /_(hair|beard)$/.test(n) ? '#0000' : /_[bc]$/.test(n) ? '#93705a' : '#8c8c90'); t.needsUpdate = true; return t; })();
+  const pic = (n, srgb = true) => PICS[n] ??= (() => { let ok; wait(new Promise(r => ok = r)); const t = loader.load(`tex/${n}.webp`, () => { t.dispose(); t.needsUpdate = true; R.initTexture(t); ok(); }, undefined, () => { problems.push('no picture ' + n); ok(); }); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; t.image = point(!srgb ? '#8080ff' : /_(hair|beard)$/.test(n) ? '#0000' : /_[bc]$/.test(n) ? '#93705a' : '#8c8c90'); t.needsUpdate = true; return t; })();
 
   /* ---- surfaces, by name */
   const mats = {}, WHO = /^(\w+?)_(head|skin|belt|hair\d|beard\d)$/;
@@ -117,11 +118,11 @@ export function buildPicture(canvas) {
   const KEY = 'vec3(-0.66, 0.46, 0.60)', skin = m => touch(m, { TK_SKIN: '', TK_KEY: KEY }), cloth = (m, lift) => { m.side = THREE.DoubleSide; return touch(m, { TK_CLOTH: '', TK_KEY: KEY, ...(lift ? { TK_LIFT: lift.toFixed(3) } : {}) }); };
   const fine = (m, n, times, k) => { pic(n, false); touch(m, { TK_FINE: times.toFixed(1), TK_FINEK: k.toFixed(2) }, { fine: n }); }, bump = (m, n, k) => { m.normalMap = pic(n, false); m.normalScale.set(k, k); };
   // the shade of each kind of surface: warm on skin, violet on white cloth, also on a scarf. DRAWN: people whose head is the drawn portrait itself, with its own shades in it
-  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', SCARF = 'mix(vec3(0.66, 0.67, 0.84), ' + WARM + ', smoothstep(0.10, 0.18, diffuseColor.r - diffuseColor.b))', DRAWN = /^(ahmed|mohammed|alhooti|saleh|noor|fatima|hameed|raheem|ebrahim)$/;
+  const WARM = 'vec3(0.62, 0.40, 0.36)', SOFT = 'vec3(0.80, 0.62, 0.58)', VIOLET = 'vec3(0.50, 0.52, 0.74)', SCARF = 'mix(vec3(0.66, 0.67, 0.84), ' + WARM + ', smoothstep(0.10, 0.18, diffuseColor.r - diffuseColor.b))', DRAWN = { test: id => PHOTO.test(id) || TRAINERS.test(id) };
   const look = R.look = n => mats[n] ??= (() => {
     const m = new THREE.MeshStandardMaterial({ name: n, metalness: 0, roughness: .7 }), k = WHO.exec(n);
     if (k) {
-      const [, w, p] = k; if (p == 'head') { if (!PHOTO.test(w)) m.map = pic(w + '_c'); return touch(skin(m), { TK_SHADE: DRAWN.test(w) ? SOFT : SCARF, TK_EDGE: DRAWN.test(w) ? '0.02' : '0.12' }); } if (p == 'skin') { m.map = pic(w + '_b'); return touch(skin(m), { ...(DRAWN.test(w) ? { TK_SHADE: SOFT, TK_EDGE: '0.02' } : { TK_SHADE: WARM, TK_EDGE: '0.12' }), TK_RIM: '0.5' }); }
+      const [, w, p] = k; if (p == 'head') { m.map = pic(PHOTO.test(w) ? '../' + w + '_head' : w + '_c'); return touch(skin(m), { TK_SHADE: DRAWN.test(w) ? SOFT : SCARF, TK_EDGE: DRAWN.test(w) ? '0.02' : '0.12' }); } if (p == 'skin') { m.map = pic(w + '_b'); return touch(skin(m), { ...(DRAWN.test(w) ? { TK_SHADE: SOFT, TK_EDGE: '0.02' } : { TK_SHADE: WARM, TK_EDGE: '0.12' }), TK_RIM: '0.5' }); }
       if (p == 'belt') { m.map = pic('belt_' + w); return cloth(m, .035); }
       if (DRAWN.test(w)) { m.map = pic(w + '_hair'); m.alphaTest = .5; m.alphaToCoverage = true; m.side = THREE.DoubleSide; return touch(m, { TK_KEY: KEY, TK_SHADE: 'vec3(0.7, 0.7, 0.82)', TK_EDGE: '-0.1', TK_EVEN: '' }); }
       // drawn hair is nine thin layers, the outer ones keep only the thickest strands; the six people of the club have locks (hair3) over a dark cap (hair0)
@@ -132,13 +133,14 @@ export function buildPicture(canvas) {
     if (n == 'ref_cloth' || n == 'coach_cloth') { if (n == 'coach_cloth') m.map = pic(n); bump(m, 'ref_cloth_n', 1); fine(m, 'weave_n', 32, n == 'ref_cloth' ? .03 : .1); m.roughness = .76; return touch(cloth(m), { TK_RIM: '0.7' }); }
     if (n == 'sock') { m.map = pic(n); return touch(cloth(m), { TK_RIM: '0.8' }); }
     if (/^coach_(shirt|stand|badge)$/.test(n)) { m.map = pic(n == 'coach_badge' ? 'logo' : n); m.alphaTest = .45; return cloth(m); }
+    if (n == 'collarP') { const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = 4; e.height = 64; x.fillStyle = '#141416'; x.fillRect(0, 0, 4, 64); x.fillStyle = '#c4121c'; x.fillRect(0, 0, 4, 37); m.map = new THREE.CanvasTexture(e); m.map.colorSpace = THREE.SRGBColorSpace; m.roughness = .85; return touch(cloth(m), { TK_RAISE: '0.007' }); } // the collar of a poom uniform: black at the neck, red outside
     const q = PLAIN[n]; if (!q) problems.push('no look ' + n); m.color.set(q ? q[0] : '#ff00ff'); m.roughness = 1 - (q ? q[1] : .3); cloth(m); if (n == 'collar') touch(m, { TK_RAISE: '0.007' }); return m;
   })();
-  const nameOf = (id, p, kit) => { if (TRAINERS.test(id)) { if (p == 'cloth') return 'coach_cloth'; if (p == 'sock') return 'coach_shoe'; if (/^(shirt|stand|badge)$/.test(p)) return 'coach_' + p; } return p == 'vest' || p == 'helmet' ? p + '_' + (kit || 'blue') : p == 'clothV' ? 'cloth' : p == 'capped' ? id + '_head' : p == 'cloth' ? 'ref_cloth' : p == 'arms' || p == 'skin' ? id + '_skin' : p == 'sock' ? id == 'ref' ? 'shoe' : 'sock' : p == 'farhair' ? id + '_hair3' : /^(head|belt|beard|hair)/.test(p) ? id + '_' + p : p; };
+  const nameOf = (id, p, kit) => { if (TRAINERS.test(id)) { if (p == 'cloth') return 'coach_cloth'; if (p == 'sock') return 'coach_shoe'; if (/^(shirt|stand|badge)$/.test(p)) return 'coach_' + p; } return p == 'vest' || p == 'helmet' ? p + '_' + (kit || 'blue') : p == 'clothV' ? 'cloth' : p == 'capped' ? id + '_head' : p == 'cloth' ? 'ref_cloth' : p == 'arms' || p == 'skin' ? id + '_skin' : p == 'sock' ? id == 'ref' ? 'shoe' : 'sock' : p == 'collar' && window.ATHLETE.chars[id]?.poom ? 'collarP' : p == 'farhair' ? id + '_hair3' : /^(head|belt|beard|hair)/.test(p) ? id + '_' + p : p; };
   // changes one property of a surface: colours are linear numbers
   R.tune = (n, prop, ...v) => {
     const m = look(n), [x] = v; if (/^marks/.test(n)) { m.side = THREE.FrontSide; touch(m, { TK_RAISE: '0.018' }); }
-    if (prop == '_BaseMap') { x.anisotropy = 8; m.map = x; if (/^(marks|sensor)/.test(n)) m.alphaTest = .5; } else if (prop == '_BumpMap') { x.anisotropy = 8; m.normalMap = x; } else if (prop == '_BaseColor') m.color.setRGB(x, v[1], v[2]); else if (prop == '_BumpScale') m.normalScale.set(x, x); else if (prop == '_Smoothness') m.roughness = 1 - x; else if (prop == '_Cutoff') m.alphaTest = x; m.needsUpdate = true;
+    if (prop == '_BaseMap') { x.anisotropy = 16; m.map = x; if (/^(marks|sensor)/.test(n)) m.alphaTest = .5; } else if (prop == '_BumpMap') { x.anisotropy = 16; m.normalMap = x; } else if (prop == '_BaseColor') m.color.setRGB(x, v[1], v[2]); else if (prop == '_BumpScale') m.normalScale.set(x, x); else if (prop == '_Smoothness') m.roughness = 1 - x; else if (prop == '_Cutoff') m.alphaTest = x; m.needsUpdate = true;
   };
   // a new surface copied from another one
   R.make = (n, from) => { const a = look(from), m = a.clone(); m.name = n; mats[n]?.dispose(); mats[n] = touch(m, a.defines, a.userData.pics); for (const b of people.values()) for (const p in b.parts) if (b.parts[p].userData.look == n) b.parts[p].material = m; };
@@ -149,6 +151,10 @@ export function buildPicture(canvas) {
   const neck = ([hn, HP, HN], [n, P, N]) => { for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x) > .2 || y < 1.2) continue; let best = 1, k = -1; for (let j = 0; j < hn; j++) { const a = HP[j * 3] - x, b = HP[j * 3 + 1] - y, c = HP[j * 3 + 2] - z, q = a * a + b * b + c * c; if (q < best) { best = q; k = j; } } const u = Math.min(1, Math.max(0, (.085 - Math.sqrt(best)) / .07)), w = u * u * (3 - 2 * u); if (!w) continue; let s = 0; for (let c = 0; c < 3; c++) { N[i * 3 + c] += (HN[k * 3 + c] - N[i * 3 + c]) * w; s += N[i * 3 + c] ** 2; } s = Math.sqrt(s) || 1; for (let c = 0; c < 3; c++) N[i * 3 + c] /= s; } };
   // every point moves with its bones to the drawn proportions (build.js)
   function drawnBody(id, raw) {
+    // arms in long sleeves: thinner under the cloth, so that no skin comes through at a bent elbow
+    const sk = (id == 'ref' || TRAINERS.test(id)) && (raw.arms || raw.skin); if (sk) { const [n, P] = sk, a = J[id].uarmL, b = J[id].farmL, c = J[id].handL;
+      for (let i = 0; i < n; i++) { const p = [Math.abs(P[i * 3]), P[i * 3 + 1], P[i * 3 + 2]], near = (u, v) => { const d = u.map((x, k) => v[k] - x), s = Math.min(1, Math.max(0, p.reduce((m, x, k) => m + (x - u[k]) * d[k], 0) / d.reduce((m, x) => m + x * x, 0))), q = u.map((x, k) => x + d[k] * s); return { s, q, far: Math.hypot(...q.map((x, k) => p[k] - x)) }; };
+        const up = near(a, b), lo = near(b, c), o = up.far < lo.far ? up : lo, w = o == up ? Math.min(1, Math.max(0, (o.s - .3) / .3)) : Math.min(1, Math.max(0, (.78 - o.s) / .2)); if (o.far > .09 || !w) continue; const f = 1 - .55 * w, x = o.q[0] + (p[0] - o.q[0]) * f; P[i * 3] = P[i * 3] < 0 ? -x : x; P[i * 3 + 1] = o.q[1] + (p[1] - o.q[1]) * f; P[i * 3 + 2] = o.q[2] + (p[2] - o.q[2]) * f; } }
     const { joints, move } = reshape(J[id], buildOf(id)), mv = ALL.map(b => move[b]), v = [0, 0, 0], s = [0, 0, 0];
     for (const nm in raw) { const [n, P, S, , B, W] = raw[nm]; for (let i = 0; i < n; i++) {
       const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = [S[i * 3], S[i * 3 + 1], S[i * 3 + 2]]; v.fill(0); s.fill(0);
@@ -157,7 +163,7 @@ export function buildPicture(canvas) {
   }
   // a file: number of parts, then for each its name, points (place, slope, picture place), bones with weights, and triangles. Left and right are the other way round in the files
   function shape(id) {
-    if (shapes[id]) return shapes[id]; const u8 = files[id]; if (!u8) return null; const d = new DataView(u8.buffer, u8.byteOffset), raw = {}, out = {}, I = () => (o += 4, d.getInt32(o - 4, true)); let o = 0;
+    used[id] = performance.now(); if (shapes[id]) return shapes[id]; const u8 = files[id]; if (!u8) { bring(id); return null; } const d = new DataView(u8.buffer, u8.byteOffset), raw = {}, out = {}, I = () => (o += 4, d.getInt32(o - 4, true)); let o = 0;
     for (let c = I(); c--;) {
       const l = I(), nm = String.fromCharCode(...u8.subarray(o, o += l)), n = I(), ni = I(), P = new Float32Array(n * 3), S = new Float32Array(n * 3), U = new Float32Array(n * 2), B = new Uint8Array(n * 4), W = new Uint16Array(n * 4), ix = new Uint16Array(ni);
       for (let i = 0; i < n; i++, o += 32) { P[i * 3] = -d.getFloat32(o, true); S[i * 3] = -d.getFloat32(o + 12, true); for (let j = 1; j < 3; j++) { P[i * 3 + j] = d.getFloat32(o + j * 4, true); S[i * 3 + j] = d.getFloat32(o + 12 + j * 4, true); } U[i * 2] = d.getFloat32(o + 24, true); U[i * 2 + 1] = d.getFloat32(o + 28, true); }
@@ -169,13 +175,20 @@ export function buildPicture(canvas) {
     delete files[id]; inverse[id] = ALL.map(b => new THREE.Matrix4().makeTranslation(...J[id][b].map(v => -v))); return shapes[id] = out;
   }
   const unzip = async u => new Uint8Array(await new Response((await fetch(u)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const used = {}, coming = {}, KEEP = 7;
+  const bring = id => { if (!list?.[id] || files[id] || shapes[id]) return; return coming[id] ??= wait(unzip(`models/${id}.bin`).then(async b => { const before = new Set(waiting); for (const p of ['head', 'skin', 'belt', ...(window.ATHLETE.chars[id]?.sex == 'f' ? [] : ['hair0'])]) look(id + '_' + p); await Promise.race([Promise.all([...waiting].filter(x => !before.has(x))), new Promise(r => setTimeout(r, 6000))]); if (!shapes[id] && !files[id]) { J[id] = list[id]; files[id] = b; } shape(id); tidy(); }).catch(e => problems.push(id + ': ' + e.message)).finally(() => delete coming[id])); };
+  function tidy() {
+    const here = new Set([...people.values()].map(b => b.id)), l = Object.keys(shapes).filter(id => PHOTO.test(id) && list[id]).sort((a, b) => used[a] - used[b]);
+    while (l.length > KEEP) { const id = l.shift(); if (here.has(id) || performance.now() - used[id] < 4000) continue; for (const k in shapes[id]) shapes[id][k].dispose(); delete shapes[id]; delete J[id]; for (const n in mats) if (n.startsWith(id + '_')) { mats[n].dispose(); delete mats[n]; } for (const n of ['../' + id + '_head', id + '_hair', id + '_b', 'belt_' + id]) { PICS[n]?.dispose(); delete PICS[n]; } }
+  }
+  R.need = ids => Promise.all(ids.map(id => bring(id))); // gets people ready before they are seen
   R.body = id => { const parts = shape(id); return parts && { parts, joints: J[id] }; }; // a body at rest: its parts and joints; nothing while it still loads
   R.model = (id, joints, bytes) => { J[id] = joints; files[id] = bytes; for (const k in shapes[id]) shapes[id][k].dispose(); delete shapes[id]; for (const [g, b] of people) if (b.id == id) leave(g); };
   // the people who are needed first; everybody else follows while the menu is already open
   R.load = async (first, tick) => {
     list = await (await fetch('models/J.json')).json(); const get = async id => { const b = await unzip(`models/${id}.bin`); if (!J[id]) { J[id] = list[id]; files[id] = b; } tick?.(); }, env = fetch('tex/env.bin').then(r => r.arrayBuffer()).then(b => { const t = new THREE.DataTexture(new Uint16Array(b), 256, 128, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const g = new THREE.PMREMGenerator(R); R.hall = g.fromEquirectangular(t).texture; g.dispose(); t.dispose(); tick?.(); });
     await Promise.all([...first.map(get), env]); const dressUp = id => { shape(id); for (const p in shapes[id]) look(nameOf(id, p)); }; first.forEach(dressUp); for (const n of ['cloth', 'ref_cloth', 'vest_blue', 'vest_red', 'sock']) look(n);
-    await R.settled(); R.rest = (async () => { for (const id in list) if (!first.includes(id)) await get(id).then(() => dressUp(id)).catch(e => problems.push(id + ': ' + e.message)); })();
+    await R.settled(); R.rest = (async () => { for (const id in list) if (!first.includes(id) && !PHOTO.test(id)) await get(id).then(() => dressUp(id)).catch(e => problems.push(id + ': ' + e.message)); })();
   };
   R.settled = async () => { const till = performance.now() + 20000; while (waiting.size && performance.now() < till) await Promise.race([Promise.all(waiting), new Promise(r => setTimeout(r, 100))]); };
 
@@ -190,7 +203,7 @@ export function buildPicture(canvas) {
   function clothe(g, b, a) { const own = { ...R.looks[a.ch], ...g.userData.looks }; for (const p in b.parts) { const k = own[p] || Object.entries(own).find(([q]) => q.endsWith('*') && p.startsWith(q.slice(0, -1)))?.[1] || nameOf(a.ch, p, a.kitName); b.parts[p].userData.look = k; b.parts[p].material = look(k); } }
   R.dress = (g, part, name) => { (g.userData.looks ??= {})[part] = name; const b = people.get(g); if (b) clothe(g, b, g.userData.athlete); };
   function person(g, a) {
-    let b = people.get(g); if (b && b.id != a.ch) { leave(g); b = null; } if (!a.p.pelvis) return; ball.center.copy(a.p.pelvis); if (b && !frustum.intersectsSphere(ball)) { b.o.visible = false; return; } b ??= enter(g, a); if (!b) return; b.seen = true; b.o.visible = true;
+    let b = people.get(g); if (b && b.id != a.ch && (shape(a.ch) || document.body.dataset.panel != 'pick')) { leave(g); b = null; } /* while somebody else is chosen the last one stands there until the new one is ready */ if (!a.p.pelvis) return; if (!a.p.pelvis.lengthSq()) { if (b) b.o.visible = false; return; } /* somebody who has not taken a pose yet */ ball.center.copy(a.p.pelvis); if (b && !frustum.intersectsSphere(ball)) { b.o.visible = false; return; } b ??= enter(g, a); if (!b) return; b.seen = true; b.o.visible = true;
     const far = a.p.pelvis.distanceTo(eye); b.far = far > (b.far ? 2.3 : 2.7); let on = a.worn(); if (!b.parts.capped) on = on.replace('capped', 'head'); /* who has no closer head for under the head guard keeps the same one */ if (b.far) on = on.replace(/(hair|beard)\*/g, (_, h) => h == 'hair' && b.parts.farhair ? 'hair0 farhair' : `${h}0 ${h}3 ${h}6`); /* from afar three layers of hair look like nine, and fewer, wider locks like all */
     // black lines cost as much as the body itself: the two in the fight always have them, the others only near by
     const lined = a.kit || a.official || far < (b.lined ? 5.2 : 4.8);

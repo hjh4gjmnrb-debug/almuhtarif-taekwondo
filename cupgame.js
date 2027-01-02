@@ -34,13 +34,13 @@ export function cupGame(g) { setTimeout(pictures, 5000);
     exit() { clearTimeout(home); T.bout = null; T.lvl = null; cup.at = null; net.close(true); remote.pick = null; $('netBad').hidden = true; remote.frozen = false; document.body.classList.remove('net', 'watch'); $('vs').hidden = true; key = ''; C.lobby(); },
     ended(w) { const b = T.bout; $('home').textContent = 'Back to the tournament'; if (!b.watch && !b.done) { b.done = 1; cup.report(b.id, w == b.side ? cup.id : b.foe, 'pts'); } clearTimeout(home); home = setTimeout(() => { if (T.bout === b) C.exit(); }, 7000); },
     line(q) { // called while a match runs: how long the other side has been silent
-      const b = T.bout, t = clock(), dt = Math.min(.5, t - (b.t || t)), bad = q > (b.watch ? 2.5 : 1.5), e = $('netBad'); b.t = t; remote.frozen = bad; if (b.watch) { if (!due) { e.hidden = !bad; e.textContent = 'Waiting for the picture…'; } if (q > 25) C.unwatch(); return; }
+      const b = T.bout, t = clock(), dt = Math.min(.5, t - (b.t || t)), bad = q > (b.watch ? 2.5 : 1.5), e = $('netBad'); b.t = t; remote.frozen = bad; if (b.watch) { const m = cup.S?.M.find(x => x.id === b.id); if (!due) { e.hidden = !bad && F.every(f => g.R.body(f.ch)); e.textContent = 'Waiting for the picture…'; } if (q > (m?.w ? 5 : 50)) C.unwatch(); return; } // the phone that runs the match may be away for 30 seconds and come back
       e.hidden = !bad; if (!bad || b.done) return; const left = cup.missing(b.id, b.foe, dt); e.textContent = cup.ok() ? `${b.names[1 - b.side]} lost connection: ${Math.max(0, Math.ceil(left))} seconds left to return` : 'Your connection dropped. Reconnecting…'; if (left <= 0) C.settle(cup.id, 'time', `${b.names[1 - b.side]} did not come back in time. You go through.`);
     },
     beat() { // four times a second, also when nothing is drawn
       const t = clock(), dt = Math.min(.5, t - last); last = t; if (!cup.on || !cup.S) return; const b = T.bout, S = cup.S;
       if (b && !b.watch) {
-        const m = S.M.find(x => x.id == b.id); if (m?.w && !b.done) { b.done = 1; note = m.w === cup.id ? 'You go through.' : m.h == 'time' ? 'You were away for more than 30 seconds, so this match is lost.' : 'This match is over.'; return C.exit(); }
+        const m = S.M.find(x => x.id == b.id); if (m?.w && !b.done) { b.done = 1; note = m.w === cup.id ? 'You go through.' : m.h == 'time' ? 'You were away for more than 30 seconds, so this match is lost.' : 'This match is over. You can watch the others.'; return C.exit(); }
         if (!b.bot && !net.on && t - b.since > LATE && cup.missing(b.id, b.foe, dt) <= 0) return C.settle(cup.id, 'time', `${b.names[1 - b.side]} did not come. You go through.`);
         if (G.match && G.mode == 'fight' && G.phase != 'podium' && (b.bot || net.on && !net.side) && t - saved > 1) { saved = t; cup.keep({ id: b.id, match: JSON.parse(JSON.stringify(G.match)) }); }
       } else if (S.st == 'play') {
@@ -49,19 +49,19 @@ export function cupGame(g) { setTimeout(pictures, 5000);
       if (!$('cup').hidden) C.draw();
     },
     cast: 0,
-    share(dt) { const b = T.bout; if (!b || b.watch || !(b.bot || net.on && !net.side) || !G.match) return; if ((C.cast += dt) > .1) { C.cast = 0; if (cup.watched(b.id)) cup.cast(b.id, remote.pack()); } }, // the phone that runs a match also shows it to the ones who wait
+    share() { const b = T.bout, t = clock(); if (!b || b.watch || !(b.bot || net.on && !net.side) || !G.match || t - C.cast < .08) return; C.cast = t; if (cup.watched(b.id)) cup.cast(b.id, remote.pack()); }, // the phone that runs a match also shows it to the ones who wait, also while it waits for the other player
 
     /* watching */
     watch(m) {
-      const P = [cup.who(m.a), cup.who(m.b)]; T.bout = { id: m.id, watch: 1, side: 2, names: P.map(p => p.n) }; net.close(true); remote.pick = { me: P[1].c, coach: P[1].k, foeCoach: P[0].k }; Object.assign(net, { on: true, side: 2, watching: m.id, lastN: null, seen: performance.now() }); remote.start(2, '', P[0].c); document.body.classList.add('watch');
-      cup.watch(m.id, d => { if (net.watching === m.id) { delete d.q; net.take(d); } });
+      const P = [cup.who(m.a), cup.who(m.b)]; T.bout = { id: m.id, watch: 1, side: 2, names: P.map(p => p.n) }; net.close(true); remote.pick = { me: P[1].c, coach: P[1].k, foeCoach: P[0].k }; Object.assign(net, { on: true, side: 2, watching: m.id, lastN: null, seen: performance.now(), cb: { data: d => remote.fromHost(d) } }); remote.start(2, '', P[0].c); document.body.classList.add('watch');
+      cup.watch(m.id, d => { if (net.watching !== m.id) return; delete d.q; if (net.lastN !== null && d.n < net.lastN - 60) { net.lastN = null; remote.again(); } net.take(d); });
     },
     unwatch() { cup.unwatch(); C.exit(); },
 
     /* pages */
     draw() {
       const S = cup.S, box = $('cupBody'); if ($('cup').hidden) return; const t = clock(), b = T.bout, me = cup.who(cup.id), live = cup.relays.some(r => r.up), wait = t - cup.since;
-      const msg = !live ? wait > 8 ? 'Could not connect. Check your internet.' : 'Connecting…' : !S ? wait > 10 ? 'Tournament not found. Check the number.' : 'Looking for the tournament…' : S.st == 'lobby' && !me ? S.P.length >= S.size ? 'This tournament is full.' : 'Joining…' : S.st != 'lobby' && !me ? 'This tournament has already started.' : b && !b.bot && !b.watch && !net.on ? t - b.since > LATE ? `Waiting for ${b.names[1 - b.side]}: ${Math.max(0, Math.ceil(cup.leftOver(b.id, b.foe)))} seconds left` : `Waiting for ${b.names[1 - b.side]}…` : due ? `Your match starts in ${Math.max(1, Math.ceil(due.t - t))}` : note || (S.st == 'play' ? me && S.M.some(m => m.w && m.w !== me.id && (m.a === me.id || m.b === me.id)) ? 'Your tournament is over. You can watch the others.' : 'Waiting for your next match. You can watch the others.' : '');
+      const msg = !live ? wait > 8 ? 'Could not connect. Check your internet.' : 'Connecting…' : !S ? wait > 10 ? 'Tournament not found. Check the number.' : 'Looking for the tournament…' : S.st == 'lobby' && !me ? S.P.length >= S.size ? 'This tournament is full.' : 'Joining…' : S.st != 'lobby' && !me ? 'This tournament has already started. You can watch the matches.' : b && !b.bot && !b.watch && !net.on ? t - b.since > LATE ? `Waiting for ${b.names[1 - b.side]}: ${Math.max(0, Math.ceil(cup.leftOver(b.id, b.foe)))} seconds left` : `Waiting for ${b.names[1 - b.side]}…` : due ? `Your match starts in ${Math.max(1, Math.ceil(due.t - t))}` : note || (S.st == 'play' ? me && S.M.some(m => m.w && m.w !== me.id && (m.a === me.id || m.b === me.id)) ? 'Your tournament is over. You can watch the others.' : 'Waiting for your next match. You can watch the others.' : '');
       if ($('cupMsg').textContent != msg) $('cupMsg').textContent = msg; $('cupMsg').className = due || b ? 'hot' : '';
       const k = JSON.stringify([S?.st, S?.P, S?.M, S?.size, cup.boss, !!pod, S?.P.map(p => cup.alive(p.id, 9)), S?.M.map(m => C.running(m)), page]); if (k == key) return; key = k;
       $('cup').className = 'panel ' + (pod ? 'won' : S?.st || ''); $('cupT').textContent = S?.st == 'done' ? 'Final result' : 'Online tournament'; $('cupN').textContent = S?.st == 'lobby' ? `${S.P.length} of ${S.size} joined` : ''; C.tabs(S); $('cupX').textContent = S?.st == 'done' ? 'Main menu' : 'Leave tournament';
@@ -73,7 +73,7 @@ export function cupGame(g) { setTimeout(pictures, 5000);
       const url = location.origin + location.pathname + '?room=' + cup.code, sh = el('button', { className: 'yes', textContent: 'Share link' }); sh.addEventListener('click', () => g.share(sh, 'Join my taekwondo tournament. Number ' + cup.code, url)); const go = el('button', { id: 'cupGo', className: 'main', textContent: 'Make the draw', disabled: n < 3 }); go.addEventListener('click', () => cup.start());
       return [el('div', { id: 'cupLeft' }, list, el('p', { textContent: info })), el('div', { id: 'cupSide' }, el('small', { textContent: 'Places' }), size, el('small', { textContent: 'Tournament number' }), el('b', { className: 'code', textContent: cup.code }), sh, cup.boss ? go : el('p', { textContent: `${cup.who(S.d)?.n || 'The creator'} makes the draw when everyone is here.` }))];
     },
-    running: m => m.a && m.b && !m.w && (m.b == 'bot' ? cup.seen.get(m.a)?.m === m.id : [m.a, m.b].every(i => cup.seen.get(i)?.m === m.id)),
+    running: m => m.a && m.b && !m.w && cup.alive(m.a, 9) && (m.b == 'bot' ? cup.seen.get(m.a)?.m === m.id : [m.a, m.b].every(i => cup.seen.get(i)?.m === m.id)),
     early: S => page ?? S.M.some(m => m.id[0] == 't' && !m.w), // with more than 16 athletes the bracket has two pages; the one where the fights are opens by itself
     tabs(S) { const on = S?.st == 'play' && S.M.some(m => m.id[0] == 't'); $('cupPg').hidden = !on; if (on) $('cupPg').replaceChildren(...[['Round of 32', true], ['Round of 16 to final', false]].map(([t, v]) => { const b = el('button', { textContent: t }); b.setAttribute('aria-pressed', C.early(S) == v); b.addEventListener('click', () => { page = v; C.draw(); }); return b; })); },
     tree(S) {

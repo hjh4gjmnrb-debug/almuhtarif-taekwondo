@@ -1,12 +1,12 @@
 // WT Competition Rules & Interpretation, in force 1 November 2026: best-of-three match (Art. 7, 12, 14, 15.5, 16).
-export const RULES = { rounds: 3, need: 2, roundSecs: 120, restSecs: 60, gap: 15, gjLoss: 5, punches: 4, late: 10, idle: 3, start: 1, alert: .6, area: 8, avoid: 3, cling: .7, holds: 4, back: 1 };
+export const RULES = { rounds: 3, need: 2, roundSecs: 120, restSecs: 60, gap: 15, gjLoss: 5, punches: 4, late: 10, idle: 3, start: 1, alert: .6, area: 8, avoid: 3, back: 1 };
 export const FOULS = {
-  boundary: { en: 'Out of bounds' }, fall: { en: 'Falling down' }, avoid: { en: 'Avoiding the fight' }, cling: { en: 'Holding on' }, push: { en: 'Pushing out' },
+  boundary: { en: 'Out of bounds' }, fall: { en: 'Falling down' }, avoid: { en: 'Avoiding the fight' }, push: { en: 'Pushing out' },
   idle: { en: 'No attack' }, air: { en: 'Leg up without kicking' }, low: { en: 'Kick below the belt' },
 };
 const PASSIVE = ['boundary', 'fall', 'avoid', 'idle'];
 export class Match {
-  constructor(o = {}) { this.roundSecs = o.roundSecs || RULES.roundSecs; this.useGap = o.gap !== false; this.won = [0, 0]; this.history = []; this.round = 0; this.held = [0, 0]; this.spun = [0, 0]; this.clung = false; this.over = false; this.winner = null; this.log = []; this.nextRound(); }
+  constructor(o = {}) { this.roundSecs = o.roundSecs || RULES.roundSecs; this.useGap = o.gap !== false; this.won = [0, 0]; this.history = []; this.round = 0; this.spun = [0, 0]; this.over = false; this.winner = null; this.log = []; this.nextRound(); }
   nextRound() { this.round++; this.clock = this.roundSecs; this.score = [0, 0]; this.gj = [0, 0]; this.turn = [0, 0]; this.punch = [0, 0]; this.hits = [0, 0]; this.firstPoint = null; this.firstHit = null; this.attempts = [0, 0]; this.ended = false; this.last = null; }
   tick(dt) { if (this.ended) return; this.clock = Math.max(0, this.clock - dt); if (this.clock <= 0) this.timeUp(); }
   point(side, pts, turning) { // valid point registered by the electronic protector
